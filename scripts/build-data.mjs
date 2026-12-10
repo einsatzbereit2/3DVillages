@@ -117,7 +117,6 @@ for (const el of raw.elements) {
 
 // ---------- Bäume ----------
 const trees = [];
-for (const el of raw.elements) if (el.type === 'node' && el.tags?.natural === 'tree') { const [x, z] = P.project(el.lat, el.lon); trees.push([r1(x), r1(z)]); }
 // Hindernisse für gestreute Bäume: Wasser, Gebäude, Bäche, Straßen, Gleise (Raster für schnelle Suche)
 const CELL = 30;
 const grid = new Map();
@@ -131,15 +130,15 @@ function addToCells(minX, minZ, maxX, maxZ, obj) {
     }
 }
 function polyPts(p) { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; }
-function addPoly(p) {
+function addPoly(p, hard = false) {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
   for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); }
-  addToCells(a, b, c, d, { poly: polyPts(p) });
+  addToCells(a, b, c, d, { poly: polyPts(p), hard });
 }
-function addLine(p, half) {
+function addLine(p, half, hard = false) {
   for (let i = 0; i + 3 < p.length; i += 2) {
     const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3];
-    addToCells(Math.min(ax, bx) - half, Math.min(az, bz) - half, Math.max(ax, bx) + half, Math.max(az, bz) + half, { seg: [ax, az, bx, bz], half });
+    addToCells(Math.min(ax, bx) - half, Math.min(az, bz) - half, Math.max(ax, bx) + half, Math.max(az, bz) + half, { seg: [ax, az, bx, bz], half, hard });
   }
 }
 function distSeg(px, pz, ax, az, bx, bz) {
@@ -148,20 +147,35 @@ function distSeg(px, pz, ax, az, bx, bz) {
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
 }
-for (const p of land.water) addPoly(p);
-for (const b of buildings) addPoly(b.p);
+// "hart" = auch von kartierten Einzelbäumen zu meiden (Wasser, Gebäude samt Kronenabstand)
+const TREE_MARGIN = 3; // ungefährer Kronenradius in m
+for (const p of land.water) addPoly(p, true);
+for (const b of buildings) {
+  addPoly(b.p, true);
+  addLine([...b.p, b.p[0], b.p[1]], TREE_MARGIN, true); // Rand + Abstand (Ring schließen)
+}
 for (const w of waterways) addLine(w.p, w.w / 2 + 2);
 for (const r of roads) addLine(r.p, r.w / 2 + 1.5);
 for (const r of rails) addLine(r.p, 3);
-function blocked(x, z) {
+function blocked(x, z, hardOnly = false) {
   const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
   if (!list) return false;
   for (const o of list) {
+    if (hardOnly && !o.hard) continue;
     if (o.poly) { if (pointInPoly(x, z, o.poly)) return true; }
     else if (distSeg(x, z, o.seg[0], o.seg[1], o.seg[2], o.seg[3]) < o.half) return true;
   }
   return false;
 }
+// Kartierte Einzelbäume (natural=tree): nur verwerfen, wenn sie in Wasser oder in/zu dicht an einem Gebäude stehen
+let droppedTrees = 0;
+for (const el of raw.elements) {
+  if (el.type !== 'node' || el.tags?.natural !== 'tree') continue;
+  const [x, z] = P.project(el.lat, el.lon);
+  if (blocked(x, z, true)) { droppedTrees++; continue; }
+  trees.push([r1(x), r1(z)]);
+}
+if (droppedTrees) console.log(`  ${droppedTrees} kartierte Bäume in Gebäuden/Wasser/zu nah an Wänden ausgelassen`);
 const rng = mulberry32(1337);
 const TREE_CAP = 30000;
 for (const { ring, spacing } of treeAreas) {
