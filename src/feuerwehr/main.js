@@ -2,15 +2,18 @@
 // Diese Datei und data/feuerwehr.json gehören NIE in den öffentlichen Build.
 import * as THREE from 'three';
 import { createApp } from '../core/app.js';
+import { einsatz, spielzeug, realistisch } from '../core/themes.js';
 
 const app = await createApp({
   container: document.getElementById('app'),
   dataUrl: './data/scene.json',
   mode: 'feuerwehr',
-  title: 'Ortsmodell Leopoldsdorf',
-  subtitle: 'Freiwillige Feuerwehr · nur zur internen Verwendung',
+  title: __PLACE__.title,
+  subtitle: __PLACE__.subtitle,
+  themes: [einsatz, spielzeug, realistisch],
+  defaultTheme: __PLACE__.theme,
   extraSourcesHtml: `<p><b>Interne Ebenen:</b> Hydranten und Löschwasserstellen stammen aus OpenStreetMap und, falls vorhanden,
-  aus dem Hydrantenplan der Gemeinde/Feuerwehr (<code>data/internal-src/hydranten.csv</code>). Die Daten können unvollständig oder veraltet sein;
+  aus dem Hydrantenplan der Gemeinde/Feuerwehr (<code>data/&lt;ort&gt;/internal-src/hydranten.csv</code>). Die Daten können unvollständig oder veraltet sein;
   vor Ort gilt der amtliche Hydrantenplan. <b>Nicht veröffentlichen.</b></p>`,
 });
 

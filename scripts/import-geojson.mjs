@@ -1,15 +1,17 @@
-// Offline-Import: wandelt eine GeoJSON-Datei aus `osmium export` in data/raw/osm.json um,
+// Offline-Import: wandelt eine GeoJSON-Datei aus `osmium export` in data/<ort>/raw/osm.json um,
 // damit die Pipeline ganz ohne Overpass-Server funktioniert.
 //
-//   osmium extract -b W,S,E,N austria-latest.osm.pbf -o data/raw/leo.osm.pbf
-//   osmium export data/raw/leo.osm.pbf -u type_id -o data/raw/leo.geojson
-//   node scripts/import-geojson.mjs data/raw/leo.geojson
+//   osmium extract -b W,S,E,N austria-latest.osm.pbf -o data/<ort>/raw/leo.osm.pbf
+//   osmium export data/<ort>/raw/leo.osm.pbf -u type_id -o data/<ort>/raw/leo.geojson
+//   node scripts/import-geojson.mjs data/<ort>/raw/leo.geojson
 //   npm run data
 import fs from 'node:fs';
 
-const cfg = JSON.parse(fs.readFileSync('config/project.json', 'utf8'));
+import { loadPlace, positional } from './lib/place.mjs';
+const place = loadPlace();
+const cfg = place.cfg;
 const { south, west, north, east } = cfg.bbox;
-const file = process.argv[2] || 'data/raw/leo.geojson';
+const file = positional() || `${place.raw}/leo.geojson`;
 
 if (!fs.existsSync(file)) {
   console.error(`Datei nicht gefunden: ${file}\nAufruf: node scripts/import-geojson.mjs <datei.geojson>`);
@@ -81,12 +83,12 @@ for (const f of gj.features) {
 const count = (fn) => elements.filter(fn).length;
 const nb = count((e) => e.tags?.building);
 if (nb === 0) {
-  console.error('Keine Gebäude gefunden. Passt der Ausschnitt zur BBox in config/project.json?');
+  console.error('Keine Gebäude gefunden. Passt der Ausschnitt zur BBox in places/<ort>/place.json?');
   process.exit(1);
 }
-fs.mkdirSync('data/raw', { recursive: true });
-fs.writeFileSync('data/raw/osm.json', JSON.stringify({ version: 0.6, generator: 'import-geojson', elements }));
+fs.mkdirSync(place.raw, { recursive: true });
+fs.writeFileSync(`${place.raw}/osm.json`, JSON.stringify({ version: 0.6, generator: 'import-geojson', elements }));
 console.log(`Import fertig: ${nb} Gebäude, ${count((e) => e.tags?.highway)} Straßen/Wege, ${count((e) => e.tags?.emergency === 'fire_hydrant')} Hydranten, ${count((e) => e.tags?.natural === 'tree')} Einzelbäume`);
 if (skippedOutside) console.log(`  (${skippedOutside} Objekte außerhalb der BBox übersprungen)`);
 if (skippedNoId) console.log(`  Hinweis: ${skippedNoId} Objekte ohne OSM-ID. Beim Export "-u type_id" verwenden, damit die Links zu OpenStreetMap stimmen.`);
-console.log('→ data/raw/osm.json\nNächster Schritt: npm run data');
+console.log(`→ ${place.raw}/osm.json\nNächster Schritt: npm run data`);

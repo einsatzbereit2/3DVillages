@@ -1,15 +1,17 @@
-// Wandelt data/raw/osm.json in kompakte Szenendaten um und trennt dabei strikt:
-//   data/out/gemeinde/data/scene.json                 (öffentlich)
-//   data/out/feuerwehr/data/scene.json + feuerwehr.json (intern, enthält Hydranten etc.)
-// Optional: data/internal-src/hydranten.csv (Spalten: lat,lon,typ,durchfluss,bemerkung) wird in feuerwehr.json gemischt.
+// Wandelt data/<ort>/raw/osm.json in kompakte Szenendaten um und trennt dabei strikt:
+//   data/<ort>/out/gemeinde/data/scene.json                 (öffentlich)
+//   data/<ort>/out/feuerwehr/data/scene.json + feuerwehr.json (intern, enthält Hydranten etc.)
+// Optional: data/<ort>/internal-src/hydranten.csv (Spalten: lat,lon,typ,durchfluss,bemerkung) wird in feuerwehr.json gemischt.
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadPlace } from './lib/place.mjs';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
 
-const cfg = JSON.parse(fs.readFileSync('config/project.json', 'utf8'));
-const rawPath = 'data/raw/osm.json';
+const place = loadPlace();
+const cfg = place.cfg;
+const rawPath = `${place.raw}/osm.json`;
 if (!fs.existsSync(rawPath)) {
-  console.error('data/raw/osm.json fehlt. Erst "npm run fetch" (echte Daten) oder "npm run demo" ausführen.');
+  console.error(`${rawPath} fehlt. Erst "npm run fetch" (echte Daten) oder "npm run demo" ausführen.`);
   process.exit(1);
 }
 const raw = JSON.parse(fs.readFileSync(rawPath, 'utf8'));
@@ -116,6 +118,50 @@ for (const el of raw.elements) {
 // ---------- Bäume ----------
 const trees = [];
 for (const el of raw.elements) if (el.type === 'node' && el.tags?.natural === 'tree') { const [x, z] = P.project(el.lat, el.lon); trees.push([r1(x), r1(z)]); }
+// Hindernisse für gestreute Bäume: Wasser, Gebäude, Bäche, Straßen, Gleise (Raster für schnelle Suche)
+const CELL = 30;
+const grid = new Map();
+const cellKey = (i, j) => i * 100003 + j;
+function addToCells(minX, minZ, maxX, maxZ, obj) {
+  for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
+    for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j++) {
+      const k = cellKey(i, j);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(obj);
+    }
+}
+function polyPts(p) { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; }
+function addPoly(p) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); }
+  addToCells(a, b, c, d, { poly: polyPts(p) });
+}
+function addLine(p, half) {
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3];
+    addToCells(Math.min(ax, bx) - half, Math.min(az, bz) - half, Math.max(ax, bx) + half, Math.max(az, bz) + half, { seg: [ax, az, bx, bz], half });
+  }
+}
+function distSeg(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  let t = l2 ? ((px - ax) * dx + (pz - az) * dz) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+}
+for (const p of land.water) addPoly(p);
+for (const b of buildings) addPoly(b.p);
+for (const w of waterways) addLine(w.p, w.w / 2 + 2);
+for (const r of roads) addLine(r.p, r.w / 2 + 1.5);
+for (const r of rails) addLine(r.p, 3);
+function blocked(x, z) {
+  const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
+  if (!list) return false;
+  for (const o of list) {
+    if (o.poly) { if (pointInPoly(x, z, o.poly)) return true; }
+    else if (distSeg(x, z, o.seg[0], o.seg[1], o.seg[2], o.seg[3]) < o.half) return true;
+  }
+  return false;
+}
 const rng = mulberry32(1337);
 const TREE_CAP = 30000;
 for (const { ring, spacing } of treeAreas) {
@@ -124,7 +170,7 @@ for (const { ring, spacing } of treeAreas) {
   for (let x = minX; x < maxX; x += spacing) for (let z = minZ; z < maxZ; z += spacing) {
     if (trees.length >= TREE_CAP) break;
     const px = x + (rng() - 0.5) * spacing * 0.9, pz = z + (rng() - 0.5) * spacing * 0.9;
-    if (pointInPoly(px, pz, ring)) trees.push([r1(px), r1(pz)]);
+    if (pointInPoly(px, pz, ring) && !blocked(px, pz)) trees.push([r1(px), r1(pz)]);
   }
 }
 
@@ -160,7 +206,7 @@ for (const el of raw.elements) {
     stations.push({ x: r1(x), z: r1(z), lat, lon, name: t.name || 'Feuerwehr' });
   }
 }
-const csvPath = 'data/internal-src/hydranten.csv';
+const csvPath = `${place.internal}/hydranten.csv`;
 if (fs.existsSync(csvPath)) {
   const lines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter((l) => l.trim());
   const head = lines.shift().split(/[;,]/).map((s) => s.trim().toLowerCase());
@@ -180,13 +226,13 @@ for (const s of stations) if (!uniqueStations.some((u) => Math.hypot(u.x - s.x, 
 const internal = { v: 1, hydrants, stations: uniqueStations };
 
 // ---------- Schreiben ----------
-fs.rmSync('data/out', { recursive: true, force: true });
+fs.rmSync(place.out, { recursive: true, force: true });
 const write = (rel, obj) => {
   fs.mkdirSync(path.dirname(rel), { recursive: true });
   fs.writeFileSync(rel, JSON.stringify(obj));
   return (fs.statSync(rel).size / 1024).toFixed(0) + ' KB';
 };
-console.log('Gemeinde  scene.json     ', write('data/out/gemeinde/data/scene.json', scene));
-console.log('Feuerwehr scene.json     ', write('data/out/feuerwehr/data/scene.json', scene));
-console.log('Feuerwehr feuerwehr.json ', write('data/out/feuerwehr/data/feuerwehr.json', internal));
+console.log('Gemeinde  scene.json     ', write(`${place.out}/gemeinde/data/scene.json`, scene));
+console.log('Feuerwehr scene.json     ', write(`${place.out}/feuerwehr/data/scene.json`, scene));
+console.log('Feuerwehr feuerwehr.json ', write(`${place.out}/feuerwehr/data/feuerwehr.json`, internal));
 console.log(`\nGebäude ${buildings.length} (davon mit Höhenangabe ${buildings.filter((b) => !b.e).length}), Straßen ${roads.length}, Gleise ${rails.length}, Gewässer ${waterways.length + land.water.length}, Bäume ${trees.length}, Hydranten ${hydrants.length}, Feuerwehrhäuser ${uniqueStations.length}`);

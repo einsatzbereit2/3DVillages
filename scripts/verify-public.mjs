@@ -1,8 +1,9 @@
 // Sicherheitsnetz: bricht den Build ab, falls interne Feuerwehr-Daten im öffentlichen Paket gelandet sind.
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadPlace } from './lib/place.mjs';
 
-const dir = 'dist/gemeinde';
+const dir = `${loadPlace().dist}/gemeinde`;
 const FORBIDDEN_NAMES = ['feuerwehr.json'];
 const FORBIDDEN_TEXT = [/hydrant/i, /feuerwehr\.json/i, /INTERN\s*[–-]\s*Feuerwehr/i];
 const problems = [];

@@ -1,11 +1,16 @@
 node_modules/
 dist/
-# Rohdaten und erzeugte Daten
+# Rohdaten und erzeugte Daten (je Ort: data/<ort>/raw, data/<ort>/out)
+data/*/raw/
+data/*/out/
+# Interne Feuerwehr-Quelldaten (Hydrantenplan etc.) NIE einchecken oder veröffentlichen
+data/*/internal-src/
+# altes Layout (vor 0.2.0)
 data/raw/
 data/out/
-# Interne Feuerwehr-Quelldaten (Hydrantenplan etc.) NIE einchecken oder veröffentlichen
 data/internal-src/
 *.log
+# große OSM-Extrakte nie einchecken (GitHub-Limit 100 MB je Datei)
 *.pbf
 *.osm
 *.geojson

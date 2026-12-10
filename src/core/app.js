@@ -11,6 +11,7 @@ import { buildWorld } from './world.js';
 import { sunPosition, sunVector } from './sun.js';
 import { TiltShiftShader } from './tiltshift.js';
 import { buildUI } from './ui.js';
+import { LEVELS, ORDER, autoStart, createFpsWatch } from './quality.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -24,8 +25,25 @@ const SOURCES_PUBLIC = `
   <p><b>Fehler gefunden?</b> Fehlende oder falsche Gebäude lassen sich direkt in OpenStreetMap verbessern; sie erscheinen nach dem nächsten Datenstand hier.</p>`;
 
 export async function createApp(opts) {
-  const { container, dataUrl, mode = 'gemeinde', title, subtitle, extraSourcesHtml = '' } = opts;
-  const ui = buildUI(container, { mode, title, subtitle, sourcesHtml: SOURCES_PUBLIC + extraSourcesHtml });
+  const { container, dataUrl, mode = 'gemeinde', title, subtitle, extraSourcesHtml = '', themes, defaultTheme } = opts;
+  if (!themes?.length) throw new Error('createApp: themes fehlen');
+  const themeById = Object.fromEntries(themes.map((t) => [t.id, t]));
+  // Auswahl per URL (?theme=…&q=…). Es wird bewusst nichts im Browser gespeichert (keine Cookies/LocalStorage).
+  const params = new URLSearchParams(location.search);
+  let theme = themeById[params.get('theme')] || themeById[defaultTheme] || themes[0];
+  const qParam = params.get('q');
+  let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
+  const ui = buildUI(container, {
+    mode, title, subtitle, sourcesHtml: SOURCES_PUBLIC + extraSourcesHtml,
+    themes: themes.map((t) => ({ id: t.id, label: t.label })), theme: theme.id, quality: qualityChoice,
+    levels: ORDER.map((k) => ({ id: k, label: LEVELS[k].label })),
+  });
+  function updateUrl() {
+    const u = new URL(location.href);
+    u.searchParams.set('theme', theme.id);
+    if (qualityChoice === 'auto') u.searchParams.delete('q'); else u.searchParams.set('q', qualityChoice);
+    history.replaceState(null, '', u);
+  }
 
   let data;
   try {
@@ -40,19 +58,18 @@ export async function createApp(opts) {
   // ---------- Renderer & Szene ----------
   const coarse = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; // erhält Farben, fängt helle Sommersonne ab
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = theme.light.exposure;
   container.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xdfeaf0, 2600, 7500);
+  scene.fog = new THREE.Fog(0xdfeaf0, theme.fog[0], theme.fog[1]);
   scene.background = new THREE.Color(0xdfeaf0);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 5, 30000); // kleines FOV = Miniatureffekt
-  const world = buildWorld(data);
+  const world = buildWorld(data, theme);
   scene.add(world.group);
 
   // Startpunkt: Mitte der Bebauung
@@ -78,8 +95,7 @@ export async function createApp(opts) {
   const hemi = new THREE.HemisphereLight(0xfff4e0, 0xcfc4a8, 2.0);
   const sun = new THREE.DirectionalLight(0xfff1d6, 4.4);
   sun.castShadow = true;
-  const shadowSize = coarse ? 2048 : 4096;
-  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  sun.shadow.mapSize.set(2048, 2048); // wird von der Qualitätsstufe gesetzt
   const sc = sun.shadow.camera;
   sc.left = -520; sc.right = 520; sc.top = 520; sc.bottom = -520; sc.near = 10; sc.far = 4000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
@@ -87,8 +103,8 @@ export async function createApp(opts) {
   moon.position.set(-400, 700, 300);
   scene.add(hemi, sun, sun.target, moon);
 
-  const SKY_DAY = new THREE.Color('#dfeaf0'), SKY_NIGHT = new THREE.Color('#0f1526'), SKY_DUSK = new THREE.Color('#f0b48c');
-  const SUN_WARM = new THREE.Color('#ff9a4d'), SUN_DAY = new THREE.Color('#fff1d6');
+  const SKY_DAY = new THREE.Color(), SKY_NIGHT = new THREE.Color(), SKY_DUSK = new THREE.Color();
+  const SUN_WARM = new THREE.Color(), SUN_DAY = new THREE.Color();
 
   // ---------- Zeit ----------
   const now = new Date();
@@ -113,11 +129,12 @@ export async function createApp(opts) {
     sunDirTmp.set(vx, Math.max(vy, 0.05), vz).normalize();
     sun.position.copy(controls.target).addScaledVector(sunDirTmp, 1800);
     sun.target.position.copy(controls.target);
-    sun.intensity = 4.4 * smooth(-0.04, 0.12, sinAlt);
+    const L = theme.light;
+    sun.intensity = L.sun * smooth(-0.04, 0.12, sinAlt);
     sun.visible = sun.intensity > 0.01;
     sun.color.copy(SUN_DAY).lerp(SUN_WARM, dusk * 0.85);
-    hemi.intensity = lerp(0.7, 2.0, day);
-    moon.intensity = (1 - day) * 1.2;
+    hemi.intensity = lerp(L.hemiNight, L.hemiDay, day);
+    moon.intensity = (1 - day) * L.moon;
     const sky = SKY_NIGHT.clone().lerp(SKY_DAY, day).lerp(SKY_DUSK, dusk * 0.45);
     scene.background.copy(sky);
     scene.fog.color.copy(sky);
@@ -135,12 +152,27 @@ export async function createApp(opts) {
     ui.time.play.textContent = time.playing ? '❚❚' : '▶';
   });
 
+  // ---------- Theme ----------
+  function applyTheme(next) {
+    if (next) theme = next;
+    world.setTheme(theme);
+    renderer.toneMappingExposure = theme.light.exposure;
+    scene.fog.near = theme.fog[0]; scene.fog.far = theme.fog[1];
+    SKY_DAY.set(theme.sky.day); SKY_NIGHT.set(theme.sky.night); SKY_DUSK.set(theme.sky.dusk);
+    SUN_DAY.set(theme.light.sunDay); SUN_WARM.set(theme.light.sunWarm);
+    hemi.color.set(theme.light.hemiSky); hemi.groundColor.set(theme.light.hemiGround);
+    moon.color.set(theme.light.moon_color);
+    applyTilt();
+    applyTime();
+  }
+
   // ---------- Nachbearbeitung ----------
   let composer = null, tiltH = null, tiltV = null;
   const size = new THREE.Vector2();
-  function setupComposer() {
+  function setupComposer(samples) {
+    composer?.dispose();
     renderer.getDrawingBufferSize(size);
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     tiltH = new ShaderPass(TiltShiftShader); tiltV = new ShaderPass(TiltShiftShader);
@@ -149,19 +181,51 @@ export async function createApp(opts) {
     tiltV.uniforms.resolution.value = new THREE.Vector2(size.x, size.y);
     composer.addPass(tiltH); composer.addPass(tiltV);
     composer.addPass(new OutputPass());
+    applyTilt();
   }
-  setupComposer();
 
   function resize() {
     const w = container.clientWidth, h = container.clientHeight;
     renderer.setSize(w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    composer.setSize(w, h);
-    renderer.getDrawingBufferSize(size);
-    for (const p of [tiltH, tiltV]) p.uniforms.resolution.value.set(size.x, size.y);
+    if (composer) {
+      composer.setSize(w, h);
+      renderer.getDrawingBufferSize(size);
+      for (const p of [tiltH, tiltV]) p.uniforms.resolution.value.set(size.x, size.y);
+    }
   }
   new ResizeObserver(resize).observe(container);
-  resize();
+
+  // ---------- Qualität ----------
+  const watch = createFpsWatch();
+  let level = qualityChoice === 'auto' ? autoStart(coarse) : qualityChoice;
+  let appliedSamples = -1;
+  function applyQuality() {
+    const q = LEVELS[level];
+    renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio, coarse ? 1.5 : 9));
+    // Schatten
+    const wasOn = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = q.shadows > 0;
+    sun.castShadow = q.shadows > 0;
+    if (q.shadows > 0 && sun.shadow.mapSize.x !== q.shadows) {
+      sun.shadow.mapSize.set(q.shadows, q.shadows);
+      sun.shadow.map?.dispose(); sun.shadow.map = null;
+    }
+    if (wasOn !== renderer.shadowMap.enabled) scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
+    // Nachbearbeitung (Miniatur-Unschärfe, geglättete Kanten)
+    if (q.post && appliedSamples !== q.msaa) { setupComposer(q.msaa); appliedSamples = q.msaa; }
+    if (!q.post) appliedSamples = -1;
+    world.setTreeDensity(q.trees);
+    resize();
+    ui.look.setQualityInfo(qualityChoice === 'auto' ? `Auto: ${q.label}` : '');
+    watch.reset();
+  }
+  const tilt = { on: true };
+  function applyTilt() {
+    if (!tiltH) return;
+    const a = tilt.on ? theme.tilt : 0;
+    tiltH.uniforms.amount.value = tiltV.uniforms.amount.value = a;
+  }
 
   // ---------- Auswahl, Picker ----------
   const pickers = [];
@@ -255,8 +319,7 @@ export async function createApp(opts) {
   // ---------- Ebenen-Schalter ----------
   const layerDefs = [['buildings', 'Gebäude'], ['roads', 'Straßen & Gleise'], ['land', 'Flächen & Felder'], ['water', 'Gewässer'], ['trees', 'Bäume']];
   for (const [id, label] of layerDefs) if (world.layers[id]) ui.addLayer(id, label, true, (on) => (world.layers[id].visible = on));
-  const tilt = { on: true };
-  ui.addLayer('tilt', 'Miniatur-Unschärfe', true, (on) => { tilt.on = on; tiltH.uniforms.amount.value = tiltV.uniforms.amount.value = on ? 1 : 0; });
+  ui.addLayer('tilt', 'Miniatur-Unschärfe', true, (on) => { tilt.on = on; applyTilt(); });
 
   // ---------- Schleife ----------
   const clamp = world.bounds;
@@ -282,10 +345,22 @@ export async function createApp(opts) {
     sun.position.copy(controls.target).addScaledVector(sunDirTmp, 1800);
     const half = Math.min(Math.max(dist * 0.9, 120), 900);
     if (Math.abs(sc.right - half) > 20) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
-    composer.render();
+    if (LEVELS[level].post && composer) composer.render(); else renderer.render(scene, camera);
+    if (qualityChoice === 'auto' && watch.tick(now)) {
+      const i = ORDER.indexOf(level);
+      if (i > 0) { level = ORDER[i - 1]; applyQuality(); }
+    }
     requestAnimationFrame(frame);
   }
-  applyTime();
+  document.addEventListener('visibilitychange', () => watch.reset());
+  applyTheme();
+  applyQuality();
+  ui.look.onTheme((id) => { applyTheme(themeById[id]); updateUrl(); });
+  ui.look.onQuality((id) => {
+    qualityChoice = id;
+    level = id === 'auto' ? autoStart(coarse) : id;
+    applyQuality(); updateUrl();
+  });
   requestAnimationFrame(frame);
   ui.hideLoading();
 

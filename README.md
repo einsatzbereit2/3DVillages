@@ -7,8 +7,8 @@ Aus **einem** Code entstehen **zwei getrennte Auslieferungen**:
 | | Gemeinde | Feuerwehr |
 |---|---|---|
 | Zweck | öffentlich auf der Gemeindewebseite | intern |
-| Build | `npm run build:gemeinde` → `dist/gemeinde` | `npm run build:feuerwehr` → `dist/feuerwehr` |
-| Daten | `data/out/gemeinde/` | `data/out/feuerwehr/` |
+| Build | `npm run build:gemeinde` → `dist/<ort>/gemeinde` | `npm run build:feuerwehr` → `dist/<ort>/feuerwehr` |
+| Daten | `data/<ort>/out/gemeinde/` | `data/<ort>/out/feuerwehr/` |
 | Inhalt | Ort, Suche, Tag/Nacht | zusätzlich Hydranten, Löschradius, Feuerwehrhaus |
 
 Die interne Variante hat eigene Daten, einen eigenen Einstiegspunkt (`src/feuerwehr/`) und einen eigenen `publicDir`.
@@ -27,13 +27,13 @@ npm run dev:gemeinde      # http://localhost:5173
 npm run dev:feuerwehr     # http://localhost:5174
 
 # 2) Mit echten Daten für Leopoldsdorf
-#    - BBox prüfen/anpassen in config/project.json
-npm run fetch             # lädt data/raw/osm.json von der Overpass API
-npm run data              # erzeugt data/out/…
+#    - BBox prüfen/anpassen in places/leopoldsdorf/place.json
+npm run fetch             # lädt data/leopoldsdorf/raw/osm.json von der Overpass API
+npm run data              # erzeugt data/leopoldsdorf/out/…
 npm run dev:gemeinde
 ```
 
-**Wichtig:** Die BBox in `config/project.json` ist eine grobe Schätzung rund um Leopoldsdorf (2333). Bitte auf [bboxfinder.com](http://bboxfinder.com) prüfen und anpassen (`south`, `west`, `north`, `east`). Die Szene wird auf die Mitte der BBox zentriert.
+**Wichtig:** Die BBox in `places/leopoldsdorf/place.json` ist die mit bboxfinder festgelegte Fläche rund um Leopoldsdorf (2333). Zum Anpassen auf [bboxfinder.com](http://bboxfinder.com) prüfen und anpassen (`south`, `west`, `north`, `east`). Die Szene wird auf die Mitte der BBox zentriert.
 
 ## Ohne Overpass (wenn die öffentlichen Server ausgelastet sind)
 
@@ -44,17 +44,17 @@ Statt `npm run fetch` kannst du die Daten aus einer lokalen OSM-Datei importiere
 wget https://download.geofabrik.de/europe/austria-latest.osm.pbf
 
 # auf die BBox zuschneiden: west,süd,ost,nord (Reihenfolge wie in bboxfinder "Box")
-osmium extract -b 16.373234,48.095452,16.417780,48.128690 austria-latest.osm.pbf -o data/raw/leo.osm.pbf
-osmium export data/raw/leo.osm.pbf -u type_id -o data/raw/leo.geojson
+osmium extract -b 16.373234,48.095452,16.417780,48.128690 austria-latest.osm.pbf -o data/leopoldsdorf/raw/leo.osm.pbf
+osmium export data/leopoldsdorf/raw/leo.osm.pbf -u type_id -o data/leopoldsdorf/raw/leo.geojson
 
-node scripts/import-geojson.mjs data/raw/leo.geojson
+node scripts/import-geojson.mjs data/leopoldsdorf/raw/leo.geojson
 npm run data
 ```
 
 ## Projektstruktur
 
 ```
-config/project.json        BBox und Name
+places/<ort>/place.json    Ort: Name, BBox, Titel, Standard-Stil je Variante
 scripts/fetch-osm.mjs      lädt OSM-Daten (Overpass)
 scripts/import-geojson.mjs importiert OSM-Daten aus lokaler Datei (osmium), ohne Overpass
 scripts/build-data.mjs     OSM → kompakte Szenendaten, trennt öffentlich/intern
@@ -63,14 +63,14 @@ scripts/verify-public.mjs  Sicherheitscheck für den öffentlichen Build
 src/core/                  gemeinsamer Kern (Welt, Licht, Sonne, Tilt-Shift, UI, Suche)
 src/gemeinde/              öffentlicher Einstieg
 src/feuerwehr/             interner Einstieg (Hydranten, Löschradius, Wache)
-data/raw/                  Rohdaten (nicht eingecheckt)
-data/out/                  erzeugte Daten (nicht eingecheckt)
-data/internal-src/         eigene interne Quelldaten (nicht eingecheckt)
+data/<ort>/raw/            Rohdaten (nicht eingecheckt)
+data/<ort>/out/            erzeugte Daten (nicht eingecheckt)
+data/<ort>/internal-src/   eigene interne Quelldaten (nicht eingecheckt)
 ```
 
 ## Hydrantenplan der Gemeinde einspielen (nur Feuerwehr)
 
-OSM kennt oft nicht alle Hydranten. Lege eine CSV unter `data/internal-src/hydranten.csv` ab und führe `npm run data` aus:
+OSM kennt oft nicht alle Hydranten. Lege eine CSV unter `data/leopoldsdorf/internal-src/hydranten.csv` ab und führe `npm run data` aus:
 
 ```csv
 lat,lon,typ,durchfluss,bemerkung
@@ -81,9 +81,9 @@ Die Datei steht in `.gitignore` und landet nur im Feuerwehr-Build.
 
 ## Veröffentlichen
 
-**Gemeinde:** den Ordner `dist/gemeinde` auf einen beliebigen Webspace legen (die Pfade sind relativ, ein Unterordner genügt) oder als `<iframe>` einbinden.
+**Gemeinde:** den Ordner `dist/leopoldsdorf/gemeinde` auf einen beliebigen Webspace legen (die Pfade sind relativ, ein Unterordner genügt) oder als `<iframe>` einbinden.
 
-**Feuerwehr:** `dist/feuerwehr` nicht öffentlich ablegen. Empfohlen: lokal vom Rechner/USB-Stick öffnen (`npx vite preview --mode feuerwehr`) oder auf einem Server **mit echter Zugriffskontrolle** (Login, VPN oder IP-Beschränkung). Ein „versteckter“ Link reicht nicht.
+**Feuerwehr:** `dist/leopoldsdorf/feuerwehr` nicht öffentlich ablegen. Empfohlen: lokal vom Rechner/USB-Stick öffnen (`npx vite preview --mode feuerwehr`) oder auf einem Server **mit echter Zugriffskontrolle** (Login, VPN oder IP-Beschränkung). Ein „versteckter“ Link reicht nicht.
 
 ## Datenlage & Grenzen (bitte ehrlich kommunizieren)
 
@@ -105,3 +105,33 @@ Kartendaten © OpenStreetMap-Mitwirkende, ODbL 1.0 (Namensnennung steht im Dialo
 4. Augenhöhen-Modus (WASD)
 5. Höhen aus Laserscan-Daten (Land NÖ / BEV) statt Schätzung
 6. Züge und Autos entlang der Gleise und Straßen
+
+
+## Orte, Stile und Qualität (ab Version 0.2)
+
+**Mehrere Orte.** Alles Ortsspezifische liegt in `places/<ort>/place.json` (Name, PLZ, BBox, Titel und Standard-Stil je Variante).
+Daten liegen unter `data/<ort>/…`. Gewählt wird der Ort mit `--place=<ort>` bzw. der Umgebungsvariable `PLACE` (Standard: `leopoldsdorf`):
+
+```bash
+npm run data -- --place=anderer-ort
+PLACE=anderer-ort npm run dev:gemeinde
+PLACE=anderer-ort npm run build
+```
+
+Neuer Ort: Ordner `places/<ort>/` mit einer `place.json` anlegen (Vorlage: `places/leopoldsdorf/place.json`), dann `fetch` oder `import`, `data`, `build`.
+
+**Einmaliger Umzug** bei Daten aus Version 0.1 (die Skripte weisen selbst darauf hin):
+
+```bash
+mkdir -p data/leopoldsdorf
+mv data/raw data/leopoldsdorf/raw
+mv data/internal-src data/leopoldsdorf/internal-src   # falls vorhanden
+rm -rf data/out
+npm run data
+```
+
+**Stile (Themes).** `Spielzeug`, `Realistisch` (beide Varianten) und `Einsatz (kontrastreich)` (nur Feuerwehr-Variante). Auswahl links unter „Darstellung“ oder per URL: `?theme=realistisch`.
+Die Standard-Auswahl steht je Variante in `place.json` (`"theme"`). Neue Stile: ein weiterer Export in `src/core/themes.js` und Eintrag in `main.js` der Variante.
+
+**Qualität.** `Auto`, `Niedrig`, `Mittel`, `Hoch` (Auflösung, Schatten, Kantenglättung/Unschärfe, Baumanzahl). Auto startet auf Handys mit „Mittel“, sonst mit „Hoch“ und schaltet nur herunter, wenn die Bildrate dauerhaft unter 30 fällt. Per URL: `?q=niedrig`.
+Es wird nichts im Browser gespeichert (keine Cookies, kein LocalStorage); Stil und Qualität stehen nur in der URL.

@@ -1,8 +1,13 @@
 // Baut aus scene.json die 3D-Welt: Boden, Flächen, Gewässer, Straßen, Gebäude, Bäume.
+// Farben kommen nicht fest in die Geometrie, sondern aus einem Theme: Jeder Vertex trägt eine Klasse (cls)
+// und eine Variation (var); world.setTheme(theme) färbt alles in Millisekunden um.
 // Koordinaten: x = Ost, z = Süd, y = oben. Alles wird zu wenigen Meshes verschmolzen (schnell, auch am Handy).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAL } from './palette.js';
+
+// Klassen-IDs (Vertex-Attribut "cls")
+const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, road: 10, rail: 14, wall: 20, roof: 30, trunk: 40, crown: 41 };
+const LAND_KEYS = ['field', 'urban', 'green', 'wood', 'pitch'];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
 const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, pitch: 0.24, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
@@ -16,30 +21,30 @@ function shapeFrom(p) {
   return s;
 }
 
-function finalize(g, color, bid) {
+function finalize(g, cls, vr = 0, bid) {
   if (g.index) g = g.toNonIndexed();
   if (g.attributes.uv) g.deleteAttribute('uv');
   if (!g.attributes.normal) g.computeVertexNormals();
   const n = g.attributes.position.count;
-  const c = new Float32Array(n * 3);
-  if (color) for (let i = 0; i < n; i++) { c[i * 3] = color.r; c[i * 3 + 1] = color.g; c[i * 3 + 2] = color.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); // wird von setTheme gefüllt
+  g.setAttribute('cls', new THREE.BufferAttribute(new Float32Array(n).fill(cls), 1));
+  g.setAttribute('var', new THREE.BufferAttribute(new Float32Array(n).fill(vr), 1));
   if (bid !== undefined) g.setAttribute('bid', new THREE.BufferAttribute(new Float32Array(n).fill(bid), 1));
   return g;
 }
 
-function flatPoly(p, y, color) {
+function flatPoly(p, y, cls) {
   try {
     const g = new THREE.ShapeGeometry(shapeFrom(p));
     if (!g.attributes.position.count) return null;
     g.rotateX(-Math.PI / 2);
     g.translate(0, y, 0);
-    return finalize(g, color);
+    return finalize(g, cls);
   } catch { return null; }
 }
 
 // Band entlang einer Linie (Straße, Gleis, Bach) mit Gehrung an den Knicken
-function ribbon(p, width, y, color) {
+function ribbon(p, width, y, cls) {
   const n = p.length / 2;
   if (n < 2) return null;
   const pos = [], nor = [], idx = [];
@@ -69,7 +74,7 @@ function ribbon(p, width, y, color) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setIndex(idx);
-  return finalize(g, color);
+  return finalize(g, cls);
 }
 
 function lambertMesh(geoms, { cast = false, receive = true } = {}) {
@@ -82,7 +87,23 @@ function lambertMesh(geoms, { cast = false, receive = true } = {}) {
   return mesh;
 }
 
-export function buildWorld(data) {
+// Farbe einer Klasse im Theme
+function paletteColor(pal, cls, v) {
+  if (cls <= 4) return pal[LAND_KEYS[cls]];
+  if (cls === C.water) return pal.water;
+  if (cls === C.stream) return pal.stream;
+  if (cls >= C.road && cls < C.rail) return pal.roads[cls - C.road];
+  if (cls === C.rail) return pal.rail;
+  if (cls >= C.wall && cls < C.roof) { const w = pal.walls[cls - C.wall]; return w[v % w.length]; }
+  if (cls >= C.roof && cls < C.trunk) {
+    const g = cls - C.roof;
+    return g === 0 || g === 2 ? pal.roofs[(v + (g === 2 ? 3 : 0)) % pal.roofs.length] : pal.roofsGray[v % pal.roofsGray.length];
+  }
+  if (cls === C.trunk) return pal.treeTrunk;
+  return pal.treeCrown;
+}
+
+export function buildWorld(data, theme) {
   const group = new THREE.Group();
   const b = data.bounds;
   const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
@@ -90,7 +111,7 @@ export function buildWorld(data) {
   // Boden (weit über den Rand hinaus, der Nebel blendet ihn aus)
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: new THREE.Color(PAL.ground) })
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
   ground.position.set(cx, -0.05, cz);
   ground.receiveShadow = true;
@@ -98,23 +119,22 @@ export function buildWorld(data) {
 
   // Flächen
   const landGeoms = [];
-  for (const kind of ['field', 'urban', 'green', 'wood', 'pitch']) {
-    const col = new THREE.Color(PAL[kind]);
-    for (const p of data.land[kind] || []) landGeoms.push(flatPoly(p, Y[kind], col));
-  }
+  LAND_KEYS.forEach((kind, ci) => {
+    for (const p of data.land[kind] || []) landGeoms.push(flatPoly(p, Y[kind], ci));
+  });
   const land = lambertMesh(landGeoms);
 
   // Gewässer
   const waterGeoms = [];
-  for (const p of data.land.water || []) waterGeoms.push(flatPoly(p, Y.water, new THREE.Color(PAL.water)));
-  for (const w of data.waterways || []) waterGeoms.push(ribbon(w.p, w.w, Y.stream, new THREE.Color(PAL.stream)));
+  for (const p of data.land.water || []) waterGeoms.push(flatPoly(p, Y.water, C.water));
+  for (const w of data.waterways || []) waterGeoms.push(ribbon(w.p, w.w, Y.stream, C.stream));
   const water = lambertMesh(waterGeoms);
 
   // Straßen & Gleise
   const roadGeoms = [];
   const roadKeys = ['major', 'minor', 'service', 'path'];
-  for (const r of data.roads || []) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], new THREE.Color(PAL.roads[r.k])));
-  for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, new THREE.Color(PAL.rail)));
+  for (const r of data.roads || []) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
+  for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
   const roads = lambertMesh(roadGeoms);
 
   // Gebäude
@@ -129,14 +149,9 @@ export function buildWorld(data) {
     g.rotateX(-Math.PI / 2);
     g.translate(0, minH, 0);
     const grp = bd.g ?? 0, v = bd.v ?? 0;
-    const wall = new THREE.Color(PAL.walls[grp][v % PAL.walls[grp].length]);
-    const roof = new THREE.Color(grp === 0 || grp === 2 ? PAL.roofs[(v + (grp === 2 ? 3 : 0)) % PAL.roofs.length] : PAL.roofsGray[v % PAL.roofsGray.length]);
-    g = finalize(g, null, idx);
-    const nr = g.attributes.normal, col = g.attributes.color;
-    for (let i = 0; i < nr.count; i++) {
-      const c = nr.getY(i) > 0.5 ? roof : wall;
-      col.setXYZ(i, c.r, c.g, c.b);
-    }
+    g = finalize(g, C.wall + grp, v, idx);
+    const nr = g.attributes.normal, cl = g.attributes.cls;
+    for (let i = 0; i < nr.count; i++) if (nr.getY(i) > 0.5) cl.setX(i, C.roof + grp);
     bGeoms.push(g);
     let sx = 0, sz = 0;
     const n = bd.p.length / 2;
@@ -150,10 +165,13 @@ export function buildWorld(data) {
   if (data.trees?.length) {
     const trunk = new THREE.CylinderGeometry(0.28, 0.38, 2.2, 6).translate(0, 1.1, 0);
     const crown = new THREE.IcosahedronGeometry(2.2, 0).scale(1, 1.25, 1).translate(0, 4.2, 0);
-    const tg = mergeGeometries([finalize(trunk, new THREE.Color(PAL.treeTrunk)), finalize(crown, new THREE.Color(PAL.treeCrown))], false);
+    const tg = mergeGeometries([finalize(trunk, C.trunk), finalize(crown, C.crown)], false);
     trees = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }), data.trees.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), pos = new THREE.Vector3(), c = new THREE.Color();
-    data.trees.forEach(([x, z], i) => {
+    // Stabile Mischung: ein Anfangsstück der Liste ist ein gleichmäßiger Zufalls-Ausschnitt (für die Qualitätsstufen)
+    const order = data.trees.map((_, i) => i).sort((a, b) => ((a * 2654435761) >>> 0) % 100003 - ((b * 2654435761) >>> 0) % 100003);
+    order.forEach((src, i) => {
+      const [x, z] = data.trees[src];
       const k = 0.7 + ((i * 2654435761) % 1000) / 1000 * 0.8;
       e.set(0, ((i * 97) % 360) * (Math.PI / 180), 0); q.setFromEuler(e);
       s.set(k, k * (0.9 + ((i * 31) % 10) / 40), k); pos.set(x, 0.1, z);
@@ -165,6 +183,30 @@ export function buildWorld(data) {
   }
 
   for (const o of [land, water, roads, buildingMesh, trees]) if (o) group.add(o);
+
+  // ---------- Theme anwenden ----------
+  const colorCache = new Map();
+  function setTheme(th) {
+    const pal = th.palette;
+    colorCache.clear();
+    const get = (cls, v) => {
+      const key = cls * 1000 + v;
+      let c = colorCache.get(key);
+      if (!c) { c = new THREE.Color(paletteColor(pal, cls, v)); colorCache.set(key, c); }
+      return c;
+    };
+    for (const m of [land, water, roads, buildingMesh, trees]) {
+      if (!m) continue;
+      const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color;
+      for (let i = 0; i < co.count; i++) { const c = get(cl.getX(i), vr.getX(i)); co.setXYZ(i, c.r, c.g, c.b); }
+      co.needsUpdate = true;
+    }
+    ground.material.color.set(pal.ground);
+  }
+  if (theme) setTheme(theme);
+
+  // Anteil der sichtbaren Bäume (0…1)
+  function setTreeDensity(f) { if (trees) trees.count = Math.max(0, Math.round(trees.instanceMatrix.count * f)); }
 
   function makeHighlight(idx) {
     const bd = data.buildings[idx];
@@ -179,6 +221,6 @@ export function buildWorld(data) {
   return {
     group,
     layers: { buildings: buildingMesh, roads, land, water, trees },
-    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight,
+    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setTreeDensity,
   };
 }

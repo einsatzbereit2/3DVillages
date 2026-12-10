@@ -1,4 +1,4 @@
-// Lädt OSM-Daten für die BBox aus config/project.json von der Overpass API.
+// Lädt OSM-Daten für die BBox aus places/<ort>/place.json von der Overpass API.
 // Ausführen auf deinem Rechner:  npm run fetch      (danach: npm run data)
 //
 // Robust gegen Auslastung: mehrere kleine Abfragen nacheinander, Wartezeit bei 429/503/504,
@@ -6,7 +6,9 @@
 // Optional eigener Server:  OVERPASS_URL=https://…/api/interpreter npm run fetch
 import fs from 'node:fs';
 
-const cfg = JSON.parse(fs.readFileSync('config/project.json', 'utf8'));
+import { loadPlace } from './lib/place.mjs';
+const place = loadPlace();
+const cfg = place.cfg;
 const { south, west, north, east } = cfg.bbox;
 const bb = `${south},${west},${north},${east}`;
 const HEAD = '[out:json][timeout:90];';
@@ -87,11 +89,11 @@ async function main() {
   const elements = [...all.values()];
   const count = (f) => elements.filter(f).length;
   const nb = count((e) => e.tags?.building);
-  if (nb === 0) throw new Error('Keine Gebäude gefunden. Stimmt die BBox in config/project.json?');
-  fs.mkdirSync('data/raw', { recursive: true });
-  fs.writeFileSync('data/raw/osm.json', JSON.stringify({ version: 0.6, generator: 'fetch-osm', elements }));
+  if (nb === 0) throw new Error('Keine Gebäude gefunden. Stimmt die BBox in places/<ort>/place.json?');
+  fs.mkdirSync(place.raw, { recursive: true });
+  fs.writeFileSync(`${place.raw}/osm.json`, JSON.stringify({ version: 0.6, generator: 'fetch-osm', elements }));
   console.log(`\nFertig: ${nb} Gebäude, ${count((e) => e.tags?.highway)} Straßen/Wege, ${count((e) => e.tags?.emergency === 'fire_hydrant')} Hydranten, ${count((e) => e.tags?.natural === 'tree')} Einzelbäume`);
-  console.log('→ data/raw/osm.json\nNächster Schritt: npm run data');
+  console.log(`→ ${place.raw}/osm.json\nNächster Schritt: npm run data`);
 }
 
 main().catch((e) => { console.error('\nFehler: ' + e.message); process.exit(1); });

@@ -1,7 +1,7 @@
 // Oberfläche: Titel, Suche, Ebenen, Zeitleiste, Infokarte, Quellen-Dialog.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function buildUI(root, { mode, title, subtitle, sourcesHtml }) {
+export function buildUI(root, { mode, title, subtitle, sourcesHtml, themes = [], theme, quality = 'auto', levels = [] }) {
   const intern = mode === 'feuerwehr';
   if (intern) document.body.classList.add('intern');
   const el = document.createElement('div');
@@ -13,7 +13,14 @@ export function buildUI(root, { mode, title, subtitle, sourcesHtml }) {
       <input type="search" placeholder="Adresse oder Ort suchen …" aria-label="Suche" autocomplete="off">
       <ul class="results card" role="listbox"></ul>
     </div>
-    <aside class="layers card"><h4>Ebenen</h4><div class="layer-list"></div></aside>
+    <aside class="layers card"><h4>Ebenen</h4><div class="layer-list"></div>
+      <h4 class="look-h">Darstellung</h4>
+      <div class="look">
+        ${themes.length > 1 ? `<label>Stil <select class="sel-theme" aria-label="Stil">${themes.map((t) => `<option value="${esc(t.id)}"${t.id === theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>` : ''}
+        <label>Qualität <select class="sel-q" aria-label="Qualität"><option value="auto"${quality === 'auto' ? ' selected' : ''}>Auto</option>${levels.map((l) => `<option value="${esc(l.id)}"${l.id === quality ? ' selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
+        <small class="qinfo"></small>
+      </div>
+    </aside>
     <section class="info card" hidden>
       <button class="close" aria-label="Schließen">×</button>
       <h3></h3><div class="sub"></div><dl></dl><div class="links"></div>
@@ -53,8 +60,15 @@ export function buildUI(root, { mode, title, subtitle, sourcesHtml }) {
   q('.sourcebtn').onclick = () => (modal.hidden = false);
   modal.addEventListener('click', (e) => { if (e.target === modal || e.target.tagName === 'BUTTON') modal.hidden = true; });
 
+  const selTheme = q('.sel-theme'), selQ = q('.sel-q'), qinfo = q('.qinfo');
+
   return {
     el,
+    look: {
+      onTheme(fn) { selTheme?.addEventListener('change', () => fn(selTheme.value)); },
+      onQuality(fn) { selQ.addEventListener('change', () => fn(selQ.value)); },
+      setQualityInfo(t) { qinfo.textContent = t; qinfo.hidden = !t; },
+    },
     onSearch(fn) { searchCb = fn; },
     onPick(fn) { pickCb = fn; },
     addLayer(id, label, checked, cb) {

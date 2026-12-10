@@ -1,0 +1,66 @@
+# Entscheidungen & Merkzettel – Ortsmodell Leopoldsdorf (2333)
+
+Stand: 10.12.2026
+
+## Festgelegt
+
+- **Architektur:** ein gemeinsamer Kern (three.js), daraus zwei getrennte Builds: *Gemeinde* (öffentlich) und *Feuerwehr* (intern). Interne Daten bleiben physisch aus dem öffentlichen Build heraus.
+- **Daten:** OpenStreetMap. Ist Overpass überlastet, Import aus lokaler Datei (`osmium export` → `scripts/import-geojson.mjs`). BBox steht in `config/project.json` (West 16.373234, Süd 48.095452, Ost 16.417780, Nord 48.128690).
+- **Themes (werden umgesetzt):** Spielzeug, Realistisch, Feuerwehr/Einsatz.
+  - Standard (Vorschlag): Gemeinde = Spielzeug, Feuerwehr = Einsatz (ein Wert in der Config).
+  - Umschaltbar zur Laufzeit, per URL wählbar (`?theme=…`), ohne Cookies und ohne Speicher im Browser.
+  - Mögliche spätere Themes: Winter (automatisch nach Datum), Barrierefrei (hoher Kontrast).
+- **Qualitätsregler:** Auto, Niedrig, Mittel, Hoch. „Auto“ misst die Bildrate und schaltet herunter, Handys starten niedriger. Per URL vorgebbar (`?q=niedrig`). Stellt Auflösung, Schatten, Unschärfe/Glättung, Baum- und später Auto-/Personenanzahl sowie Detailgrad der Fenster und Nachteffekte ein.
+- **Name** wird in die Config gezogen, damit er später mit einer Änderung ersetzt werden kann.
+
+- **Mehrere Orte:** Kern und Ort sind getrennt. Ortsangaben in `places/<ort>/place.json`, Daten in `data/<ort>/…`, Auswahl per `--place=` bzw. `PLACE`. Repo: `einsatzbereit2/3DVillages` (privat); jeder Ort ein Unterordner, bei fremden oder internen Daten später ggf. ein eigenes privates Repo.
+
+## Erledigt: Etappe 1 (Version 0.2)
+
+Themes (Spielzeug, Realistisch, Einsatz), Qualitätsregler (Auto/Niedrig/Mittel/Hoch, `?theme=`, `?q=`), Titel/Name und Standard-Stil in `place.json`, Ortsstruktur `places/`. Gebäude und Flächen tragen Klassen statt fester Farben, das Theme ordnet Farben, Licht, Nebel und Himmel zu.
+Das Einsatz-Theme ist nur im Feuerwehr-Build enthalten.
+
+## Höhendaten (BEV, geprüft 10.12.2026)
+
+- Kacheln für Leopoldsdorf (EPSG:3035, 50-km-Raster): `N2750000E4750000` und `N2800000E4750000` (BBox liegt über der Grenze bei Nord 2 800 000).
+- Beide Produkte nötig: **ALS DTM** (Gelände) und **ALS DSM** (Oberfläche); Gebäudehöhe = DSM − DTM im Grundriss. Neuester Stichtag in der Suche: 15.09.2025 (DTM-Serie). DSM-Stichtag und Download-Pfad noch prüfen.
+- Namensschema: `ALS_DTM_CRS3035RES50000mN<Nord>E<Ost>`, GeoTIFF/COG, 1 m, ±0,5 m, CC BY 4.0, Herausgeber BEV. Mit GDAL nur den BBox-Ausschnitt lesen (`/vsicurl/`).
+- Datensatz „Flugdatum des Airborne Laserscans“ (data.noe.gv.at, Metadaten-Blattschnitt) liefert nur Befliegungsdaten, keine Höhen.
+
+## Noch offen
+
+- Einbindung in die Gemeindewebseite (iframe, Unterseite oder Link? Welches System? Impressum/Datenschutz von wem?)
+- Zugang für die Feuerwehr (lokal/USB oder Server mit Zugriffskontrolle) und Hydrantenplan als Datei
+- Endgültiger Name (eigener Name statt „Little Leopoldsdorf“, um Verwechslung mit Little Graz zu vermeiden)
+- Reihenfolge der späteren Etappen (Vorschlag: Fenster + Nachtlicht, Satteldächer, Bedienung, Leben + Wahrzeichen)
+
+## Geparkt für später
+
+### Geländemodell Niederösterreich (10 m)
+- Quelle: Land Niederösterreich, Abt. BD1 GIS Support, Seite: `https://noe.gv.at/noe/OGD_Detailseite.html?id=46a7a06a-f69b-405e-aac2-77f775449ad3`
+- Download: `https://open-data.noe.gv.at/ogd-data/BD1/DTM_10x10.zip` (GeoTIFF, EPSG:31259, ganz NÖ, Größe nicht angegeben, jährlich aktualisiert)
+- Lizenz: CC BY 4.0. Pflichtangabe im Quellen-Dialog: „Datenquelle: Land Niederösterreich – data.noe.gv.at“
+- Nutzen für uns gering: nur Gelände, keine Gebäude. Leopoldsdorf liegt im flachen Wiener Becken. Denkbar: leichtes Relief, Meereshöhe in der Infokarte. Vor Verwendung auf Leopoldsdorf zuschneiden (z. B. GDAL).
+
+### Gebäudehöhen und Dachformen
+- OSM-Höhen sind meist geschätzt (in der Infokarte gekennzeichnet).
+- Besser: 1-m-Höhenraster (Gelände DTM + Oberfläche DSM) vom BEV, laut Little Graz unter CC BY 4.0 auf `data.bev.gv.at`. Gebäudehöhe ≈ DSM − DTM innerhalb des Grundrisses. **Verfügbarkeit für Leopoldsdorf noch prüfen.**
+
+### Inventur der OSM-Objekte
+- Kleines Skript, das aus `leo.geojson` auflistet, welche Objekttypen es tatsächlich gibt (Anzahl je Tag), damit wir anhand echter Zahlen entscheiden.
+- Kandidaten, Stufe 1 (günstig, wirksam): Straßenlaternen `highway=street_lamp`, Einzelbäume `natural=tree` (mit `leaf_type`), Baumreihen `natural=tree_row`, Haltestellen `highway=bus_stop`, Spiel-/Sportplätze `leisure=playground|pitch`, Orte mit Namen (Schule, Kindergarten, Gemeindeamt, Kirche, Geschäfte, Gastronomie), Defibrillatoren `emergency=defibrillator`; Feuerwehr: Hydranten `emergency=fire_hydrant`, Löschwasser `emergency=water_tank|fire_water_pond|suction_point`, Sammelplätze `emergency=assembly_point`.
+- Stufe 2: Hecken/Zäune `barrier=*`, Strommasten, Parkplätze, Radwege, Recycling, WC, Trinkbrunnen, Ladestationen.
+- Stufe 3 (eher nicht): Bänke, Mistkübel, Schilder.
+- Feuerwehr, mit Vorsicht (oft lückenhaft in OSM): Zufahrten `barrier=gate`, `maxheight`, `maxweight`, `width`.
+
+### Ideen aus der Analyse von Little Graz
+- Fassaden mit Fensterraster per Shader, in der Nacht einzelne Fenster warm beleuchtet
+- Echte Satteldächer/Walmdächer, Gauben, Kamine, Details auf Flachdächern
+- Realistischere Böden (Rasen, begrünte Innenhöfe), Baumvielfalt (Laub/Nadel, im Winter kahl)
+- Nacht: Straßenlaternen, Glühen, Autos mit Licht
+- Bedienung: kurze Einführung (5 Schritte), Beispieladresse im Suchfeld, ausklappbares „Entdecken“, Tempo-Knöpfe (1×/10×/60×/600×) und „Heute“, Jahreszeiten, Schnee-Schalter, Kamera-Voreinstellungen (Augenhöhe/Von oben), Themen-Reiter (Gemeinde: Haltestellen, Defibrillatoren, Spielplätze; Feuerwehr: Hydranten, Löschwasser)
+- Impressum und Datenschutz als Links in der Fußzeile (bei öffentlicher Gemeindeseite nötig)
+- Idee für die Feuerwehr in Anlehnung an die „Technik-Tour“: Röntgenansicht für Löschwasser (Leitungen, Hydranten)
+- Leben: Autos, Personen, Züge. Wahrzeichen von Hand: Kirche, Gemeindeamt, Feuerwehrhaus
+
+Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Texte von Little Graz.

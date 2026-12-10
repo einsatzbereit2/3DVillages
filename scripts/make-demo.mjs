@@ -1,9 +1,11 @@
-// Erzeugt ein erfundenes Demo-Dorf im Overpass-Format (data/raw/osm.json),
+// Erzeugt ein erfundenes Demo-Dorf im Overpass-Format (data/<ort>/raw/osm.json),
 // damit sich der Rest der Pipeline ohne Internet testen lässt.  →  npm run demo
 import fs from 'node:fs';
 import { makeProjection, mulberry32 } from './lib/geo.mjs';
 
-const cfg = JSON.parse(fs.readFileSync('config/project.json', 'utf8'));
+import { loadPlace } from './lib/place.mjs';
+const place = loadPlace();
+const cfg = place.cfg;
 const P = makeProjection(cfg.bbox);
 const rng = mulberry32(42);
 const rr = (a, b) => a + rng() * (b - a);
@@ -78,6 +80,6 @@ for (const z of [0, -120, 120]) for (let x = -440; x <= 440; x += 110) node(x + 
 for (const x of [-300, 0, 300]) for (const z of [-200, 200]) node(x + 4, z, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'pillar', 'fire_hydrant:diameter': '80' });
 node(-165, 30, { amenity: 'fire_station', name: 'Feuerwehr (Demo)' });
 
-fs.mkdirSync('data/raw', { recursive: true });
-fs.writeFileSync('data/raw/osm.json', JSON.stringify({ version: 0.6, generator: 'make-demo', elements: els }));
-console.log(`Demo-Daten geschrieben: ${els.length} Elemente → data/raw/osm.json`);
+fs.mkdirSync(place.raw, { recursive: true });
+fs.writeFileSync(`${place.raw}/osm.json`, JSON.stringify({ version: 0.6, generator: 'make-demo', elements: els }));
+console.log(`Demo-Daten geschrieben: ${els.length} Elemente → ${place.raw}/osm.json`);

@@ -1,10 +1,14 @@
 // Öffentliche Variante für die Gemeindewebseite. Enthält ausschließlich öffentliche Kartendaten.
+// Ort, Titel und Standard-Stil kommen aus places/<ort>/place.json (siehe vite.config.js).
 import { createApp } from '../core/app.js';
+import { spielzeug, realistisch } from '../core/themes.js';
 
 createApp({
   container: document.getElementById('app'),
   dataUrl: './data/scene.json',
   mode: 'gemeinde',
-  title: 'Little Leopoldsdorf',
-  subtitle: 'Der Ort als Miniatur im Browser',
+  title: __PLACE__.title,
+  subtitle: __PLACE__.subtitle,
+  themes: [spielzeug, realistisch],
+  defaultTheme: __PLACE__.theme,
 });
