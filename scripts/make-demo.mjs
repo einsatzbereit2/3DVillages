@@ -1,0 +1,83 @@
+// Erzeugt ein erfundenes Demo-Dorf im Overpass-Format (data/raw/osm.json),
+// damit sich der Rest der Pipeline ohne Internet testen lässt.  →  npm run demo
+import fs from 'node:fs';
+import { makeProjection, mulberry32 } from './lib/geo.mjs';
+
+const cfg = JSON.parse(fs.readFileSync('config/project.json', 'utf8'));
+const P = makeProjection(cfg.bbox);
+const rng = mulberry32(42);
+const rr = (a, b) => a + rng() * (b - a);
+
+let nextId = 1000;
+const els = [];
+const geom = (pts) => pts.map(([x, z]) => { const [lat, lon] = P.unproject(x, z); return { lat, lon }; });
+const way = (pts, tags) => els.push({ type: 'way', id: nextId++, tags, geometry: geom(pts) });
+const node = (x, z, tags) => { const [lat, lon] = P.unproject(x, z); els.push({ type: 'node', id: nextId++, lat, lon, tags }); };
+const rect = (cx, cz, w, d) => [[cx - w / 2, cz - d / 2], [cx + w / 2, cz - d / 2], [cx + w / 2, cz + d / 2], [cx - w / 2, cz + d / 2], [cx - w / 2, cz - d / 2]];
+const circle = (cx, cz, r, n = 28) => { const o = []; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; o.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return o; };
+
+// Felder & Wald
+way(rect(0, 0, 3600, 3400), { landuse: 'farmland' });
+way(rect(0, 0, 1180, 760), { landuse: 'residential' });
+way([[500, -420], [900, -420], [950, -250], [520, -230], [500, -420]], { natural: 'wood' });
+way(rect(-250, 180, 110, 90), { leisure: 'park', name: 'Dorfpark (Demo)' });
+way(circle(330, 330, 55), { natural: 'water' });
+way(rect(-420, 100, 60, 40), { leisure: 'pitch', sport: 'soccer' });
+
+// Bach
+way([[-1700, 520], [-900, 470], [-300, 560], [300, 520], [900, 600], [1700, 540]], { waterway: 'stream', name: 'Demobach' });
+
+// Straßennetz
+const XS = [-450, -300, -150, 0, 150, 300, 450];
+const ZS = [-240, -120, 0, 120, 240];
+way([[-1700, 0], [1700, 0]], { highway: 'tertiary', name: 'Hauptstraße' });
+way([[0, -900], [0, 900]], { highway: 'secondary', name: 'Bahnstraße' });
+const NAMES = ['Gartengasse', 'Feldgasse', 'Kirchengasse', 'Schulgasse', 'Wiesengasse', 'Lindengasse', 'Rosengasse'];
+XS.filter((x) => x !== 0).forEach((x, i) => way([[x, -300], [x, 300]], { highway: 'residential', name: NAMES[i % NAMES.length] }));
+const ZN = { '-240': 'Nordweg', '-120': 'Obere Dorfstraße', '120': 'Untere Dorfstraße', '240': 'Südweg' };
+ZS.filter((z) => z !== 0).forEach((z) => way([[-520, z], [520, z]], { highway: 'residential', name: ZN[z] }));
+way([[-1700, -380], [1700, -380]], { railway: 'rail' });
+way([[0, -380], [0, -300]], { highway: 'service' });
+way([[-420, 0], [-420, 100], [-300, 100]], { highway: 'footway' });
+
+// Häuser: je Zelle zwei Reihen entlang der Nord- und Südkante
+let counter = {};
+for (let xi = 0; xi < XS.length - 1; xi++) {
+  for (let zi = 0; zi < ZS.length - 1; zi++) {
+    if (rng() < 0.08) continue;
+    const x0 = XS[xi], x1 = XS[xi + 1], z0 = ZS[zi], z1 = ZS[zi + 1];
+    for (const [side, zc, street] of [['n', z0 + 17, ZN[z0] || 'Hauptstraße'], ['s', z1 - 17, ZN[z1] || 'Hauptstraße']]) {
+      for (let x = x0 + 22; x < x1 - 16; x += rr(22, 28)) {
+        const w = rr(9, 13), d = rr(7, 10);
+        const tags = { building: rng() < 0.12 ? 'garage' : rng() < 0.15 ? 'apartments' : 'house' };
+        if (tags.building !== 'garage') {
+          counter[street] = (counter[street] || 0) + 1;
+          tags['addr:street'] = street; tags['addr:housenumber'] = String(counter[street]);
+          if (tags.building === 'apartments') tags['building:levels'] = String(3 + Math.floor(rng() * 2));
+        }
+        way(rect(x, zc, w, d), tags);
+        if (rng() < 0.7) node(x + rr(-12, 12), zc + (side === 'n' ? -14 : 14) * rr(1, 1.3), { natural: 'tree' });
+      }
+    }
+  }
+}
+
+// Besondere Gebäude
+way(rect(45, -40, 14, 30), { building: 'church', name: 'Pfarrkirche (Demo)', height: '24', 'addr:street': 'Kirchengasse', 'addr:housenumber': '1' });
+way(rect(-165, 38, 26, 16), { building: 'yes', amenity: 'fire_station', name: 'Feuerwehrhaus (Demo)', 'addr:street': 'Hauptstraße', 'addr:housenumber': '12', 'building:levels': '2' });
+way(rect(110, 38, 30, 16), { building: 'yes', amenity: 'townhall', name: 'Gemeindeamt (Demo)', 'addr:street': 'Hauptstraße', 'addr:housenumber': '2', height: '11' });
+way(rect(190, -35, 36, 18), { building: 'school', name: 'Volksschule (Demo)', 'building:levels': '3' });
+way(rect(60, -360, 22, 8), { building: 'yes', name: 'Bahnhof (Demo)' });
+way(rect(-620, 30, 40, 26), { building: 'industrial', name: 'Gewerbehalle (Demo)', 'building:levels': '1' });
+
+// Bäume entlang der Hauptstraße
+for (let x = -480; x <= 480; x += 24) { node(x, -6, { natural: 'tree' }); node(x + 8, 6, { natural: 'tree' }); }
+
+// Hydranten alle ~110 m an den Straßen
+for (const z of [0, -120, 120]) for (let x = -440; x <= 440; x += 110) node(x + rr(-8, 8), z + 4, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'underground', 'fire_hydrant:diameter': '100' });
+for (const x of [-300, 0, 300]) for (const z of [-200, 200]) node(x + 4, z, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'pillar', 'fire_hydrant:diameter': '80' });
+node(-165, 30, { amenity: 'fire_station', name: 'Feuerwehr (Demo)' });
+
+fs.mkdirSync('data/raw', { recursive: true });
+fs.writeFileSync('data/raw/osm.json', JSON.stringify({ version: 0.6, generator: 'make-demo', elements: els }));
+console.log(`Demo-Daten geschrieben: ${els.length} Elemente → data/raw/osm.json`);

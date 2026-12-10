@@ -1,0 +1,11 @@
+node_modules/
+dist/
+# Rohdaten und erzeugte Daten
+data/raw/
+data/out/
+# Interne Feuerwehr-Quelldaten (Hydrantenplan etc.) NIE einchecken oder veröffentlichen
+data/internal-src/
+*.log
+*.pbf
+*.osm
+*.geojson

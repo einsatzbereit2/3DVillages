@@ -1,0 +1,184 @@
+// Baut aus scene.json die 3D-Welt: Boden, Flächen, Gewässer, Straßen, Gebäude, Bäume.
+// Koordinaten: x = Ost, z = Süd, y = oben. Alles wird zu wenigen Meshes verschmolzen (schnell, auch am Handy).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PAL } from './palette.js';
+
+// Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
+const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, pitch: 0.24, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
+
+function shapeFrom(p) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < p.length; i += 2) {
+    const x = p[i], y = -p[i + 1]; // Shape-y = Norden = -z
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  return s;
+}
+
+function finalize(g, color, bid) {
+  if (g.index) g = g.toNonIndexed();
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = g.attributes.position.count;
+  const c = new Float32Array(n * 3);
+  if (color) for (let i = 0; i < n; i++) { c[i * 3] = color.r; c[i * 3 + 1] = color.g; c[i * 3 + 2] = color.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  if (bid !== undefined) g.setAttribute('bid', new THREE.BufferAttribute(new Float32Array(n).fill(bid), 1));
+  return g;
+}
+
+function flatPoly(p, y, color) {
+  try {
+    const g = new THREE.ShapeGeometry(shapeFrom(p));
+    if (!g.attributes.position.count) return null;
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y, 0);
+    return finalize(g, color);
+  } catch { return null; }
+}
+
+// Band entlang einer Linie (Straße, Gleis, Bach) mit Gehrung an den Knicken
+function ribbon(p, width, y, color) {
+  const n = p.length / 2;
+  if (n < 2) return null;
+  const pos = [], nor = [], idx = [];
+  const hw = width / 2;
+  for (let i = 0; i < n; i++) {
+    const x = p[i * 2], z = p[i * 2 + 1];
+    const i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, n - 1);
+    let d1x = x - p[i0 * 2], d1z = z - p[i0 * 2 + 1];
+    let d2x = p[i1 * 2] - x, d2z = p[i1 * 2 + 1] - z;
+    let l = Math.hypot(d1x, d1z) || 1; d1x /= l; d1z /= l;
+    l = Math.hypot(d2x, d2z) || 1; d2x /= l; d2z /= l;
+    if (i === 0) { d1x = d2x; d1z = d2z; }
+    if (i === n - 1) { d2x = d1x; d2z = d1z; }
+    let ax = d1x + d2x, az = d1z + d2z;
+    l = Math.hypot(ax, az) || 1; ax /= l; az /= l;
+    const nx = -az, nz = ax;
+    const cosHalf = Math.max(nx * -d1z + nz * d1x, 0.5);
+    const off = hw / cosHalf;
+    pos.push(x + nx * off, y, z + nz * off, x - nx * off, y, z - nz * off);
+    nor.push(0, 1, 0, 0, 1, 0);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return finalize(g, color);
+}
+
+function lambertMesh(geoms, { cast = false, receive = true } = {}) {
+  const list = geoms.filter(Boolean);
+  if (!list.length) return null;
+  const merged = mergeGeometries(list, false);
+  const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.castShadow = cast;
+  mesh.receiveShadow = receive;
+  return mesh;
+}
+
+export function buildWorld(data) {
+  const group = new THREE.Group();
+  const b = data.bounds;
+  const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+
+  // Boden (weit über den Rand hinaus, der Nebel blendet ihn aus)
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: new THREE.Color(PAL.ground) })
+  );
+  ground.position.set(cx, -0.05, cz);
+  ground.receiveShadow = true;
+  group.add(ground);
+
+  // Flächen
+  const landGeoms = [];
+  for (const kind of ['field', 'urban', 'green', 'wood', 'pitch']) {
+    const col = new THREE.Color(PAL[kind]);
+    for (const p of data.land[kind] || []) landGeoms.push(flatPoly(p, Y[kind], col));
+  }
+  const land = lambertMesh(landGeoms);
+
+  // Gewässer
+  const waterGeoms = [];
+  for (const p of data.land.water || []) waterGeoms.push(flatPoly(p, Y.water, new THREE.Color(PAL.water)));
+  for (const w of data.waterways || []) waterGeoms.push(ribbon(w.p, w.w, Y.stream, new THREE.Color(PAL.stream)));
+  const water = lambertMesh(waterGeoms);
+
+  // Straßen & Gleise
+  const roadGeoms = [];
+  const roadKeys = ['major', 'minor', 'service', 'path'];
+  for (const r of data.roads || []) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], new THREE.Color(PAL.roads[r.k])));
+  for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, new THREE.Color(PAL.rail)));
+  const roads = lambertMesh(roadGeoms);
+
+  // Gebäude
+  const bGeoms = [];
+  const bcx = [], bcz = [];
+  data.buildings.forEach((bd, idx) => {
+    const minH = bd.m || 0;
+    const depth = Math.max(bd.h - minH, 1);
+    let g;
+    try { g = new THREE.ExtrudeGeometry(shapeFrom(bd.p), { depth, bevelEnabled: false, curveSegments: 1 }); }
+    catch { bGeoms.push(null); bcx.push(0); bcz.push(0); return; }
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, minH, 0);
+    const grp = bd.g ?? 0, v = bd.v ?? 0;
+    const wall = new THREE.Color(PAL.walls[grp][v % PAL.walls[grp].length]);
+    const roof = new THREE.Color(grp === 0 || grp === 2 ? PAL.roofs[(v + (grp === 2 ? 3 : 0)) % PAL.roofs.length] : PAL.roofsGray[v % PAL.roofsGray.length]);
+    g = finalize(g, null, idx);
+    const nr = g.attributes.normal, col = g.attributes.color;
+    for (let i = 0; i < nr.count; i++) {
+      const c = nr.getY(i) > 0.5 ? roof : wall;
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    bGeoms.push(g);
+    let sx = 0, sz = 0;
+    const n = bd.p.length / 2;
+    for (let i = 0; i < bd.p.length; i += 2) { sx += bd.p[i]; sz += bd.p[i + 1]; }
+    bcx.push(sx / n); bcz.push(sz / n);
+  });
+  const buildingMesh = lambertMesh(bGeoms, { cast: true, receive: true });
+
+  // Bäume (Instanced)
+  let trees = null;
+  if (data.trees?.length) {
+    const trunk = new THREE.CylinderGeometry(0.28, 0.38, 2.2, 6).translate(0, 1.1, 0);
+    const crown = new THREE.IcosahedronGeometry(2.2, 0).scale(1, 1.25, 1).translate(0, 4.2, 0);
+    const tg = mergeGeometries([finalize(trunk, new THREE.Color(PAL.treeTrunk)), finalize(crown, new THREE.Color(PAL.treeCrown))], false);
+    trees = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }), data.trees.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), pos = new THREE.Vector3(), c = new THREE.Color();
+    data.trees.forEach(([x, z], i) => {
+      const k = 0.7 + ((i * 2654435761) % 1000) / 1000 * 0.8;
+      e.set(0, ((i * 97) % 360) * (Math.PI / 180), 0); q.setFromEuler(e);
+      s.set(k, k * (0.9 + ((i * 31) % 10) / 40), k); pos.set(x, 0.1, z);
+      m.compose(pos, q, s); trees.setMatrixAt(i, m);
+      const l = 0.82 + ((i * 53) % 100) / 100 * 0.22; c.setRGB(l, l, l); trees.setColorAt(i, c);
+    });
+    trees.castShadow = true; trees.receiveShadow = false;
+    trees.frustumCulled = false;
+  }
+
+  for (const o of [land, water, roads, buildingMesh, trees]) if (o) group.add(o);
+
+  function makeHighlight(idx) {
+    const bd = data.buildings[idx];
+    const minH = bd.m || 0;
+    const g = new THREE.ExtrudeGeometry(shapeFrom(bd.p), { depth: Math.max(bd.h - minH, 1) + 0.15, bevelEnabled: false, curveSegments: 1 });
+    g.rotateX(-Math.PI / 2); g.translate(0, minH, 0);
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    mesh.renderOrder = 5;
+    return mesh;
+  }
+
+  return {
+    group,
+    layers: { buildings: buildingMesh, roads, land, water, trees },
+    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight,
+  };
+}

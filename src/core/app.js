@@ -1,0 +1,299 @@
+// Gemeinsamer Kern: Renderer, Kamera, Licht (Sonnenstand), Tilt-Shift, Suche, Auswahl.
+// Wird von src/gemeinde/main.js und src/feuerwehr/main.js genutzt.
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import './style.css';
+import { buildWorld } from './world.js';
+import { sunPosition, sunVector } from './sun.js';
+import { TiltShiftShader } from './tiltshift.js';
+import { buildUI } from './ui.js';
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+
+const SOURCES_PUBLIC = `
+  <p><b>Kartendaten:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>, Lizenz ODbL 1.0.
+  Gebäude, Straßen, Gleise, Gewässer, Grünflächen und Bäume stammen aus OpenStreetMap.</p>
+  <p><b>Hinweis:</b> Dies ist eine künstlerische Darstellung, kein amtlicher Plan. Wo OpenStreetMap keine Gebäudehöhe kennt, ist sie geschätzt (in der Infokarte gekennzeichnet).
+  Dächer und Farben sind vereinfacht. Das Gelände ist eben dargestellt.</p>
+  <p><b>Datenschutz:</b> Die Seite läuft komplett im Browser, setzt keine Cookies, nutzt keine Tracker und lädt keine Inhalte von Drittanbietern.</p>
+  <p><b>Fehler gefunden?</b> Fehlende oder falsche Gebäude lassen sich direkt in OpenStreetMap verbessern; sie erscheinen nach dem nächsten Datenstand hier.</p>`;
+
+export async function createApp(opts) {
+  const { container, dataUrl, mode = 'gemeinde', title, subtitle, extraSourcesHtml = '' } = opts;
+  const ui = buildUI(container, { mode, title, subtitle, sourcesHtml: SOURCES_PUBLIC + extraSourcesHtml });
+
+  let data;
+  try {
+    const res = await fetch(dataUrl);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+  } catch (e) {
+    ui.setLoading('Daten konnten nicht geladen werden (' + e.message + '). Wurde "npm run data" ausgeführt?');
+    throw e;
+  }
+
+  // ---------- Renderer & Szene ----------
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping; // erhält Farben, fängt helle Sommersonne ab
+  renderer.toneMappingExposure = 1.0;
+  container.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xdfeaf0, 2600, 7500);
+  scene.background = new THREE.Color(0xdfeaf0);
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 5, 30000); // kleines FOV = Miniatureffekt
+  const world = buildWorld(data);
+  scene.add(world.group);
+
+  // Startpunkt: Mitte der Bebauung
+  let sx = 0, sz = 0;
+  const nb = data.buildings.length || 1;
+  data.buildings.forEach((_, i) => { sx += world.bcx[i]; sz += world.bcz[i]; });
+  const home = data.buildings.length ? { x: sx / nb, z: sz / nb } : world.center;
+
+  const controls = new MapControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.screenSpacePanning = false;
+  controls.zoomToCursor = true;
+  controls.minDistance = 25;
+  controls.maxDistance = 3200;
+  controls.maxPolarAngle = Math.PI * 0.47;
+  controls.target.set(home.x, 0, home.z);
+  camera.position.set(home.x - 380, 560, home.z + 640);
+  controls.update();
+
+  // ---------- Licht ----------
+  // Hinweis: three.js teilt Lambert-Licht intern durch π, daher die höheren Werte
+  const hemi = new THREE.HemisphereLight(0xfff4e0, 0xcfc4a8, 2.0);
+  const sun = new THREE.DirectionalLight(0xfff1d6, 4.4);
+  sun.castShadow = true;
+  const shadowSize = coarse ? 2048 : 4096;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  const sc = sun.shadow.camera;
+  sc.left = -520; sc.right = 520; sc.top = 520; sc.bottom = -520; sc.near = 10; sc.far = 4000;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+  const moon = new THREE.DirectionalLight(0x8fa6d8, 0.0);
+  moon.position.set(-400, 700, 300);
+  scene.add(hemi, sun, sun.target, moon);
+
+  const SKY_DAY = new THREE.Color('#dfeaf0'), SKY_NIGHT = new THREE.Color('#0f1526'), SKY_DUSK = new THREE.Color('#f0b48c');
+  const SUN_WARM = new THREE.Color('#ff9a4d'), SUN_DAY = new THREE.Color('#fff1d6');
+
+  // ---------- Zeit ----------
+  const now = new Date();
+  const time = {
+    minutes: now.getHours() * 60 + now.getMinutes(),
+    date: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+    playing: false,
+    speed: 18, // simulierte Minuten pro echte Sekunde
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  ui.time.date.value = toDateStr(time.date);
+
+  const sunDirTmp = new THREE.Vector3();
+  function applyTime() {
+    const d = new Date(time.date.getFullYear(), time.date.getMonth(), time.date.getDate(), 0, Math.floor(time.minutes));
+    const pos = sunPosition(d, data.origin.lat, data.origin.lon);
+    const sinAlt = Math.sin(pos.altitude);
+    const day = smooth(-0.1, 0.2, sinAlt);
+    const dusk = 1 - Math.min(Math.abs(sinAlt) / 0.22, 1);
+    const [vx, vy, vz] = sunVector(pos.altitude, pos.azimuth);
+    sunDirTmp.set(vx, Math.max(vy, 0.05), vz).normalize();
+    sun.position.copy(controls.target).addScaledVector(sunDirTmp, 1800);
+    sun.target.position.copy(controls.target);
+    sun.intensity = 4.4 * smooth(-0.04, 0.12, sinAlt);
+    sun.visible = sun.intensity > 0.01;
+    sun.color.copy(SUN_DAY).lerp(SUN_WARM, dusk * 0.85);
+    hemi.intensity = lerp(0.7, 2.0, day);
+    moon.intensity = (1 - day) * 1.2;
+    const sky = SKY_NIGHT.clone().lerp(SKY_DAY, day).lerp(SKY_DUSK, dusk * 0.45);
+    scene.background.copy(sky);
+    scene.fog.color.copy(sky);
+    const m = Math.floor(time.minutes);
+    ui.time.slider.value = m;
+    ui.time.clock.textContent = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  }
+  ui.time.slider.addEventListener('input', () => { time.minutes = +ui.time.slider.value; applyTime(); });
+  ui.time.date.addEventListener('change', () => {
+    const [y, mo, d] = ui.time.date.value.split('-').map(Number);
+    if (y) { time.date = new Date(y, mo - 1, d); applyTime(); }
+  });
+  ui.time.play.addEventListener('click', () => {
+    time.playing = !time.playing;
+    ui.time.play.textContent = time.playing ? '❚❚' : '▶';
+  });
+
+  // ---------- Nachbearbeitung ----------
+  let composer = null, tiltH = null, tiltV = null;
+  const size = new THREE.Vector2();
+  function setupComposer() {
+    renderer.getDrawingBufferSize(size);
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    tiltH = new ShaderPass(TiltShiftShader); tiltV = new ShaderPass(TiltShiftShader);
+    tiltH.uniforms.dir.value = new THREE.Vector2(1, 0); tiltV.uniforms.dir.value = new THREE.Vector2(0, 1);
+    tiltH.uniforms.resolution.value = new THREE.Vector2(size.x, size.y);
+    tiltV.uniforms.resolution.value = new THREE.Vector2(size.x, size.y);
+    composer.addPass(tiltH); composer.addPass(tiltV);
+    composer.addPass(new OutputPass());
+  }
+  setupComposer();
+
+  function resize() {
+    const w = container.clientWidth, h = container.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    composer.setSize(w, h);
+    renderer.getDrawingBufferSize(size);
+    for (const p of [tiltH, tiltV]) p.uniforms.resolution.value.set(size.x, size.y);
+  }
+  new ResizeObserver(resize).observe(container);
+  resize();
+
+  // ---------- Auswahl, Picker ----------
+  const pickers = [];
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let highlight = null;
+
+  function selectBuilding(idx, { fly = false } = {}) {
+    if (highlight) { scene.remove(highlight); highlight.geometry.dispose(); highlight = null; }
+    const b = data.buildings[idx];
+    highlight = world.makeHighlight(idx);
+    scene.add(highlight);
+    const title = b.n || b.a || b.l;
+    const sub = b.n && b.a ? b.a : b.n || b.a ? b.l : '';
+    ui.showInfo({
+      title, sub,
+      rows: [
+        ['Art', b.n || b.a ? b.l : undefined],
+        ['Höhe', `${b.h} m${b.e ? ' (geschätzt)' : ''}`],
+        ['Geschosse', b.lv],
+      ],
+      links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: 'In OpenStreetMap ansehen / korrigieren' }],
+    });
+    if (fly) flyTo(world.bcx[idx], world.bcz[idx], 160);
+  }
+  pickers.push((ray) => {
+    if (!world.buildingMesh) return null;
+    const hit = ray.intersectObject(world.buildingMesh, false)[0];
+    if (!hit) return null;
+    const idx = world.buildingMesh.geometry.attributes.bid.getX(hit.face.a);
+    return { distance: hit.distance, select: () => selectBuilding(idx) };
+  });
+
+  function clearSelection() {
+    if (highlight) { scene.remove(highlight); highlight.geometry.dispose(); highlight = null; }
+    ui.hideInfo();
+  }
+
+  let down = null;
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  el.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const dt = performance.now() - down.t;
+    down = null;
+    if (moved > 6 || dt > 450) return;
+    const r = el.getBoundingClientRect();
+    pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    let best = null;
+    for (const p of pickers) { const h = p(raycaster); if (h && (!best || h.distance < best.distance)) best = h; }
+    if (best) best.select(); else clearSelection();
+  });
+
+  // ---------- Suche ----------
+  const index = [];
+  data.buildings.forEach((b, i) => {
+    if (b.a || b.n) index.push({ i, key: `${b.n || ''} ${b.a || ''} ${b.l}`.toLowerCase(), label: b.n || b.a, sub: b.n && b.a ? b.a : b.l });
+  });
+  const extraSearch = [];
+  ui.onSearch((qs) => {
+    const terms = qs.toLowerCase().split(/\s+/).filter(Boolean);
+    const own = index.filter((e) => terms.every((t) => e.key.includes(t))).slice(0, 8).map((e) => ({ ...e, kind: 'building' }));
+    const extra = extraSearch.flatMap((fn) => fn(terms));
+    return [...extra, ...own].slice(0, 8);
+  });
+  ui.onPick((item) => {
+    if (item.kind === 'building') selectBuilding(item.i, { fly: true });
+    else if (item.go) item.go();
+  });
+
+  // ---------- Kamerafahrt ----------
+  let tween = null;
+  function flyTo(x, z, dist = 200) {
+    const from = { t: controls.target.clone(), off: camera.position.clone().sub(controls.target) };
+    const dir = from.off.clone().normalize();
+    const to = { t: new THREE.Vector3(x, 0, z), off: dir.multiplyScalar(Math.min(dist, Math.max(from.off.length(), 60))) };
+    tween = { from, to, start: performance.now(), dur: 1100 };
+  }
+  function stepTween(now) {
+    if (!tween) return;
+    const k = Math.min((now - tween.start) / tween.dur, 1);
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    controls.target.lerpVectors(tween.from.t, tween.to.t, e);
+    const off = tween.from.off.clone().lerp(tween.to.off, e);
+    camera.position.copy(controls.target).add(off);
+    if (k >= 1) tween = null;
+  }
+
+  // ---------- Ebenen-Schalter ----------
+  const layerDefs = [['buildings', 'Gebäude'], ['roads', 'Straßen & Gleise'], ['land', 'Flächen & Felder'], ['water', 'Gewässer'], ['trees', 'Bäume']];
+  for (const [id, label] of layerDefs) if (world.layers[id]) ui.addLayer(id, label, true, (on) => (world.layers[id].visible = on));
+  const tilt = { on: true };
+  ui.addLayer('tilt', 'Miniatur-Unschärfe', true, (on) => { tilt.on = on; tiltH.uniforms.amount.value = tiltV.uniforms.amount.value = on ? 1 : 0; });
+
+  // ---------- Schleife ----------
+  const clamp = world.bounds;
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    if (time.playing) {
+      time.minutes += dt * time.speed;
+      if (time.minutes >= 1440) { time.minutes -= 1440; time.date = new Date(time.date.getTime() + 86400000); ui.time.date.value = toDateStr(time.date); }
+      applyTime();
+    }
+    stepTween(now);
+    controls.target.x = Math.min(Math.max(controls.target.x, clamp.minX), clamp.maxX);
+    controls.target.z = Math.min(Math.max(controls.target.z, clamp.minZ), clamp.maxZ);
+    controls.update();
+    const dist = camera.position.distanceTo(controls.target);
+    camera.near = Math.min(Math.max(dist * 0.03, 1), 200);
+    camera.far = dist * 14 + 6000;
+    camera.updateProjectionMatrix();
+    // Sonne + Schattenfenster folgen dem Kamerafokus
+    sunDirTmp.copy(sun.position).sub(sun.target.position).normalize();
+    sun.target.position.copy(controls.target);
+    sun.position.copy(controls.target).addScaledVector(sunDirTmp, 1800);
+    const half = Math.min(Math.max(dist * 0.9, 120), 900);
+    if (Math.abs(sc.right - half) > 20) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+    composer.render();
+    requestAnimationFrame(frame);
+  }
+  applyTime();
+  requestAnimationFrame(frame);
+  ui.hideLoading();
+
+  return {
+    THREE, scene, camera, controls, renderer, world, data, ui,
+    addPicker: (fn) => pickers.push(fn),
+    addSearch: (fn) => extraSearch.push(fn),
+    flyTo, clearSelection,
+    addLayer(id, label, obj, checked = true) { scene.add(obj); obj.visible = checked; ui.addLayer(id, label, checked, (on) => (obj.visible = on)); },
+  };
+}
