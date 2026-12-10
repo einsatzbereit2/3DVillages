@@ -135,3 +135,15 @@ Die Standard-Auswahl steht je Variante in `place.json` (`"theme"`). Neue Stile: 
 
 **Qualität.** `Auto`, `Niedrig`, `Mittel`, `Hoch` (Auflösung, Schatten, Kantenglättung/Unschärfe, Baumanzahl). Auto startet auf Handys mit „Mittel“, sonst mit „Hoch“ und schaltet nur herunter, wenn die Bildrate dauerhaft unter 30 fällt. Per URL: `?q=niedrig`.
 Es wird nichts im Browser gespeichert (keine Cookies, kein LocalStorage); Stil und Qualität stehen nur in der URL.
+
+
+## Gebäudehöhen aus Laserscan (optional, BEV-Höhenraster)
+
+OSM kennt Höhen nur selten, sie sind sonst geschätzt. Das BEV bietet österreichweit 1-m-Höhenraster (CC BY 4.0): **DTM** (Gelände) und **DSM** (Oberfläche mit Gebäuden). Aus DSM − DTM innerhalb des Grundrisses berechnet `npm run data` die Höhe (75-%-Wert zwischen Traufe und First). Gebäude mit eigener `height=`-Angabe in OSM bleiben unverändert.
+
+1. GDAL installieren: `sudo apt install gdal-bin`, dann `npm install` (lädt den GeoTIFF-Leser).
+2. In `places/<ort>/place.json` unter `"heights"` die Kachel-Downloads eintragen (`dtm` und `dsm`, je Kachel eine URL; Kacheln des BEV im 50-km-Raster EPSG:3035, bei Leopoldsdorf `…mN2750000E4750000` und `…mN2800000E4750000`; Stichtag von DTM und DSM möglichst gleich).
+3. `npm run heights` holt nur den Ausschnitt der BBox (wenige MB, die ganze Kachel wird nicht geladen) nach `data/<ort>/raw/dtm.tif` und `dsm.tif`.
+4. `npm run data` rechnet die Höhen ein und meldet, wie viele Gebäude gemessen wurden und wo es große Abweichungen zur Schätzung gibt (zum Prüfen gegen OSM). In der Infokarte steht dann „(Laserscan)“, im Quellen-Dialog die BEV-Angabe.
+
+Fehlen `dtm.tif`/`dsm.tif`, läuft alles wie bisher mit geschätzten Höhen.

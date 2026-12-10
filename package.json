@@ -13,9 +13,11 @@
     "build:gemeinde": "vite build --mode gemeinde && node scripts/verify-public.mjs",
     "build:feuerwehr": "vite build --mode feuerwehr",
     "build": "npm run build:gemeinde && npm run build:feuerwehr",
-    "import": "node scripts/import-geojson.mjs"
+    "import": "node scripts/import-geojson.mjs",
+    "heights": "node scripts/fetch-heights.mjs"
   },
   "dependencies": {
+    "geotiff": "^3.0.5",
     "three": "^0.187.0",
     "vite": "^8.4.2"
   }

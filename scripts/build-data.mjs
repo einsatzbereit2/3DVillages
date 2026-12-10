@@ -5,6 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlace } from './lib/place.mjs';
+import { loadRaster } from './lib/raster.mjs';
+import { lonLatToLaea } from './lib/laea.mjs';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
 
 const place = loadPlace();
@@ -65,6 +67,49 @@ for (const el of raw.elements) {
       i: el.type === 'relation' ? -Number(el.id) : Number(el.id), p: flat(ring), h: r1(h), m: minH ? r1(minH) : undefined,
       g, v: hv % 6, a: addr, n: t.name, l: label, lv: lv > 0 ? lv : undefined, e: est,
     });
+  }
+}
+
+// ---------- Gebäudehöhen aus Laserscan (optional) ----------
+// Wenn data/<ort>/raw/dtm.tif und dsm.tif vorhanden sind (npm run heights), ersetzt DSM − DTM die geschätzten Höhen.
+// OSM-Gebäude mit eigener height=-Angabe bleiben unverändert.
+let heightsSource = null;
+const dtmFile = `${place.raw}/dtm.tif`, dsmFile = `${place.raw}/dsm.tif`;
+if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
+  let dtm, dsm;
+  try { [dtm, dsm] = [await loadRaster(dtmFile), await loadRaster(dsmFile)]; }
+  catch (e) { console.warn(`Höhenraster nicht lesbar (${e.message}) – bleibe bei geschätzten Höhen. Ist "npm install" gelaufen?`); }
+  if (dtm && dsm) {
+    const toEN = (x, z) => { const [lat, lon] = P.unproject(x, z); return lonLatToLaea(lon, lat); };
+    const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+    let applied = 0, skipped = 0;
+    const diffs = [];
+    for (const b of buildings) {
+      if (!b.e) continue; // Höhe stammt aus OSM-Tag
+      const ring = []; for (let i = 0; i < b.p.length; i += 2) ring.push([b.p[i], b.p[i + 1]]);
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [x, z] of ring) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
+      const step = Math.max(1, Math.sqrt(((maxX - minX) * (maxZ - minZ)) / 1500)); // höchstens ~1500 Stichproben je Gebäude
+      const vals = []; let inside = 0;
+      for (let x = minX + step / 2; x < maxX; x += step) for (let z = minZ + step / 2; z < maxZ; z += step) {
+        if (!pointInPoly(x, z, ring)) continue;
+        inside++;
+        const [E, N] = toEN(x, z);
+        const hs = dsm.at(E, N), hg = dtm.at(E, N);
+        if (Number.isFinite(hs) && Number.isFinite(hg)) vals.push(hs - hg);
+      }
+      if (vals.length < 4 || vals.length < inside * 0.5) { skipped++; continue; }
+      vals.sort((p, q) => p - q);
+      const h = Math.min(Math.max(pct(vals, 0.75), 2.5), 60); // 75-%-Wert: zwischen Traufe und First
+      diffs.push({ id: b.i, d: h - b.h });
+      b.h = r1(h); b.e = 0; b.ha = 1;
+      applied++;
+    }
+    if (applied > 0) heightsSource = 'als';
+    const mean = diffs.length ? diffs.reduce((s, x) => s + x.d, 0) / diffs.length : 0;
+    console.log(`Laserscan-Höhen: ${applied} Gebäude gemessen, ${skipped} ohne ausreichende Daten (Schätzung bleibt). Ø Abweichung zur Schätzung: ${mean.toFixed(1)} m`);
+    const big = diffs.filter((x) => Math.abs(x.d) > 6).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 8);
+    if (big.length) console.log('  größte Abweichungen (OSM-ID, Δ m):', big.map((x) => `${x.id}: ${x.d.toFixed(1)}`).join(', '));
   }
 }
 
@@ -199,6 +244,7 @@ const scene = {
   origin: { lat: P.lat0, lon: P.lon0 },
   bounds,
   generated: new Date().toISOString(),
+  heights: heightsSource,
   buildings, roads, rails, waterways, land,
   trees: trees.map(([x, z]) => [x, z]),
 };

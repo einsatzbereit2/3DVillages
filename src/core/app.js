@@ -51,9 +51,13 @@ export async function createApp(opts) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     data = await res.json();
   } catch (e) {
-    ui.setLoading('Daten konnten nicht geladen werden (' + e.message + '). Wurde "npm run data" ausgeführt?');
+    ui.setLoading('Daten konnten nicht geladen werden (' + e.message + '). Wurde "npm run data" ausgeführt und der Entwicklungsserver danach neu gestartet?');
     throw e;
   }
+
+  const heightsHtml = data.heights === 'als'
+    ? `<p><b>Gebäudehöhen:</b> aus dem Laserscan-Höhenmodell (Oberflächen- minus Geländemodell) © Bundesamt für Eich- und Vermessungswesen (BEV), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Dächer sind vereinfacht dargestellt.</p>` : '';
+  if (heightsHtml) ui.setSources(SOURCES_PUBLIC + heightsHtml + extraSourcesHtml);
 
   // ---------- Renderer & Szene ----------
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -244,7 +248,7 @@ export async function createApp(opts) {
       title, sub,
       rows: [
         ['Art', b.n || b.a ? b.l : undefined],
-        ['Höhe', `${b.h} m${b.e ? ' (geschätzt)' : ''}`],
+        ['Höhe', `${b.h} m${b.e ? ' (geschätzt)' : b.ha ? ' (Laserscan)' : ''}`],
         ['Geschosse', b.lv],
       ],
       links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: 'In OpenStreetMap ansehen / korrigieren' }],

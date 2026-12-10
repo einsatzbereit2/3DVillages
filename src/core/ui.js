@@ -88,6 +88,7 @@ export function buildUI(root, { mode, title, subtitle, sourcesHtml, themes = [],
     time: {
       slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play'),
     },
+    setSources(html) { q('.sources').innerHTML = html; },
     setLoading(msg) { q('.loading .msg').textContent = msg; },
     hideLoading() { const l = q('.loading'); l.classList.add('done'); setTimeout(() => l.remove(), 800); },
   };

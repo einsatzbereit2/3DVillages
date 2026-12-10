@@ -23,7 +23,7 @@ Das Einsatz-Theme ist nur im Feuerwehr-Build enthalten.
 ## Höhendaten (BEV, geprüft 10.12.2026)
 
 - Kacheln für Leopoldsdorf (EPSG:3035, 50-km-Raster): `N2750000E4750000` und `N2800000E4750000` (BBox liegt über der Grenze bei Nord 2 800 000).
-- Beide Produkte nötig: **ALS DTM** (Gelände) und **ALS DSM** (Oberfläche); Gebäudehöhe = DSM − DTM im Grundriss. Neuester Stichtag in der Suche: 15.09.2025 (DTM-Serie). DSM-Stichtag und Download-Pfad noch prüfen.
+- Beide Produkte nötig: **ALS DTM** (Gelände) und **ALS DSM** (Oberfläche); Gebäudehöhe = DSM − DTM im Grundriss. Neuester Stichtag in der Suche: 15.09.2025 (DTM-Serie). DSM-Stichtag und Download-Pfad noch prüfen. DTM-URLs sind in `place.json` eingetragen, die DSM-URLs fehlen noch. Skripte: `npm run heights` (gdalwarp-Ausschnitt), Höhenberechnung in `build-data.mjs` (getestet nur mit künstlichen Rasterdaten).
 - Namensschema: `ALS_DTM_CRS3035RES50000mN<Nord>E<Ost>`, GeoTIFF/COG, 1 m, ±0,5 m, CC BY 4.0, Herausgeber BEV. Mit GDAL nur den BBox-Ausschnitt lesen (`/vsicurl/`).
 - Datensatz „Flugdatum des Airborne Laserscans“ (data.noe.gv.at, Metadaten-Blattschnitt) liefert nur Befliegungsdaten, keine Höhen.
 

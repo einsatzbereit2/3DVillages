@@ -2,7 +2,12 @@
   "id": "leopoldsdorf",
   "name": "Leopoldsdorf",
   "plz": "2333",
-  "bbox": { "south": 48.095452, "west": 16.373234, "north": 48.128690, "east": 16.417780 },
+  "bbox": {
+    "south": 48.095452,
+    "west": 16.373234,
+    "north": 48.12869,
+    "east": 16.41778
+  },
   "gemeinde": {
     "title": "Little Leopoldsdorf",
     "subtitle": "Der Ort als Miniatur im Browser",
@@ -12,5 +17,12 @@
     "title": "Ortsmodell Leopoldsdorf",
     "subtitle": "Freiwillige Feuerwehr · nur zur internen Verwendung",
     "theme": "einsatz"
+  },
+  "heights": {
+    "dtm": [
+      "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2750000E4750000.tif",
+      "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2800000E4750000.tif"
+    ],
+    "dsm": []
   }
 }
