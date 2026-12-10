@@ -16,6 +16,7 @@ export const spielzeug = {
   palette: {
     ground: '#e8e1cc', field: '#e3e0b6', urban: '#e6ddc9', green: '#cfe0a2', wood: '#aac98b', pitch: '#bad78f',
     cemetery: '#c3d9a4', playground: '#ecd9a0',
+    parking: '#cdc7b6', court: '#d98e78', mark: '#ffffff', devices: ['#e4572e', '#f2b134', '#3a86c8', '#4caf6a', '#d2b46a'],
     water: '#9fd2dd', stream: '#8fc8d6',
     roads: ['#fffaf0', '#fbf6ea', '#f1ebdc', '#d9cfb6'], // Hauptstraße, Nebenstraße, Zufahrt, Weg
     rail: '#8f887b',
@@ -42,6 +43,7 @@ export const realistisch = {
   palette: {
     ground: '#a9a692', field: '#bdb98c', urban: '#bdb8aa', green: '#8fae6a', wood: '#5f8250', pitch: '#7da35e',
     cemetery: '#86a06c', playground: '#b9a77c',
+    parking: '#a8a69f', court: '#a56a58', mark: '#e6e6de', devices: ['#b8502f', '#c9993a', '#4d7aa3', '#5b8a4f', '#cdbb88'],
     water: '#5f8ea0', stream: '#6a98a8',
     roads: ['#6f6f6c', '#7d7d79', '#8a8984', '#b3a58a'],
     rail: '#5c5a56',
@@ -68,6 +70,7 @@ export const einsatz = {
   palette: {
     ground: '#d9d9d6', field: '#e2e2dc', urban: '#d4d4ce', green: '#cfdcc0', wood: '#b6c9a6', pitch: '#c4d6b3',
     cemetery: '#c9d6bd', playground: '#dcd5bf',
+    parking: '#c7c7c1', court: '#c9b4ab', mark: '#ffffff', devices: ['#a9aaa8', '#b9b9b5', '#999a98', '#c4c4c0', '#d8d3c0'],
     water: '#7fb4d6', stream: '#6fa6cc',
     roads: ['#ffffff', '#fbfbf8', '#f0f0ea', '#cfcfc2'],
     rail: '#6b6b6b',

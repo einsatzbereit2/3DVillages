@@ -330,7 +330,7 @@ export async function createApp(opts) {
   }
 
   // ---------- Ebenen-Schalter ----------
-  const layerDefs = [['buildings', 'Gebäude'], ['roads', 'Straßen & Gleise'], ['land', 'Flächen & Felder'], ['water', 'Gewässer'], ['trees', 'Bäume']];
+  const layerDefs = [['buildings', 'Gebäude'], ['roads', 'Straßen & Gleise'], ['land', 'Flächen & Felder'], ['water', 'Gewässer'], ['trees', 'Bäume'], ['sport', 'Sport & Spiel']];
   for (const [id, label] of layerDefs) if (world.layers[id]) ui.addLayer(id, label, true, (on) => (world.layers[id].visible = on));
   ui.addLayer('tilt', 'Miniatur-Unschärfe', true, (on) => { tilt.on = on; applyTilt(); });
 

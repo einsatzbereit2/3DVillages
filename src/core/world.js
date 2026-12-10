@@ -5,13 +5,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRoofGeometry } from './roofs.js';
+import { sportGeoms } from './sport.js';
 
 // Klassen-IDs (Vertex-Attribut "cls")
-const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, road: 10, rail: 14, wall: 20, roof: 30, trunk: 40, crown: 41 };
-const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground]];
+const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41 };
+const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking]];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
-const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
+const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, court: 0.25, parking: 0.26, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
 
 function shapeFrom(p) {
   const s = new THREE.Shape();
@@ -93,6 +94,10 @@ function paletteColor(pal, cls, v) {
   if (cls <= 4) return pal[LAND[cls][0]];
   if (cls === C.cemetery) return pal.cemetery;
   if (cls === C.playground) return pal.playground;
+  if (cls === C.parking) return pal.parking;
+  if (cls === C.court) return pal.court;
+  if (cls === C.mark) return pal.mark;
+  if (cls === C.device) return pal.devices[v % pal.devices.length];
   if (cls === C.water) return pal.water;
   if (cls === C.stream) return pal.stream;
   if (cls >= C.road && cls < C.rail) return pal.roads[cls - C.road];
@@ -200,7 +205,11 @@ export function buildWorld(data, theme) {
     trees.frustumCulled = false;
   }
 
-  for (const o of [land, water, roads, buildingMesh, trees]) if (o) group.add(o);
+  // Sport & Spiel: Linien, Tore, Spielgeräte
+  const sportList = sportGeoms(data).map(({ g, cls, v }) => finalize(g, cls, v));
+  const sport = lambertMesh(sportList, { cast: true, receive: true });
+
+  for (const o of [land, water, roads, buildingMesh, trees, sport]) if (o) group.add(o);
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
@@ -213,7 +222,7 @@ export function buildWorld(data, theme) {
       if (!c) { c = new THREE.Color(paletteColor(pal, cls, v)); colorCache.set(key, c); }
       return c;
     };
-    for (const m of [land, water, roads, buildingMesh, trees]) {
+    for (const m of [land, water, roads, buildingMesh, trees, sport]) {
       if (!m) continue;
       const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color;
       for (let i = 0; i < co.count; i++) { const c = get(cl.getX(i), vr.getX(i)); co.setXYZ(i, c.r, c.g, c.b); }
@@ -238,7 +247,7 @@ export function buildWorld(data, theme) {
 
   return {
     group,
-    layers: { buildings: buildingMesh, roads, land, water, trees },
+    layers: { buildings: buildingMesh, roads, land, water, trees, sport },
     buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setTreeDensity,
   };
 }

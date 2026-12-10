@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlace } from './lib/place.mjs';
 import { loadRaster } from './lib/raster.mjs';
-import { fitRoof } from './lib/roofs.mjs';
+import { fitRoof, minAreaAngle, frame } from './lib/roofs.mjs';
 import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
 import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
@@ -177,13 +177,24 @@ function landKind(t) {
   if (t.natural === 'wood' || t.landuse === 'forest') return 'wood';
   if (t.landuse === 'cemetery' || t.amenity === 'grave_yard') return 'cemetery';
   if (t.leisure === 'playground') return 'playground';
+  if (t.amenity === 'parking' && !['multi-storey', 'underground', 'rooftop'].includes(t.parking)) return 'parking';
+  if (t.leisure === 'pitch' && t.sport === 'beachvolleyball') return 'playground'; // Sandfarbe
+  if (t.leisure === 'pitch' && /tennis|basketball|skateboard|volleyball/.test(t.sport || '')) return 'court';
   if (['pitch', 'sports_centre'].includes(t.leisure)) return 'pitch';
   if (['park', 'garden', 'nature_reserve'].includes(t.leisure) || ['grass', 'meadow', 'recreation_ground', 'village_green', 'orchard'].includes(t.landuse) || ['scrub', 'grassland', 'heath'].includes(t.natural)) return 'green';
   if (['farmland', 'vineyard', 'allotments', 'farmyard'].includes(t.landuse)) return 'field';
   if (['residential', 'industrial', 'commercial', 'retail', 'railway', 'garages'].includes(t.landuse)) return 'urban';
   return null;
 }
-const land = { field: [], urban: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], water: [] };
+const land = { field: [], urban: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], parking: [], court: [], water: [] };
+const pitches = [], playAreas = [];
+for (const el of raw.elements) { // Spielplatz als einzelner Punkt: kleine Fläche anlegen
+  if (el.type === 'node' && el.tags?.leisure === 'playground') {
+    const [x, z] = P.project(el.lat, el.lon), h = 8;
+    const ring = [[x - h, z - h], [x + h, z - h], [x + h, z + h], [x - h, z + h]];
+    land.playground.push(flat(ring)); playAreas.push(ring);
+  }
+}
 const treeAreas = [];
 for (const el of raw.elements) {
   const t = el.tags;
@@ -193,6 +204,14 @@ for (const el of raw.elements) {
   for (const ring of ringsOf(el)) {
     if (ring.length < 3 || Math.abs(area(ring)) < 8) continue;
     land[kind].push(flat(ring));
+    if (t.leisure === 'pitch' && /soccer|football|tennis|basketball|beachvolleyball|volleyball/.test(t.sport || '')) {
+      const th = minAreaAngle(ring), f = frame(ring, th), c = Math.cos(th), sn = Math.sin(th);
+      const sp = /tennis/.test(t.sport) ? 'tennis' : /basketball/.test(t.sport) ? 'basketball' : /volleyball/.test(t.sport) ? 'volley' : 'soccer';
+      // Mittelpunkt in Szenenkoordinaten; u = quer, v = längs (v-Achse = (cosθ, sinθ))
+      const mx = f.cv * c - f.cu * sn, mz = f.cv * sn + f.cu * c;
+      if (f.W * f.L > 20) pitches.push({ s: sp, x: r1(mx), z: r1(mz), a: +th.toFixed(3), w: r1(f.W * 2), l: r1(f.L * 2) });
+    }
+    if (kind === 'playground') playAreas.push(ring);
     if (kind === 'wood') treeAreas.push({ ring, spacing: 11 });
     else if (kind === 'cemetery') treeAreas.push({ ring, spacing: 26 });
     else if (kind === 'green' && (t.leisure === 'park' || t.leisure === 'garden' || t.landuse === 'orchard')) treeAreas.push({ ring, spacing: 20 });
@@ -260,6 +279,17 @@ for (const el of raw.elements) {
   if (blocked(x, z, true)) { droppedTrees++; continue; }
   trees.push([r1(x), r1(z)]);
 }
+// Baumreihen (natural=tree_row): Bäume im Abstand von ca. 7 m entlang der Linie
+let rowTrees = 0;
+for (const el of raw.elements) {
+  if (el.tags?.natural !== 'tree_row' || !el.geometry) continue;
+  const p = flat(proj(el.geometry));
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 7));
+    for (let k = 0; k < n; k++) { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; if (!blocked(x, z, true)) { trees.push([r1(x), r1(z)]); rowTrees++; } }
+  }
+}
+if (rowTrees) console.log(`  ${rowTrees} Bäume aus Baumreihen`);
 if (droppedTrees) console.log(`  ${droppedTrees} kartierte Bäume in Gebäuden/Wasser/zu nah an Wänden ausgelassen`);
 const TREE_CAP_ALS = 40000;
 // Bäume aus dem Laserscan (nDSM): echte Positionen und Höhen statt Zufallsverteilung
@@ -302,6 +332,30 @@ for (const { ring, spacing } of alsTrees > 50 ? [] : treeAreas) { // mit Lasersc
     if (pointInPoly(px, pz, ring) && !blocked(px, pz)) trees.push([r1(px), r1(pz)]);
   }
 }
+
+// ---------- Spielgeräte in Spielplätzen ----------
+// Typen: 0 Schaukel, 1 Rutsche, 2 Karussell, 3 Sandkasten, 4 Wippe
+const playDevices = [];
+{
+  const r2 = mulberry32(4242);
+  for (const ring of playAreas) {
+    const a = Math.abs(area(ring));
+    if (a < 60) continue;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of ring) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
+    const want = Math.max(2, Math.min(6, Math.round(a / 120))), mine = [];
+    for (let tries = 0; tries < 400 && mine.length < want; tries++) {
+      const x = minX + r2() * (maxX - minX), z = minZ + r2() * (maxZ - minZ);
+      if (!pointInPoly(x, z, ring) || blocked(x, z, true)) continue;
+      // Gerät soll vom Rand etwas Abstand haben
+      if ([[3, 0], [-3, 0], [0, 3], [0, -3]].some(([dx, dz]) => !pointInPoly(x + dx, z + dz, ring))) continue;
+      if (mine.some((m) => Math.hypot(m[0] - x, m[1] - z) < 5)) continue;
+      mine.push([r1(x), r1(z), mine.length % 5, Math.round(r2() * 3) * 90]);
+    }
+    playDevices.push(...mine);
+  }
+}
+console.log(`Spiel & Sport: ${playAreas.length} Spielplätze (${playDevices.length} Geräte), ${pitches.length} Sportfelder mit Linien, ${land.parking.length} Parkplätze, ${land.court.length} Hartplätze`);
 
 // ---------- Punkte: Haltestellen, Service, Laternen, benannte Orte ----------
 const POI_KIND = [
@@ -349,6 +403,12 @@ const poiDedup = [];
 for (const p of pois) if (!poiDedup.some((q) => q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < 15)) poiDedup.push(p);
 const placeDedup = [];
 for (const p of places) if (!placeDedup.some((q) => q.n === p.n && Math.hypot(q.x - p.x, q.z - p.z) < 40)) placeDedup.push(p);
+// Unbenannte Spielplätze und Sportfelder auffindbar machen (wenn kein benannter Ort in der Nähe ist)
+{
+  const SP = { tennis: 'Tennisplatz', basketball: 'Basketballplatz', volley: 'Beachvolleyball-Platz', soccer: 'Fußballplatz' };
+  const extra = [...playAreas.map((r) => { const c = centroid(r); return { n: 'Spielplatz', k: 'Spielplatz', x: r1(c[0]), z: r1(c[1]) }; }), ...pitches.map((p) => ({ n: SP[p.s], k: 'Sportplatz', x: p.x, z: p.z }))];
+  for (const e of extra) if (!placeDedup.some((q) => Math.hypot(q.x - e.x, q.z - e.z) < 40 && (q.k === e.k || q.k === 'Sportanlage'))) placeDedup.push(e);
+}
 console.log(`Punkte: ${poiDedup.length} (${[...new Set(poiDedup.map((p) => p.k))].map((k) => k + ' ' + poiDedup.filter((p) => p.k === k).length).join(', ')}), ${lamps.length} Laternen, ${placeDedup.length} benannte Orte`);
 
 // ---------- Bounds ----------
@@ -365,7 +425,7 @@ const scene = {
   heights: heightsSource,
   buildings, roads, rails, waterways, land,
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
-  terrain,
+  terrain, pitches, playDevices,
   pois: poiDedup, lamps, places: placeDedup,
 };
 

@@ -69,3 +69,11 @@ Noch offen daraus: Relief-Darstellung (erst entscheiden, wenn die Geländespanne
 - Leben: Autos, Personen, Züge. Wahrzeichen von Hand: Kirche, Gemeindeamt, Feuerwehrhaus
 
 Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Texte von Little Graz.
+
+## Erledigt: Etappe 3 (Spiel & Sport)
+- Spielplätze: Geräte (Schaukel, Rutsche, Karussell, Sandkasten, Wippe) werden deterministisch in die Fläche gesetzt (OSM liefert nur die Fläche). Leicht überhöht (1,5×), damit sie in der Miniatur lesbar sind.
+- Sportfelder (Fußball, Tennis, Basketball, Beachvolleyball): Linien und Tore aus der Fläche und ihrer Ausrichtung; Tennis/Basketball als Hartplatz-Fläche. Ebene "Sport & Spiel".
+- Parkplätze (amenity=parking, ohne Tiefgarage/Parkhaus) als graue Fläche.
+- Baumreihen (natural=tree_row): Bäume alle ~7 m, Höhe aus dem Laserscan.
+- Unbenannte Spielplätze/Sportfelder sind über die Suche auffindbar.
+- Offen: Spielgeräte-Position ist erfunden (nicht aus OSM), Parkplatz-Markierungen fehlen.

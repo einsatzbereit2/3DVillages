@@ -25,6 +25,13 @@ way([[500, -420], [900, -420], [950, -250], [520, -230], [500, -420]], { natural
 way(rect(-250, 180, 110, 90), { leisure: 'park', name: 'Dorfpark (Demo)' });
 way(circle(330, 330, 55), { natural: 'water' });
 way(rect(-420, 100, 60, 40), { leisure: 'pitch', sport: 'soccer' });
+way(rect(-420, 160, 24, 12), { leisure: 'pitch', sport: 'tennis' });
+way(rect(-380, 160, 24, 12), { leisure: 'pitch', sport: 'tennis' });
+way(rect(-340, 150, 28, 15), { leisure: 'pitch', sport: 'basketball' });
+way(rect(-300, 150, 16, 12), { leisure: 'pitch', sport: 'beachvolleyball' });
+way([[-440, 230], [-300, 215], [-300, 275], [-440, 260], [-440, 230]].map(([x, z]) => [x, z]), { amenity: 'parking' });
+way(rect(-370, 330, 40, 20), { amenity: 'parking' });
+way([[-200, 400], [-100, 395], [0, 405], [100, 398]], { natural: 'tree_row' });
 
 // Bach
 way([[-1700, 520], [-900, 470], [-300, 560], [300, 520], [900, 600], [1700, 540]], { waterway: 'stream', name: 'Demobach' });
