@@ -86,13 +86,13 @@ export function fitRoof(ring, pts) {
   const flat = { type: 0, h: med, rise: 0, angle: 0 };
   const dev = Math.sqrt(H.reduce((t, v) => t + (v - med) ** 2, 0) / H.length);
   flat.rmse = dev; flat.rmseFlat = dev;
-  if (use.length < 12) return flat;
+  if (use.length < 12) { flat.why = 'wenig Daten'; return flat; }
 
   const th0 = minAreaAngle(ring);
   const thetas = [th0];
   const f0 = frame(ring, th0);
   if (f0.L < f0.W * 1.4) thetas.push(th0 + Math.PI / 2); // fast quadratisch: First kann in beide Richtungen laufen
-  let best = null;
+  let best = null, closest = null;
   for (const theta of thetas) {
     const f = frame(ring, theta);
     if (f.W < 1.5 || f.L < 1.5) continue;
@@ -116,8 +116,9 @@ export function fitRoof(ring, pts) {
       const wref = type === 3 ? 2 * f.W : type === 2 ? Math.min(f.W, f.L) : f.W;
       const rise = r.s * wref;
       const slopeOk = type === 3 ? r.s > 0.08 && r.s < 0.7 : r.s > 0.2 && r.s < 1.3;
-      if (!slopeOk || rise < 0.9 || rise > 12) continue;
       const score = r.rmse * penalty;
+      if (!closest || score < closest.score) closest = { type, s: r.s, rise, rmse: r.rmse, score, slopeOk };
+      if (!slopeOk || rise < 0.9 || rise > 12) continue;
       if (!best || score < best.score) best = { type, h: r.a, rise, angle: ang, rmse: r.rmse, score };
     }
   }
@@ -126,5 +127,9 @@ export function fitRoof(ring, pts) {
     let deg = (best.angle * 180) / Math.PI % 360; if (deg < 0) deg += 360;
     return { type: best.type, h: best.h, rise: best.rise, angle: Math.round(deg), rmse: best.rmse, rmseFlat: dev };
   }
+  if (!closest) flat.why = 'keine Steigung';
+  else if (!best) flat.why = !closest.slopeOk ? 'Neigung unplausibel' : closest.rise < 0.9 ? 'Anstieg < 0,9 m' : 'Anstieg > 12 m';
+  else flat.why = best.rmse >= 0.75 ? 'Fehler > 0,75 m' : 'kein klarer Gewinn ggü. flach';
+  flat.cand = closest ? { type: closest.type, slope: +closest.s.toFixed(2), rise: +closest.rise.toFixed(2), rmse: +closest.rmse.toFixed(2) } : null;
   return flat;
 }

@@ -95,6 +95,8 @@ if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
     const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
     let applied = 0, skipped = 0;
     const roofCount = [0, 0, 0, 0];
+    const why = new Map(), dbg = [];
+    const wantDebug = process.argv.includes('--debug-roofs');
     const diffs = [];
     for (const b of buildings) {
       if (!b.e) continue; // Höhe stammt aus OSM-Tag
@@ -122,12 +124,24 @@ if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
       diffs.push({ id: b.i, d: h + (roof?.rise || 0) - b.h });
       b.h = r1(h); b.e = 0; b.ha = 1;
       if (roof && roof.type) { b.r = roof.type; b.ra = roof.angle; b.rr = r1(roof.rise); roofCount[roof.type]++; }
-      else if (roof) roofCount[0]++;
+      else if (roof) {
+        roofCount[0]++;
+        why.set(roof.why, (why.get(roof.why) || 0) + 1);
+        if (wantDebug && area(ring) >= 50 && dbg.length < 400) dbg.push({ id: b.i, label: b.l, area: Math.round(area(ring)), ring: ring.map(([x, z]) => [r1(x), r1(z)]), why: roof.why, dev: +roof.rmseFlat.toFixed(2), cand: roof.cand, h: r1(h), pts: pts.filter((_, i) => i % Math.max(1, Math.ceil(pts.length / 150)) === 0).map(([x, z, v]) => [r1(x), r1(z), r1(v)]) });
+      }
       applied++;
     }
     if (applied > 0) heightsSource = 'als';
     const mean = diffs.length ? diffs.reduce((s, x) => s + x.d, 0) / diffs.length : 0;
     console.log(`Dachformen: ${roofCount[1]} Sattel, ${roofCount[2]} Walm, ${roofCount[3]} Pult, ${roofCount[0]} flach`);
+    if (why.size) console.log('  Gründe für „flach“: ' + [...why.entries()].sort((p, q) => q[1] - p[1]).map(([k, v]) => `${k} ${v}`).join(', '));
+    if (dbg.length) {
+      // zufällige 60 Gebäude (die Liste ist nach OSM-Reihenfolge, daher mischen)
+      const pick = dbg.map((d, i) => [((i * 2654435761) >>> 0) % 100003, d]).sort((p, q) => p[0] - q[0]).slice(0, 60).map((x) => x[1]);
+      fs.mkdirSync(`data/${place.id}`, { recursive: true });
+      fs.writeFileSync(`data/${place.id}/roofs-debug.json`, JSON.stringify(pick));
+      console.log(`  Diagnose: ${pick.length} Flachdach-Gebäude → data/${place.id}/roofs-debug.json`);
+    }
     console.log(`Laserscan-Höhen: ${applied} Gebäude gemessen, ${skipped} ohne ausreichende Daten (Schätzung bleibt). Ø Abweichung zur Schätzung: ${mean.toFixed(1)} m`);
     const big = diffs.filter((x) => Math.abs(x.d) > 6).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 8);
     if (big.length) console.log('  größte Abweichungen (OSM-ID, Δ m):', big.map((x) => `${x.id}: ${x.d.toFixed(1)}`).join(', '));
