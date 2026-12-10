@@ -1,0 +1,91 @@
+// Punkte aus OpenStreetMap: Haltestellen, Service/Notfall (Defibrillator, Altstoffe, Trinkwasser, WC, Ladestation),
+// Straßenlaternen (leuchten nachts) und benannte Orte (nur Suche).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const KINDS = {
+  bus: { label: 'Bushaltestelle', color: 0xf2c200, layer: 'stops' },
+  rail: { label: 'Bahnhaltestelle', color: 0xd43a2f, layer: 'stops' },
+  defi: { label: 'Defibrillator', color: 0x2fa35a, layer: 'service' },
+  recycling: { label: 'Altstoffsammlung', color: 0x3a7bd5, layer: 'service' },
+  water: { label: 'Trinkwasser', color: 0x3aa6c8, layer: 'service' },
+  wc: { label: 'WC', color: 0x8a6fd0, layer: 'service' },
+  charge: { label: 'Ladestation', color: 0x2fb5a0, layer: 'service' },
+};
+const LAYERS = { stops: 'Haltestellen', service: 'Service & Notfall' };
+
+function colored(g, hex) {
+  g = g.index ? g.toNonIndexed() : g;
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+export function buildPois(data) {
+  const pois = data.pois || [], lamps = data.lamps || [], places = data.places || [];
+  const layers = [], meshes = [];
+  const m4 = new THREE.Matrix4();
+
+  // ---- Marker (bewusst überhöht, damit sie auch aus der Ferne sichtbar sind) ----
+  const markerGeo = mergeGeometries([
+    colored(new THREE.CylinderGeometry(0.4, 0.5, 9, 6).translate(0, 4.5, 0), 0x777777),
+    colored(new THREE.SphereGeometry(2.4, 12, 8).translate(0, 10.6, 0), 0xffffff),
+  ], false);
+  for (const [layerId, label] of Object.entries(LAYERS)) {
+    const list = pois.filter((p) => KINDS[p.k]?.layer === layerId);
+    if (!list.length) continue;
+    const mesh = new THREE.InstancedMesh(markerGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), list.length);
+    const c = new THREE.Color();
+    list.forEach((p, i) => { m4.makeTranslation(p.x, 0.3, p.z); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, c.set(KINDS[p.k].color)); });
+    mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.list = list;
+    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: mesh });
+    meshes.push(mesh);
+  }
+
+  // ---- Laternen ----
+  let lampPoles = null, lampHeads = null, headMat = null, lampOrder = null;
+  if (lamps.length) {
+    // stabile Mischung: ein Anfangsstück ist ein gleichmäßiger Ausschnitt (Qualitätsstufen)
+    lampOrder = lamps.map((_, i) => i).sort((a, b) => ((a * 2654435761) >>> 0) % 100003 - ((b * 2654435761) >>> 0) % 100003);
+    lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.22, 6, 5).translate(0, 3, 0), new THREE.MeshLambertMaterial({ color: 0x6d6d6d }), lamps.length);
+    headMat = new THREE.MeshLambertMaterial({ color: 0xfff1cf, emissive: 0xffb74d, emissiveIntensity: 0 });
+    lampHeads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.7, 8, 6).translate(0, 6.2, 0), headMat, lamps.length);
+    lampOrder.forEach((src, i) => { const [x, z] = lamps[src]; m4.makeTranslation(x, 0.2, z); lampPoles.setMatrixAt(i, m4); lampHeads.setMatrixAt(i, m4); });
+    lampPoles.frustumCulled = lampHeads.frustumCulled = false;
+    const g = new THREE.Group(); g.add(lampPoles, lampHeads);
+    layers.push({ id: 'lamps', label: `Laternen (${lamps.length})`, obj: g });
+  }
+
+  const labelOf = (p) => KINDS[p.k]?.label || p.k;
+  return {
+    layers,
+    setNight(f) { if (headMat) headMat.emissiveIntensity = 2.2 * Math.min(Math.max(f, 0), 1); },
+    setDensity(f) { if (lampPoles) lampPoles.count = lampHeads.count = Math.round(lamps.length * f); },
+    pick(ray) {
+      let best = null;
+      for (const mesh of meshes) {
+        if (!mesh.visible) continue;
+        const hit = ray.intersectObject(mesh, false)[0];
+        if (hit && (!best || hit.distance < best.distance)) {
+          const p = mesh.userData.list[hit.instanceId];
+          best = {
+            distance: hit.distance - 6, // Marker gewinnen gegen dahinterliegende Gebäude
+            at: [p.x, p.z],
+            info: { title: p.n || labelOf(p), sub: p.n ? labelOf(p) : '', rows: [['Linien', p.lines], ['Hinweis', p.note]] },
+          };
+        }
+      }
+      return best;
+    },
+    search(terms) {
+      const out = [];
+      for (const p of pois) if (p.n && terms.every((t) => `${p.n} ${labelOf(p)}`.toLowerCase().includes(t))) out.push({ label: p.n, sub: labelOf(p), at: [p.x, p.z] });
+      for (const p of places) if (terms.every((t) => `${p.n} ${p.k}`.toLowerCase().includes(t))) out.push({ label: p.n, sub: p.k, at: [p.x, p.z] });
+      // gleiche Namen (z. B. zwei Haltestellen "Hauptstraße") nur einmal zeigen
+      const seen = new Set();
+      return out.filter((o) => { const k = o.label + o.sub; if (seen.has(k)) return false; seen.add(k); return true; });
+    },
+  };
+}

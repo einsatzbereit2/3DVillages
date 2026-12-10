@@ -11,8 +11,11 @@ import { buildWorld } from './world.js';
 import { sunPosition, sunVector } from './sun.js';
 import { TiltShiftShader } from './tiltshift.js';
 import { buildUI } from './ui.js';
+import { buildPois } from './pois.js';
 import { LEVELS, ORDER, autoStart, createFpsWatch } from './quality.js';
 
+const r1 = (v) => Math.round(v * 10) / 10;
+const ROOF_LABEL = { 1: 'Satteldach', 2: 'Walmdach', 3: 'Pultdach' };
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
@@ -122,6 +125,7 @@ export async function createApp(opts) {
   const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   ui.time.date.value = toDateStr(time.date);
 
+  let pois = null;
   const sunDirTmp = new THREE.Vector3();
   function applyTime() {
     const d = new Date(time.date.getFullYear(), time.date.getMonth(), time.date.getDate(), 0, Math.floor(time.minutes));
@@ -142,6 +146,7 @@ export async function createApp(opts) {
     const sky = SKY_NIGHT.clone().lerp(SKY_DAY, day).lerp(SKY_DUSK, dusk * 0.45);
     scene.background.copy(sky);
     scene.fog.color.copy(sky);
+    pois?.setNight(1 - day);
     const m = Math.floor(time.minutes);
     ui.time.slider.value = m;
     ui.time.clock.textContent = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
@@ -220,6 +225,7 @@ export async function createApp(opts) {
     if (q.post && appliedSamples !== q.msaa) { setupComposer(q.msaa); appliedSamples = q.msaa; }
     if (!q.post) appliedSamples = -1;
     world.setTreeDensity(q.trees);
+    pois?.setDensity(q.trees);
     resize();
     ui.look.setQualityInfo(qualityChoice === 'auto' ? `Auto: ${q.label}` : '');
     watch.reset();
@@ -248,7 +254,10 @@ export async function createApp(opts) {
       title, sub,
       rows: [
         ['Art', b.n || b.a ? b.l : undefined],
-        ['Höhe', `${b.h} m${b.e ? ' (geschätzt)' : b.ha ? ' (Laserscan)' : ''}`],
+        ['Höhe', `${r1(b.h + (b.rr || 0))} m${b.e ? ' (geschätzt)' : b.ha ? ' (Laserscan)' : ''}`],
+        ['Traufe', b.rr ? `${b.h} m` : undefined],
+        ['Dach', ROOF_LABEL[b.r]],
+        ['Seehöhe', b.el !== undefined ? `${b.el} m ü. A. (Gelände)` : undefined],
         ['Geschosse', b.lv],
       ],
       links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: 'In OpenStreetMap ansehen / korrigieren' }],
@@ -324,6 +333,15 @@ export async function createApp(opts) {
   const layerDefs = [['buildings', 'Gebäude'], ['roads', 'Straßen & Gleise'], ['land', 'Flächen & Felder'], ['water', 'Gewässer'], ['trees', 'Bäume']];
   for (const [id, label] of layerDefs) if (world.layers[id]) ui.addLayer(id, label, true, (on) => (world.layers[id].visible = on));
   ui.addLayer('tilt', 'Miniatur-Unschärfe', true, (on) => { tilt.on = on; applyTilt(); });
+
+  // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------
+  pois = buildPois(data);
+  for (const l of pois.layers) { scene.add(l.obj); ui.addLayer(l.id, l.label, true, (on) => (l.obj.visible = on)); }
+  pickers.push((ray) => {
+    const h = pois.pick(ray);
+    return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } };
+  });
+  extraSearch.push((terms) => pois.search(terms).map((r) => ({ ...r, go: () => flyTo(r.at[0], r.at[1], 200) })));
 
   // ---------- Schleife ----------
   const clamp = world.bounds;

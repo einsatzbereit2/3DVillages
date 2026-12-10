@@ -15,6 +15,7 @@ export const spielzeug = {
   label: 'Spielzeug',
   palette: {
     ground: '#e8e1cc', field: '#e3e0b6', urban: '#e6ddc9', green: '#cfe0a2', wood: '#aac98b', pitch: '#bad78f',
+    cemetery: '#c3d9a4', playground: '#ecd9a0',
     water: '#9fd2dd', stream: '#8fc8d6',
     roads: ['#fffaf0', '#fbf6ea', '#f1ebdc', '#d9cfb6'], // Hauptstraße, Nebenstraße, Zufahrt, Weg
     rail: '#8f887b',
@@ -40,6 +41,7 @@ export const realistisch = {
   label: 'Realistisch',
   palette: {
     ground: '#a9a692', field: '#bdb98c', urban: '#bdb8aa', green: '#8fae6a', wood: '#5f8250', pitch: '#7da35e',
+    cemetery: '#86a06c', playground: '#b9a77c',
     water: '#5f8ea0', stream: '#6a98a8',
     roads: ['#6f6f6c', '#7d7d79', '#8a8984', '#b3a58a'],
     rail: '#5c5a56',
@@ -65,6 +67,7 @@ export const einsatz = {
   label: 'Einsatz (kontrastreich)',
   palette: {
     ground: '#d9d9d6', field: '#e2e2dc', urban: '#d4d4ce', green: '#cfdcc0', wood: '#b6c9a6', pitch: '#c4d6b3',
+    cemetery: '#c9d6bd', playground: '#dcd5bf',
     water: '#7fb4d6', stream: '#6fa6cc',
     roads: ['#ffffff', '#fbfbf8', '#f0f0ea', '#cfcfc2'],
     rail: '#6b6b6b',

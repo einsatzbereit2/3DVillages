@@ -10,7 +10,7 @@ export async function loadRaster(file) {
   const [data] = await img.readRasters({ interleave: false });
   const nodata = img.getGDALNoData();
   return {
-    w, h, x0, y0, rx, ry: Math.abs(ry), nodata,
+    w, h, x0, y0, rx, ry: Math.abs(ry), nodata, data,
     at(E, N) {
       const c = Math.floor((E - x0) / rx), r = Math.floor((y0 - N) / Math.abs(ry));
       if (c < 0 || r < 0 || c >= w || r >= h) return NaN;

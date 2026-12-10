@@ -20,6 +20,11 @@ Stand: 10.12.2026
 Themes (Spielzeug, Realistisch, Einsatz), Qualitätsregler (Auto/Niedrig/Mittel/Hoch, `?theme=`, `?q=`), Titel/Name und Standard-Stil in `place.json`, Ortsstruktur `places/`. Gebäude und Flächen tragen Klassen statt fester Farben, das Theme ordnet Farben, Licht, Nebel und Himmel zu.
 Das Einsatz-Theme ist nur im Feuerwehr-Build enthalten.
 
+## Erledigt: Etappe 2 (Version 0.3)
+
+Dachformen aus dem Laserscan (Sattel, Walm, Pult), Bäume und Baumhöhen aus dem Laserscan, Seehöhe je Gebäude und Geländekennzahlen, Friedhof und Spielplatz als eigene Flächen, Haltestellen, Service-Punkte, Laternen (nachts leuchtend), benannte Orte in der Suche, Inventur-Skript.
+Noch offen daraus: Relief-Darstellung (erst entscheiden, wenn die Geländespanne bekannt ist), Feintuning der Dacherkennung an echten Häusern.
+
 ## Höhendaten (BEV, geprüft 10.12.2026)
 
 - Kacheln für Leopoldsdorf (EPSG:3035, 50-km-Raster): `N2750000E4750000` und `N2800000E4750000` (BBox liegt über der Grenze bei Nord 2 800 000).

@@ -4,13 +4,14 @@
 // Koordinaten: x = Ost, z = Süd, y = oben. Alles wird zu wenigen Meshes verschmolzen (schnell, auch am Handy).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildRoofGeometry } from './roofs.js';
 
 // Klassen-IDs (Vertex-Attribut "cls")
-const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, road: 10, rail: 14, wall: 20, roof: 30, trunk: 40, crown: 41 };
-const LAND_KEYS = ['field', 'urban', 'green', 'wood', 'pitch'];
+const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, road: 10, rail: 14, wall: 20, roof: 30, trunk: 40, crown: 41 };
+const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground]];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
-const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, pitch: 0.24, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
+const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
 
 function shapeFrom(p) {
   const s = new THREE.Shape();
@@ -89,7 +90,9 @@ function lambertMesh(geoms, { cast = false, receive = true } = {}) {
 
 // Farbe einer Klasse im Theme
 function paletteColor(pal, cls, v) {
-  if (cls <= 4) return pal[LAND_KEYS[cls]];
+  if (cls <= 4) return pal[LAND[cls][0]];
+  if (cls === C.cemetery) return pal.cemetery;
+  if (cls === C.playground) return pal.playground;
   if (cls === C.water) return pal.water;
   if (cls === C.stream) return pal.stream;
   if (cls >= C.road && cls < C.rail) return pal.roads[cls - C.road];
@@ -119,9 +122,7 @@ export function buildWorld(data, theme) {
 
   // Flächen
   const landGeoms = [];
-  LAND_KEYS.forEach((kind, ci) => {
-    for (const p of data.land[kind] || []) landGeoms.push(flatPoly(p, Y[kind], ci));
-  });
+  for (const [kind, ci] of LAND) for (const p of data.land[kind] || []) landGeoms.push(flatPoly(p, Y[kind], ci));
   const land = lambertMesh(landGeoms);
 
   // Gewässer
@@ -144,6 +145,21 @@ export function buildWorld(data, theme) {
     const minH = bd.m || 0;
     const depth = Math.max(bd.h - minH, 1);
     let g;
+    if (bd.r && bd.ra !== undefined && bd.rr > 0) { // Sattel-/Walm-/Pultdach aus Laserscan
+      try {
+        const ring = []; for (let i = 0; i < bd.p.length; i += 2) ring.push([bd.p[i], bd.p[i + 1]]);
+        const { roof, wall } = buildRoofGeometry(ring, minH, bd.h, bd.r, bd.ra, bd.rr);
+        const grp = bd.g ?? 0, v = bd.v ?? 0;
+        const mk = (arr, cls) => finalize(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)), cls, v, idx);
+        if (roof.length && wall.length) {
+          bGeoms.push(mk(wall, C.wall + grp), mk(roof, C.roof + grp));
+          let sx = 0, sz = 0; const n = bd.p.length / 2;
+          for (let i = 0; i < bd.p.length; i += 2) { sx += bd.p[i]; sz += bd.p[i + 1]; }
+          bcx.push(sx / n); bcz.push(sz / n);
+          return;
+        }
+      } catch { /* weiter mit Flachdach */ }
+    }
     try { g = new THREE.ExtrudeGeometry(shapeFrom(bd.p), { depth, bevelEnabled: false, curveSegments: 1 }); }
     catch { bGeoms.push(null); bcx.push(0); bcz.push(0); return; }
     g.rotateX(-Math.PI / 2);
@@ -171,10 +187,12 @@ export function buildWorld(data, theme) {
     // Stabile Mischung: ein Anfangsstück der Liste ist ein gleichmäßiger Zufalls-Ausschnitt (für die Qualitätsstufen)
     const order = data.trees.map((_, i) => i).sort((a, b) => ((a * 2654435761) >>> 0) % 100003 - ((b * 2654435761) >>> 0) % 100003);
     order.forEach((src, i) => {
-      const [x, z] = data.trees[src];
-      const k = 0.7 + ((i * 2654435761) % 1000) / 1000 * 0.8;
+      const [x, z, th] = data.trees[src];
+      // mit Laserscan-Höhe th (m): Größe passt zum echten Baum (Modell ist ~7 m hoch), sonst Zufallsgröße
+      const jit = 0.9 + ((i * 2654435761) % 1000) / 1000 * 0.2;
+      const k = th ? Math.min(Math.max(th / 7, 0.4), 5) * jit : 0.7 + ((i * 2654435761) % 1000) / 1000 * 0.8;
       e.set(0, ((i * 97) % 360) * (Math.PI / 180), 0); q.setFromEuler(e);
-      s.set(k, k * (0.9 + ((i * 31) % 10) / 40), k); pos.set(x, 0.1, z);
+      s.set(k, k * (th ? 1 : 0.9 + ((i * 31) % 10) / 40), k); pos.set(x, 0.1, z);
       m.compose(pos, q, s); trees.setMatrixAt(i, m);
       const l = 0.82 + ((i * 53) % 100) / 100 * 0.22; c.setRGB(l, l, l); trees.setColorAt(i, c);
     });
@@ -211,7 +229,7 @@ export function buildWorld(data, theme) {
   function makeHighlight(idx) {
     const bd = data.buildings[idx];
     const minH = bd.m || 0;
-    const g = new THREE.ExtrudeGeometry(shapeFrom(bd.p), { depth: Math.max(bd.h - minH, 1) + 0.15, bevelEnabled: false, curveSegments: 1 });
+    const g = new THREE.ExtrudeGeometry(shapeFrom(bd.p), { depth: Math.max(bd.h + (bd.rr || 0) - minH, 1) + 0.15, bevelEnabled: false, curveSegments: 1 });
     g.rotateX(-Math.PI / 2); g.translate(0, minH, 0);
     const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     mesh.renderOrder = 5;

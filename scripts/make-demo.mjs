@@ -80,6 +80,23 @@ for (const z of [0, -120, 120]) for (let x = -440; x <= 440; x += 110) node(x + 
 for (const x of [-300, 0, 300]) for (const z of [-200, 200]) node(x + 4, z, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'pillar', 'fire_hydrant:diameter': '80' });
 node(-165, 30, { amenity: 'fire_station', name: 'Feuerwehr (Demo)' });
 
+// Friedhof, Spielplatz, Haltestellen, Laternen, Service-Punkte, ein Geschäft
+way(rect(-90, 300, 120, 70), { landuse: 'cemetery', name: 'Friedhof (Demo)' });
+way(rect(95, 300, 60, 50), { leisure: 'playground', name: 'Spielplatz (Demo)' });
+node(-20, 8, { highway: 'bus_stop', name: 'Hauptstraße (Demo)', route_ref: '250;251' });
+node(20, -8, { highway: 'bus_stop', name: 'Hauptstraße (Demo)' });
+node(300, 6, { highway: 'bus_stop', name: 'Schule (Demo)' });
+node(60, -372, { railway: 'halt', name: 'Bahnhof (Demo)' });
+node(112, 56, { emergency: 'defibrillator', description: 'Beim Gemeindeamt' });
+node(-300, 60, { amenity: 'recycling', recycling_type: 'container' });
+node(200, 20, { amenity: 'drinking_water' });
+node(-200, 20, { amenity: 'toilets' });
+node(80, 56, { amenity: 'charging_station', operator: 'Demo-Strom' });
+node(150, 18, { amenity: 'pharmacy', name: 'Dorf-Apotheke (Demo)' });
+node(-70, 16, { amenity: 'restaurant', name: 'Gasthaus zur Linde (Demo)' });
+node(10, 22, { shop: 'bakery', name: 'Bäckerei Muster (Demo)' });
+for (const z of [0, 120, -120]) for (let x = -440; x <= 440; x += 40) node(x, z - 5, { highway: 'street_lamp' });
+
 fs.mkdirSync(place.raw, { recursive: true });
 fs.writeFileSync(`${place.raw}/osm.json`, JSON.stringify({ version: 0.6, generator: 'make-demo', elements: els }));
 console.log(`Demo-Daten geschrieben: ${els.length} Elemente → ${place.raw}/osm.json`);

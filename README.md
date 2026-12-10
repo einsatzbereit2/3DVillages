@@ -147,3 +147,16 @@ OSM kennt Höhen nur selten, sie sind sonst geschätzt. Das BEV bietet österrei
 4. `npm run data` rechnet die Höhen ein und meldet, wie viele Gebäude gemessen wurden und wo es große Abweichungen zur Schätzung gibt (zum Prüfen gegen OSM). In der Infokarte steht dann „(Laserscan)“, im Quellen-Dialog die BEV-Angabe.
 
 Fehlen `dtm.tif`/`dsm.tif`, läuft alles wie bisher mit geschätzten Höhen.
+
+
+## Dachformen, Bäume und Objekte (ab Version 0.3)
+
+**Dachformen.** Mit den Laserscan-Rastern erkennt `npm run data` für jedes Gebäude, ob es ein Flach-, Sattel-, Walm- oder Pultdach hat (Regression von DSM − DTM gegen vier Modelle, Wahl nach Fehler und Plausibilität). Die Dachform wird nur übernommen, wenn sie die Messwerte klar besser erklärt als ein Flachdach. Unregelmäßige Grundrisse (L-Form) und sehr kleine oder sehr große Gebäude bleiben flach. Die Ausgabe nennt die Anzahl je Form. Die Infokarte zeigt Höhe (First), Traufe, Dachform und Seehöhe.
+
+**Bäume.** Mit Laserscan werden Baumkronen als lokale Maxima der Höhe über Grund erkannt (ab 3 m, mit Mindestabstand 3,5 m, höchstens 40 000). Sie ersetzen die zufällig gestreuten Bäume und bekommen ihre echte Höhe. Kartierte Einzelbäume (OSM) bleiben bestehen, ihre Höhe kommt ebenfalls aus dem Scan. Bäume in Gebäuden, Wasser und auf Brücken (Brückendecks erscheinen sonst als „Bäume“) werden ausgelassen. Ohne Laserscan gilt weiter die Zufallsverteilung.
+
+**Gelände.** `npm run data` meldet die Geländehöhen (Minimum, Maximum, 90-%-Spanne). Gezeigt wird das Gelände weiter eben; die Seehöhe steht in der Infokarte der Gebäude. Ob ein Relief lohnt, hängt von der Spanne ab.
+
+**Neue Flächen und Punkte aus OSM.** Friedhof (eigene Farbe), Spielplatz, Bus- und Bahnhaltestellen, Defibrillatoren, Altstoffsammelstellen, Trinkwasser, WC, Ladestationen (als Ebenen „Haltestellen“ und „Service & Notfall“), Straßenlaternen (leuchten nachts, Ebene „Laternen“) und benannte Orte (Geschäfte, Gasthäuser, Apotheke … nur über die Suche). Alles steht in der öffentlichen `scene.json`; die Feuerwehr-Daten (Hydranten) bleiben getrennt.
+
+**Inventur.** `npm run inventory` listet, welche OSM-Objekte es im Ort gibt, welche das Modell schon zeigt und welche noch ungenutzt sind (`data/<ort>/inventory.txt`). Damit lässt sich entscheiden, was als Nächstes dazukommt.

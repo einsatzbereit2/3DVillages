@@ -13,3 +13,16 @@ export function lonLatToLaea(lon, lat) {
   const B = rq * Math.sqrt(2 / (1 + Math.sin(b0) * Math.sin(b) + Math.cos(b0) * Math.cos(b) * Math.cos(l - lon0)));
   return [FE + B * D * Math.cos(b) * Math.sin(l - lon0), FN + (B / D) * (Math.cos(b0) * Math.sin(b) - Math.sin(b0) * Math.cos(b) * Math.cos(l - lon0))];
 }
+
+// Umkehrung: EPSG:3035 (E, N) → [Länge, Breite] in Grad
+export function laeaToLonLat(E, N) {
+  const X = E - FE, Y = N - FN;
+  const rho = Math.sqrt((X / D) ** 2 + (D * Y) ** 2);
+  if (rho < 1e-9) return [(lon0 * 180) / Math.PI, (lat0 * 180) / Math.PI];
+  const Ce = 2 * Math.asin(Math.min(rho / (2 * rq), 1));
+  const bp = Math.asin(Math.cos(Ce) * Math.sin(b0) + (D * Y * Math.sin(Ce) * Math.cos(b0)) / rho);
+  const lam = lon0 + Math.atan2(X * Math.sin(Ce), D * rho * Math.cos(b0) * Math.cos(Ce) - D * D * Y * Math.sin(b0) * Math.sin(Ce));
+  const e4 = e2 * e2, e6 = e4 * e2;
+  const phi = bp + (e2 / 3 + (31 * e4) / 180 + (517 * e6) / 5040) * Math.sin(2 * bp) + ((23 * e4) / 360 + (251 * e6) / 3780) * Math.sin(4 * bp) + ((761 * e6) / 45360) * Math.sin(6 * bp);
+  return [(lam * 180) / Math.PI, (phi * 180) / Math.PI];
+}

@@ -1,6 +1,6 @@
 {
   "name": "leopoldsdorf-3d",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Little-Graz-artiges 3D-Ortsmodell (Start: Leopoldsdorf, 2333): getrennte Builds für Gemeinde (öffentlich) und Feuerwehr (intern), mehrere Orte möglich",
@@ -14,7 +14,8 @@
     "build:feuerwehr": "vite build --mode feuerwehr",
     "build": "npm run build:gemeinde && npm run build:feuerwehr",
     "import": "node scripts/import-geojson.mjs",
-    "heights": "node scripts/fetch-heights.mjs"
+    "heights": "node scripts/fetch-heights.mjs",
+    "inventory": "node scripts/inventory.mjs"
   },
   "dependencies": {
     "geotiff": "^3.0.5",

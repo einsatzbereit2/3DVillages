@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlace } from './lib/place.mjs';
 import { loadRaster } from './lib/raster.mjs';
-import { lonLatToLaea } from './lib/laea.mjs';
+import { fitRoof } from './lib/roofs.mjs';
+import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
+import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
 
 const place = loadPlace();
@@ -73,16 +75,26 @@ for (const el of raw.elements) {
 // ---------- Gebäudehöhen aus Laserscan (optional) ----------
 // Wenn data/<ort>/raw/dtm.tif und dsm.tif vorhanden sind (npm run heights), ersetzt DSM − DTM die geschätzten Höhen.
 // OSM-Gebäude mit eigener height=-Angabe bleiben unverändert.
-let heightsSource = null;
+let heightsSource = null, dtmR = null, dsmR = null, terrain = null;
+const toENscene = (x, z) => { const [lat, lon] = P.unproject(x, z); return lonLatToLaea(lon, lat); };
 const dtmFile = `${place.raw}/dtm.tif`, dsmFile = `${place.raw}/dsm.tif`;
 if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
   let dtm, dsm;
   try { [dtm, dsm] = [await loadRaster(dtmFile), await loadRaster(dsmFile)]; }
   catch (e) { console.warn(`Höhenraster nicht lesbar (${e.message}) – bleibe bei geschätzten Höhen. Ist "npm install" gelaufen?`); }
   if (dtm && dsm) {
-    const toEN = (x, z) => { const [lat, lon] = P.unproject(x, z); return lonLatToLaea(lon, lat); };
+    dtmR = dtm; dsmR = dsm;
+    // Geländekennzahlen (jede 37. Zelle genügt)
+    const g = []; for (let i = 0; i < dtm.data.length; i += 37) { const v = dtm.data[i]; if (Number.isFinite(v) && v > -500 && v !== dtm.nodata) g.push(v); }
+    if (g.length) {
+      g.sort((p, q) => p - q);
+      terrain = { min: r1(g[0]), max: r1(g[g.length - 1]), p5: r1(g[Math.floor(g.length * 0.05)]), p95: r1(g[Math.floor(g.length * 0.95)]) };
+      console.log(`Gelände: ${terrain.min}–${terrain.max} m ü. A., 90 % der Fläche zwischen ${terrain.p5} und ${terrain.p95} m (Relief ${r1(terrain.p95 - terrain.p5)} m)`);
+    }
+    const toEN = toENscene;
     const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
     let applied = 0, skipped = 0;
+    const roofCount = [0, 0, 0, 0];
     const diffs = [];
     for (const b of buildings) {
       if (!b.e) continue; // Höhe stammt aus OSM-Tag
@@ -90,23 +102,32 @@ if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (const [x, z] of ring) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
       const step = Math.max(1, Math.sqrt(((maxX - minX) * (maxZ - minZ)) / 1500)); // höchstens ~1500 Stichproben je Gebäude
-      const vals = []; let inside = 0;
+      const pts = [], ground = []; let inside = 0;
       for (let x = minX + step / 2; x < maxX; x += step) for (let z = minZ + step / 2; z < maxZ; z += step) {
         if (!pointInPoly(x, z, ring)) continue;
         inside++;
         const [E, N] = toEN(x, z);
         const hs = dsm.at(E, N), hg = dtm.at(E, N);
-        if (Number.isFinite(hs) && Number.isFinite(hg)) vals.push(hs - hg);
+        if (Number.isFinite(hs) && Number.isFinite(hg)) { pts.push([x, z, hs - hg]); ground.push(hg); }
       }
-      if (vals.length < 4 || vals.length < inside * 0.5) { skipped++; continue; }
-      vals.sort((p, q) => p - q);
-      const h = Math.min(Math.max(pct(vals, 0.75), 2.5), 60); // 75-%-Wert: zwischen Traufe und First
-      diffs.push({ id: b.i, d: h - b.h });
+      if (pts.length < 4 || pts.length < inside * 0.5) { skipped++; continue; }
+      ground.sort((p, q) => p - q);
+      b.el = r1(pct(ground, 0.5)); // Geländehöhe (m ü. A.)
+      let h, roof = null;
+      if (step <= 1.6 && pts.length >= 12) {
+        roof = fitRoof(ring, pts);
+        h = roof.h;
+      } else { const v = pts.map((q) => q[2]).sort((p, q) => p - q); h = pct(v, 0.75); }
+      h = Math.min(Math.max(h, 2.5), 60);
+      diffs.push({ id: b.i, d: h + (roof?.rise || 0) - b.h });
       b.h = r1(h); b.e = 0; b.ha = 1;
+      if (roof && roof.type) { b.r = roof.type; b.ra = roof.angle; b.rr = r1(roof.rise); roofCount[roof.type]++; }
+      else if (roof) roofCount[0]++;
       applied++;
     }
     if (applied > 0) heightsSource = 'als';
     const mean = diffs.length ? diffs.reduce((s, x) => s + x.d, 0) / diffs.length : 0;
+    console.log(`Dachformen: ${roofCount[1]} Sattel, ${roofCount[2]} Walm, ${roofCount[3]} Pult, ${roofCount[0]} flach`);
     console.log(`Laserscan-Höhen: ${applied} Gebäude gemessen, ${skipped} ohne ausreichende Daten (Schätzung bleibt). Ø Abweichung zur Schätzung: ${mean.toFixed(1)} m`);
     const big = diffs.filter((x) => Math.abs(x.d) > 6).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 8);
     if (big.length) console.log('  größte Abweichungen (OSM-ID, Δ m):', big.map((x) => `${x.id}: ${x.d.toFixed(1)}`).join(', '));
@@ -121,13 +142,14 @@ const ROAD = {
   motorway_link: [0, 7], trunk_link: [0, 6], primary_link: [0, 6], secondary_link: [1, 5], tertiary_link: [1, 5],
 };
 const WATERWAY = { river: 8, canal: 6, stream: 2.5, drain: 1.5, ditch: 1.5 };
-const roads = [], rails = [], waterways = [];
+const roads = [], rails = [], waterways = [], bridges = [];
 for (const el of raw.elements) {
   const t = el.tags;
   if (el.type !== 'way' || !t || !el.geometry || el.geometry.length < 2) continue;
   if (t.highway && ROAD[t.highway] && t.area !== 'yes' && !(t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'culvert')) {
     const [k, w] = ROAD[t.highway];
     roads.push({ k, w, p: flat(proj(el.geometry)) });
+    if (t.bridge && t.bridge !== 'no') bridges.push({ p: flat(proj(el.geometry)), w });
   } else if (['rail', 'light_rail', 'tram', 'narrow_gauge'].includes(t.railway) && !(t.tunnel && t.tunnel !== 'no')) {
     rails.push({ p: flat(proj(el.geometry)) });
   } else if (WATERWAY[t.waterway] && !t.tunnel) {
@@ -139,13 +161,15 @@ for (const el of raw.elements) {
 function landKind(t) {
   if (t.natural === 'water' || t.landuse === 'reservoir' || t.water) return 'water';
   if (t.natural === 'wood' || t.landuse === 'forest') return 'wood';
-  if (['pitch', 'sports_centre', 'playground'].includes(t.leisure)) return 'pitch';
-  if (['park', 'garden', 'nature_reserve'].includes(t.leisure) || ['grass', 'meadow', 'recreation_ground', 'village_green', 'cemetery', 'orchard'].includes(t.landuse) || ['scrub', 'grassland', 'heath'].includes(t.natural)) return 'green';
+  if (t.landuse === 'cemetery' || t.amenity === 'grave_yard') return 'cemetery';
+  if (t.leisure === 'playground') return 'playground';
+  if (['pitch', 'sports_centre'].includes(t.leisure)) return 'pitch';
+  if (['park', 'garden', 'nature_reserve'].includes(t.leisure) || ['grass', 'meadow', 'recreation_ground', 'village_green', 'orchard'].includes(t.landuse) || ['scrub', 'grassland', 'heath'].includes(t.natural)) return 'green';
   if (['farmland', 'vineyard', 'allotments', 'farmyard'].includes(t.landuse)) return 'field';
   if (['residential', 'industrial', 'commercial', 'retail', 'railway', 'garages'].includes(t.landuse)) return 'urban';
   return null;
 }
-const land = { field: [], urban: [], green: [], wood: [], pitch: [], water: [] };
+const land = { field: [], urban: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], water: [] };
 const treeAreas = [];
 for (const el of raw.elements) {
   const t = el.tags;
@@ -156,7 +180,8 @@ for (const el of raw.elements) {
     if (ring.length < 3 || Math.abs(area(ring)) < 8) continue;
     land[kind].push(flat(ring));
     if (kind === 'wood') treeAreas.push({ ring, spacing: 11 });
-    else if (kind === 'green' && (t.leisure === 'park' || t.leisure === 'garden' || t.landuse === 'cemetery' || t.landuse === 'orchard')) treeAreas.push({ ring, spacing: 20 });
+    else if (kind === 'cemetery') treeAreas.push({ ring, spacing: 26 });
+    else if (kind === 'green' && (t.leisure === 'park' || t.leisure === 'garden' || t.landuse === 'orchard')) treeAreas.push({ ring, spacing: 20 });
   }
 }
 
@@ -202,6 +227,7 @@ for (const b of buildings) {
 for (const w of waterways) addLine(w.p, w.w / 2 + 2);
 for (const r of roads) addLine(r.p, r.w / 2 + 1.5);
 for (const r of rails) addLine(r.p, 3);
+for (const br of bridges) addLine(br.p, br.w / 2 + 3, true); // Brückendecks erscheinen im Laserscan als "Bäume"
 function blocked(x, z, hardOnly = false) {
   const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
   if (!list) return false;
@@ -221,9 +247,39 @@ for (const el of raw.elements) {
   trees.push([r1(x), r1(z)]);
 }
 if (droppedTrees) console.log(`  ${droppedTrees} kartierte Bäume in Gebäuden/Wasser/zu nah an Wänden ausgelassen`);
+const TREE_CAP_ALS = 40000;
+// Bäume aus dem Laserscan (nDSM): echte Positionen und Höhen statt Zufallsverteilung
+let alsTrees = 0;
+if (dtmR && dsmR) {
+  if (!sameGrid(dtmR, dsmR)) console.warn('DTM und DSM haben unterschiedliche Raster – keine Baumerkennung. Bitte "npm run heights" erneut ausführen.');
+  else {
+    const t0 = Date.now();
+    const found = [];
+    for (const pk of detectTrees(dtmR, dsmR)) {
+      const [lon, lat] = laeaToLonLat(pk.E, pk.N);
+      const [x, z] = P.project(lat, lon);
+      if (x < -1e5 || blocked(x, z, true)) continue;
+      found.push({ x, z, h: pk.h });
+    }
+    // kartierte Einzelbäume bleiben maßgeblich, ihre Höhe kommt aus dem Laserscan
+    const mapped = trees.map(([x, z]) => {
+      const [E, N] = toENscene(x, z);
+      const hs = dsmR.at(E, N), hg = dtmR.at(E, N);
+      const h = Number.isFinite(hs) && Number.isFinite(hg) ? hs - hg : NaN;
+      return [x, z, h >= 2 && h <= 40 ? r1(h) : undefined];
+    });
+    const rest = found.filter((f) => !mapped.some(([x, z]) => Math.hypot(x - f.x, z - f.z) < 2.5));
+    const th = thin(rest, 3.5, TREE_CAP_ALS - mapped.length);
+    trees.length = 0;
+    for (const m of mapped) trees.push(m);
+    for (const f of th.points) trees.push([r1(f.x), r1(f.z), r1(f.h)]);
+    alsTrees = th.points.length;
+    console.log(`Bäume aus Laserscan: ${found.length} Kronen erkannt, ${alsTrees} übernommen (Mindestabstand ${th.d} m) + ${mapped.length} kartierte, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  }
+}
 const rng = mulberry32(1337);
 const TREE_CAP = 30000;
-for (const { ring, spacing } of treeAreas) {
+for (const { ring, spacing } of alsTrees > 50 ? [] : treeAreas) { // mit Laserscan-Bäumen keine Zufallsbäume
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const [x, z] of ring) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
   for (let x = minX; x < maxX; x += spacing) for (let z = minZ; z < maxZ; z += spacing) {
@@ -232,6 +288,54 @@ for (const { ring, spacing } of treeAreas) {
     if (pointInPoly(px, pz, ring) && !blocked(px, pz)) trees.push([r1(px), r1(pz)]);
   }
 }
+
+// ---------- Punkte: Haltestellen, Service, Laternen, benannte Orte ----------
+const POI_KIND = [
+  // [Art, Bezeichnung, Test]
+  ['bus', 'Bushaltestelle', (t) => t.highway === 'bus_stop' || (t.public_transport === 'platform' && t.bus === 'yes')],
+  ['rail', 'Bahnhaltestelle', (t) => ['station', 'halt', 'tram_stop'].includes(t.railway) && t.railway !== undefined],
+  ['defi', 'Defibrillator', (t) => t.emergency === 'defibrillator'],
+  ['recycling', 'Altstoffsammlung', (t) => t.amenity === 'recycling'],
+  ['water', 'Trinkwasser', (t) => t.amenity === 'drinking_water'],
+  ['wc', 'WC', (t) => t.amenity === 'toilets'],
+  ['charge', 'Ladestation', (t) => t.amenity === 'charging_station'],
+];
+const PLACE_LABEL = { restaurant: 'Restaurant', cafe: 'Café', fast_food: 'Imbiss', pub: 'Gasthaus', bar: 'Bar', pharmacy: 'Apotheke', bank: 'Bank', post_office: 'Post', doctors: 'Arzt', dentist: 'Zahnarzt', clinic: 'Ordination', kindergarten: 'Kindergarten', school: 'Schule', library: 'Bibliothek', community_centre: 'Veranstaltungszentrum', townhall: 'Gemeindeamt', place_of_worship: 'Kirche/Gebetshaus', fuel: 'Tankstelle', police: 'Polizei', fire_station: 'Feuerwehr', hotel: 'Hotel', museum: 'Museum', supermarket: 'Supermarkt', bakery: 'Bäckerei', butcher: 'Fleischerei', hairdresser: 'Friseur', convenience: 'Nahversorger' };
+const pois = [], lamps = [], places = [];
+const centerOf = (el) => {
+  if (el.type === 'node') return P.project(el.lat, el.lon);
+  if (el.geometry) return centroid(proj(el.geometry));
+  if (el.members) { const r = ringsOf(el)[0]; return r ? centroid(r) : null; }
+  return null;
+};
+for (const el of raw.elements) {
+  const t = el.tags;
+  if (!t) continue;
+  if (el.type === 'node' && t.highway === 'street_lamp') {
+    const [x, z] = P.project(el.lat, el.lon);
+    if (lamps.length < 20000 && !blocked(x, z, true)) lamps.push([r1(x), r1(z)]);
+    continue;
+  }
+  const poi = POI_KIND.find(([, , test]) => test(t));
+  if (poi && el.type !== 'relation') {
+    const c = centerOf(el); if (!c) continue;
+    pois.push({ k: poi[0], x: r1(c[0]), z: r1(c[1]), n: t.name || undefined, note: t.description || t.operator || t.network || t.ref || undefined, lines: t.route_ref || undefined });
+    continue;
+  }
+  const AREA_LABEL = { pitch: 'Sportplatz', sports_centre: 'Sportanlage', park: 'Park', playground: 'Spielplatz', garden: 'Garten' };
+  const lab = PLACE_LABEL[t.amenity] || PLACE_LABEL[t.shop] || PLACE_LABEL[t.tourism] || AREA_LABEL[t.leisure] || (t.landuse === 'cemetery' || t.amenity === 'grave_yard' ? 'Friedhof' : undefined);
+  const named = t.name && (lab || t.shop || t.tourism);
+  if (named && !t.building) {
+    const c = centerOf(el); if (!c) continue;
+    places.push({ n: t.name, k: lab || (t.shop ? 'Geschäft' : 'Sehenswürdigkeit'), x: r1(c[0]), z: r1(c[1]) });
+  }
+}
+// Haltestellen, die in OSM doppelt (Punkt + Bahnsteig) vorkommen, zusammenfassen (15 m)
+const poiDedup = [];
+for (const p of pois) if (!poiDedup.some((q) => q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < 15)) poiDedup.push(p);
+const placeDedup = [];
+for (const p of places) if (!placeDedup.some((q) => q.n === p.n && Math.hypot(q.x - p.x, q.z - p.z) < 40)) placeDedup.push(p);
+console.log(`Punkte: ${poiDedup.length} (${[...new Set(poiDedup.map((p) => p.k))].map((k) => k + ' ' + poiDedup.filter((p) => p.k === k).length).join(', ')}), ${lamps.length} Laternen, ${placeDedup.length} benannte Orte`);
 
 // ---------- Bounds ----------
 const [bx0, bz1] = P.project(cfg.bbox.south, cfg.bbox.west);
@@ -246,7 +350,9 @@ const scene = {
   generated: new Date().toISOString(),
   heights: heightsSource,
   buildings, roads, rails, waterways, land,
-  trees: trees.map(([x, z]) => [x, z]),
+  trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
+  terrain,
+  pois: poiDedup, lamps, places: placeDedup,
 };
 
 // ---------- Intern: Feuerwehr ----------
