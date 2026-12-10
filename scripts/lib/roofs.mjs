@@ -72,6 +72,7 @@ function fit(g, h) {
   return { a, s, rmse: all };
 }
 
+const SHIFT = [-2, -1, 0, 1, 2];
 const median = (arr) => { const s = arr.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
 
 /**
@@ -81,6 +82,10 @@ const median = (arr) => { const s = arr.slice().sort((p, q) => p - q); return s[
 export function fitRoof(ring, pts) {
   let use = pts.filter(([x, z]) => distToEdges(ring, x, z) >= 0.7); // Dachüberstand/Wand am Rand ignorieren
   if (use.length < 12) use = pts;
+  // Boden-/Wandpunkte (Grundriss ist oft gegen den Scan verschoben): deutlich tiefer als das Dach ausschließen
+  { const sh = use.map((p) => p[2]).sort((p, q) => p - q), p90 = sh[Math.floor(sh.length * 0.9)];
+    const roofy = use.filter((p) => p[2] >= Math.max(1.0, 0.5 * p90));
+    if (roofy.length >= 12) use = roofy; }
   const H = use.map((p) => p[2]);
   const med = median(H);
   const flat = { type: 0, h: med, rise: 0, angle: 0 };
@@ -94,8 +99,10 @@ export function fitRoof(ring, pts) {
   if (f0.L < f0.W * 1.4) thetas.push(th0 + Math.PI / 2); // fast quadratisch: First kann in beide Richtungen laufen
   let best = null, closest = null;
   for (const theta of thetas) {
-    const f = frame(ring, theta);
-    if (f.W < 1.5 || f.L < 1.5) continue;
+    const f0t = frame(ring, theta);
+    if (f0t.W < 1.5 || f0t.L < 1.5) continue;
+   for (const du of SHIFT) for (const dv of SHIFT) {
+    const f = { ...f0t, cu: f0t.cu + du, cv: f0t.cv + dv };
     const U = [], V = [];
     for (const [x, z] of use) { const [u, v] = toUV(f, x, z); U.push(u); V.push(v); }
     const models = [
@@ -121,15 +128,16 @@ export function fitRoof(ring, pts) {
       if (!slopeOk || rise < 0.9 || rise > 12) continue;
       if (!best || score < best.score) best = { type, h: r.a, rise, angle: ang, rmse: r.rmse, score };
     }
+   }
   }
   // Dachform nur übernehmen, wenn sie die Daten klar besser erklärt als ein Flachdach
-  if (best && best.rmse < 0.7 * dev && best.rmse < 0.75 && best.h > 1.5) {
+  if (best && best.rmse < 0.75 * dev && best.rmse < 0.95 && best.h > 1.5) {
     let deg = (best.angle * 180) / Math.PI % 360; if (deg < 0) deg += 360;
     return { type: best.type, h: best.h, rise: best.rise, angle: Math.round(deg), rmse: best.rmse, rmseFlat: dev };
   }
   if (!closest) flat.why = 'keine Steigung';
   else if (!best) flat.why = !closest.slopeOk ? 'Neigung unplausibel' : closest.rise < 0.9 ? 'Anstieg < 0,9 m' : 'Anstieg > 12 m';
-  else flat.why = best.rmse >= 0.75 ? 'Fehler > 0,75 m' : 'kein klarer Gewinn ggü. flach';
+  else flat.why = best.rmse >= 0.95 ? 'Fehler > 0,95 m' : 'kein klarer Gewinn ggü. flach';
   flat.cand = closest ? { type: closest.type, slope: +closest.s.toFixed(2), rise: +closest.rise.toFixed(2), rmse: +closest.rmse.toFixed(2) } : null;
   return flat;
 }
