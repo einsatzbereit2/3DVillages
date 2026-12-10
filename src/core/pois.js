@@ -28,10 +28,10 @@ export function buildPois(data) {
   const layers = [], meshes = [];
   const m4 = new THREE.Matrix4();
 
-  // ---- Marker (bewusst überhöht, damit sie auch aus der Ferne sichtbar sind) ----
+  // ---- Marker: flache farbige Plakette am Boden (dezent, keine Stangen) ----
   const markerGeo = mergeGeometries([
-    colored(new THREE.CylinderGeometry(0.4, 0.5, 9, 6).translate(0, 4.5, 0), 0x777777),
-    colored(new THREE.SphereGeometry(2.4, 12, 8).translate(0, 10.6, 0), 0xffffff),
+    colored(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 20).translate(0, 0.25, 0), 0x555555),
+    colored(new THREE.CylinderGeometry(1.7, 1.7, 0.6, 20).translate(0, 0.35, 0), 0xffffff),
   ], false);
   for (const [layerId, label] of Object.entries(LAYERS)) {
     const list = pois.filter((p) => KINDS[p.k]?.layer === layerId);
@@ -71,7 +71,7 @@ export function buildPois(data) {
         if (hit && (!best || hit.distance < best.distance)) {
           const p = mesh.userData.list[hit.instanceId];
           best = {
-            distance: hit.distance - 6, // Marker gewinnen gegen dahinterliegende Gebäude
+            distance: hit.distance - 1, // Marker gewinnen knapp gegen Untergrund
             at: [p.x, p.z],
             info: { title: p.n || labelOf(p), sub: p.n ? labelOf(p) : '', rows: [['Linien', p.lines], ['Hinweis', p.note]] },
           };
