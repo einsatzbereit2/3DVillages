@@ -13,38 +13,36 @@ import { TiltShiftShader } from './tiltshift.js';
 import { buildUI } from './ui.js';
 import { buildPois } from './pois.js';
 import { LEVELS, ORDER, autoStart, createFpsWatch } from './quality.js';
+import { LANGS, detectLang, createI18n } from './i18n.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
-const RELIEFS = [{ id: '0', label: 'Flach' }, { id: '1', label: 'Natürlich (1×)' }, { id: '2', label: 'Überhöht (2×)' }, { id: '3', label: 'Stark (3×)' }];
+const RELIEF_IDS = ['0', '1', '2', '3'];
 const DEFAULT_RELIEF = '2';
-const ROOF_LABEL = { 1: 'Satteldach', 2: 'Walmdach', 3: 'Pultdach' };
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
-const SOURCES_PUBLIC = `
-  <p><b>Kartendaten:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>, Lizenz ODbL 1.0.
-  Gebäude, Straßen, Gleise, Gewässer, Grünflächen und Bäume stammen aus OpenStreetMap.</p>
-  <p><b>Hinweis:</b> Dies ist eine künstlerische Darstellung, kein amtlicher Plan. Wo OpenStreetMap keine Gebäudehöhe kennt, ist sie geschätzt (in der Infokarte gekennzeichnet).
-  Dächer und Farben sind vereinfacht. Das Gelände ist, soweit dargestellt, vereinfacht und überhöht.</p>
-  <p><b>Datenschutz:</b> Die Seite läuft komplett im Browser, setzt keine Cookies, nutzt keine Tracker und lädt keine Inhalte von Drittanbietern.</p>
-  <p><b>Fehler gefunden?</b> Fehlende oder falsche Gebäude lassen sich direkt in OpenStreetMap verbessern; sie erscheinen nach dem nächsten Datenstand hier.</p>`;
 
 export async function createApp(opts) {
-  const { container, dataUrl, mode = 'gemeinde', title, subtitle, extraSourcesHtml = '', themes, defaultTheme } = opts;
-  if (!themes?.length) throw new Error('createApp: themes fehlen');
-  const themeById = Object.fromEntries(themes.map((t) => [t.id, t]));
-  // Auswahl per URL (?theme=…&q=…). Es wird bewusst nichts im Browser gespeichert (keine Cookies/LocalStorage).
+  const { container, dataUrl, mode = 'gemeinde', extraSourcesHtml = '', themes, defaultTheme, messages } = opts;
   const params = new URLSearchParams(location.search);
+  const i18n = createI18n(detectLang(params.get('lang'), navigator.languages || [navigator.language]), messages);
+  const { t, tr, pick, nameOf, lang } = i18n;
+  document.documentElement.lang = lang;
+  const title = pick(opts.title), subtitle = pick(opts.subtitle);
+  if (!themes?.length) throw new Error('createApp: themes fehlen');
+  const themeById = Object.fromEntries(themes.map((th) => [th.id, th]));
+  // Auswahl per URL (?theme=…&q=…&relief=…&lang=…). Es wird bewusst nichts im Browser gespeichert (keine Cookies/LocalStorage).
   let theme = themeById[params.get('theme')] || themeById[defaultTheme] || themes[0];
   const qParam = params.get('q');
   let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
   const rParam = params.get('relief');
-  let reliefChoice = RELIEFS.some((r) => r.id === rParam) ? rParam : DEFAULT_RELIEF;
+  let reliefChoice = RELIEF_IDS.includes(rParam) ? rParam : DEFAULT_RELIEF;
   const ui = buildUI(container, {
-    mode, title, subtitle, sourcesHtml: SOURCES_PUBLIC + extraSourcesHtml,
-    themes: themes.map((t) => ({ id: t.id, label: t.label })), theme: theme.id, quality: qualityChoice,
-    levels: ORDER.map((k) => ({ id: k, label: LEVELS[k].label })),
-    reliefs: RELIEFS, relief: reliefChoice,
+    mode, title, subtitle, sourcesHtml: '', t,
+    languages: Object.entries(LANGS).map(([id, l]) => ({ id, label: l.label })), lang,
+    themes: themes.map((th) => ({ id: th.id, label: t(`theme.${th.id}`) })), theme: theme.id, quality: qualityChoice,
+    levels: ORDER.map((k) => ({ id: k, label: t(`quality.${k}`) })),
+    reliefs: RELIEF_IDS.map((id) => ({ id, label: t(`relief.${id}`) })), relief: reliefChoice,
   });
   function updateUrl() {
     const u = new URL(location.href);
@@ -60,13 +58,14 @@ export async function createApp(opts) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     data = await res.json();
   } catch (e) {
-    ui.setLoading('Daten konnten nicht geladen werden (' + e.message + '). Wurde "npm run data" ausgeführt und der Entwicklungsserver danach neu gestartet?');
+    ui.setLoading(t('err.data', { msg: e.message }));
     throw e;
   }
 
-  const heightsHtml = data.heights === 'als'
-    ? `<p><b>Gebäudehöhen:</b> aus dem Laserscan-Höhenmodell (Oberflächen- minus Geländemodell) © Bundesamt für Eich- und Vermessungswesen (BEV), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Dächer sind vereinfacht dargestellt.${data.terrainGrid ? ' Das Gelände stammt aus dem Geländemodell desselben Datensatzes und ist in der Darstellung überhöht.' : ''}</p>` : '';
-  if (heightsHtml) ui.setSources(SOURCES_PUBLIC + heightsHtml + extraSourcesHtml);
+  // Quellen: Kartendaten, Hinweise, Datenschutz; Laserscan/Gelände nur, wenn verwendet
+  const extra = typeof extraSourcesHtml === 'function' ? extraSourcesHtml(t) : extraSourcesHtml;
+  ui.setSources(['src.map', 'src.note', 'src.privacy', 'src.fix'].map((k) => t(k)).join('')
+    + (data.heights === 'als' ? t('src.heights') : '') + (data.terrainGrid ? t('src.terrain') : '') + extra);
 
   // ---------- Renderer & Szene ----------
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -233,7 +232,7 @@ export async function createApp(opts) {
     world.setTreeDensity(q.trees);
     pois?.setDensity(q.trees);
     resize();
-    ui.look.setQualityInfo(qualityChoice === 'auto' ? `Auto: ${q.label}` : '');
+    ui.look.setQualityInfo(qualityChoice === 'auto' ? t('ui.autoInfo', { level: t(`quality.${level}`) }) : '');
     watch.reset();
   }
   const tilt = { on: true };
@@ -254,19 +253,21 @@ export async function createApp(opts) {
     const b = data.buildings[idx];
     highlight = world.makeHighlight(idx);
     scene.add(highlight);
-    const title = b.n || b.a || b.l;
-    const sub = b.n && b.a ? b.a : b.n || b.a ? b.l : '';
+    const kind = tr(`btype.${b.l}`, b.l); // alte Daten enthalten noch Klartext statt Schlüssel
+    const bname = nameOf(b);
+    const title = bname || b.a || kind;
+    const sub = bname && b.a ? b.a : bname || b.a ? kind : '';
     ui.showInfo({
       title, sub,
       rows: [
-        ['Art', b.n || b.a ? b.l : undefined],
-        ['Höhe', `${r1(b.h + (b.rr || 0))} m${b.e ? ' (geschätzt)' : b.ha ? ' (Laserscan)' : ''}`],
-        ['Traufe', b.rr ? `${b.h} m` : undefined],
-        ['Dach', ROOF_LABEL[b.r]],
-        ['Seehöhe', b.el !== undefined ? `${b.el} m ü. A. (Gelände)` : undefined],
-        ['Geschosse', b.lv],
+        [t('info.type'), b.n || b.a ? kind : undefined],
+        [t('info.height'), `${r1(b.h + (b.rr || 0))} m${b.e ? ` (${t('info.estimated')})` : b.ha ? ` (${t('info.laser')})` : ''}`],
+        [t('info.eave'), b.rr ? `${b.h} m` : undefined],
+        [t('info.roof'), b.r ? t(`roof.${b.r}`) : undefined],
+        [t('info.elevation'), b.el !== undefined ? t('info.groundElevation', { m: b.el }) : undefined],
+        [t('info.levels'), b.lv],
       ],
-      links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: 'In OpenStreetMap ansehen / korrigieren' }],
+      links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: t('info.osm') }],
     });
     if (fly) flyTo(world.bcx[idx], world.bcz[idx], 160);
   }
@@ -303,7 +304,7 @@ export async function createApp(opts) {
   // ---------- Suche ----------
   const index = [];
   data.buildings.forEach((b, i) => {
-    if (b.a || b.n) index.push({ i, key: `${b.n || ''} ${b.a || ''} ${b.l}`.toLowerCase(), label: b.n || b.a, sub: b.n && b.a ? b.a : b.l });
+    if (b.a || b.n) { const kind = tr(`btype.${b.l}`, b.l); index.push({ i, key: `${b.n || ''} ${b.ne || ''} ${b.a || ''} ${kind}`.toLowerCase(), label: nameOf(b) || b.a, sub: nameOf(b) && b.a ? b.a : kind }); }
   });
   const extraSearch = [];
   ui.onSearch((qs) => {
@@ -336,12 +337,12 @@ export async function createApp(opts) {
   }
 
   // ---------- Ebenen-Schalter ----------
-  const layerDefs = [['buildings', 'Gebäude'], ['roads', 'Straßen & Gleise'], ['land', 'Flächen & Felder'], ['water', 'Gewässer'], ['trees', 'Bäume'], ['sport', 'Sport & Spiel']];
+  const layerDefs = ['buildings', 'roads', 'land', 'water', 'trees', 'sport'].map((id) => [id, t(`layer.${id}`)]);
   for (const [id, label] of layerDefs) if (world.layers[id]) ui.addLayer(id, label, true, (on) => (world.layers[id].visible = on));
-  ui.addLayer('tilt', 'Miniatur-Unschärfe', true, (on) => { tilt.on = on; applyTilt(); });
+  ui.addLayer('tilt', t('layer.tilt'), true, (on) => { tilt.on = on; applyTilt(); });
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------
-  pois = buildPois(data);
+  pois = buildPois(data, i18n);
   function applyRelief() {
     world.setRelief(+reliefChoice);
     pois.elevate(world.heightAt, world.relief);
@@ -395,6 +396,7 @@ export async function createApp(opts) {
   applyTheme();
   applyQuality();
   ui.look.onTheme((id) => { applyTheme(themeById[id]); updateUrl(); });
+  ui.look.onLanguage((id) => { const u = new URL(location.href); u.searchParams.set('lang', id); location.assign(u); }); // Neuladen: einfach und robust
   ui.look.onRelief((id) => { reliefChoice = id; clearSelection(); applyRelief(); updateUrl(); });
   ui.look.onQuality((id) => {
     qualityChoice = id;
@@ -405,7 +407,7 @@ export async function createApp(opts) {
   ui.hideLoading();
 
   return {
-    THREE, scene, camera, controls, renderer, world, data, ui,
+    THREE, scene, camera, controls, renderer, world, data, ui, t, i18n,
     addPicker: (fn) => pickers.push(fn),
     addSearch: (fn) => extraSearch.push(fn),
     flyTo, clearSelection,

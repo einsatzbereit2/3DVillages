@@ -93,3 +93,9 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - **Symbole (POIs):** immer farbig, unabhängig vom Stil (ein Defibrillator ist immer grün). Silhouetten im selbst erzeugten Atlas, Farbe zur Laufzeit je Kategorie/Objekt. Animation sparsam, nicht bei „Bewegung reduzieren“.
 - **Eigene Orte:** `places/<id>/pois.json` (Position, Symbol, Farbe, Text, Link) für Ergänzungen durch die Gemeinde.
 - **Reihenfolge:** Gelände testen → Etappe 5 Mehrsprachigkeit → Etappe 6 Symbol-Modus (Test: Defibrillator).
+
+## Etappe 5: Mehrsprachigkeit (DE/EN)
+- Umgesetzt wie unter „Entscheidungen: Sprache und Symbole“: URL → Browsersprache → Deutsch.
+- Datenschlüssel statt deutscher Klartexte in `scene.json` (Gebäudearten, Orte); Namen mit `name:en`-Variante.
+- Feuerwehr-Texte getrennt gebündelt (Lehre: `verify-public` hat anfangs angeschlagen, weil „hydrant“ in einem gemeinsamen Wörterbuch stand).
+- Offen: Sprache wechseln lädt die Seite neu (Kameraposition geht verloren).

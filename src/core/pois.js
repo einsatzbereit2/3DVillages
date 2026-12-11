@@ -4,15 +4,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const KINDS = {
-  bus: { label: 'Bushaltestelle', color: 0xf2c200, layer: 'stops' },
-  rail: { label: 'Bahnhaltestelle', color: 0xd43a2f, layer: 'stops' },
-  defi: { label: 'Defibrillator', color: 0x2fa35a, layer: 'service' },
-  recycling: { label: 'Altstoffsammlung', color: 0x3a7bd5, layer: 'service' },
-  water: { label: 'Trinkwasser', color: 0x3aa6c8, layer: 'service' },
-  wc: { label: 'WC', color: 0x8a6fd0, layer: 'service' },
-  charge: { label: 'Ladestation', color: 0x2fb5a0, layer: 'service' },
+  bus: { color: 0xf2c200, layer: 'stops' },
+  rail: { color: 0xd43a2f, layer: 'stops' },
+  defi: { color: 0x2fa35a, layer: 'service' },
+  recycling: { color: 0x3a7bd5, layer: 'service' },
+  water: { color: 0x3aa6c8, layer: 'service' },
+  wc: { color: 0x8a6fd0, layer: 'service' },
+  charge: { color: 0x2fb5a0, layer: 'service' },
 };
-const LAYERS = { stops: 'Haltestellen', service: 'Service & Notfall' };
+const LAYERS = ['stops', 'service']; // Beschriftung: layer.<id> in src/locales
 
 function colored(g, hex) {
   g = g.index ? g.toNonIndexed() : g;
@@ -23,7 +23,8 @@ function colored(g, hex) {
   return g;
 }
 
-export function buildPois(data) {
+export function buildPois(data, i18n) {
+  const { t, tr, nameOf } = i18n;
   const pois = data.pois || [], lamps = data.lamps || [], places = data.places || [];
   const layers = [], meshes = [];
   const m4 = new THREE.Matrix4();
@@ -33,7 +34,8 @@ export function buildPois(data) {
     colored(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 20).translate(0, 0.25, 0), 0x555555),
     colored(new THREE.CylinderGeometry(1.7, 1.7, 0.6, 20).translate(0, 0.35, 0), 0xffffff),
   ], false);
-  for (const [layerId, label] of Object.entries(LAYERS)) {
+  for (const layerId of LAYERS) {
+    const label = t(`layer.${layerId}`);
     const list = pois.filter((p) => KINDS[p.k]?.layer === layerId);
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(markerGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), list.length);
@@ -55,10 +57,12 @@ export function buildPois(data) {
     lampOrder.forEach((src, i) => { const [x, z] = lamps[src]; m4.makeTranslation(x, 0.2, z); lampPoles.setMatrixAt(i, m4); lampHeads.setMatrixAt(i, m4); });
     lampPoles.frustumCulled = lampHeads.frustumCulled = false;
     const g = new THREE.Group(); g.add(lampPoles, lampHeads);
-    layers.push({ id: 'lamps', label: `Laternen (${lamps.length})`, obj: g });
+    layers.push({ id: 'lamps', label: `${t('layer.lamps')} (${lamps.length})`, obj: g });
   }
 
-  const labelOf = (p) => KINDS[p.k]?.label || p.k;
+  const labelOf = (p) => (KINDS[p.k] ? t(`poi.${p.k}`) : p.k);
+  const placeLabel = (p) => tr(`place.${p.k}`, p.k);
+  const placeName = (p) => nameOf(p) || tr(`place.${p.s || p.k}`, p.s || p.k); // unbenannte Orte: Art als Name
   return {
     layers,
     /** Setzt Marker und Laternen auf die Geländehöhe (heightAt in m, ohne Überhöhung) × relief. */
@@ -88,7 +92,7 @@ export function buildPois(data) {
           best = {
             distance: hit.distance - 1, // Marker gewinnen knapp gegen Untergrund
             at: [p.x, p.z],
-            info: { title: p.n || labelOf(p), sub: p.n ? labelOf(p) : '', rows: [['Linien', p.lines], ['Hinweis', p.note]] },
+            info: { title: nameOf(p) || labelOf(p), sub: nameOf(p) ? labelOf(p) : '', rows: [[t('info.lines'), p.lines], [t('info.note'), p.note]] },
           };
         }
       }
@@ -96,8 +100,8 @@ export function buildPois(data) {
     },
     search(terms) {
       const out = [];
-      for (const p of pois) if (p.n && terms.every((t) => `${p.n} ${labelOf(p)}`.toLowerCase().includes(t))) out.push({ label: p.n, sub: labelOf(p), at: [p.x, p.z] });
-      for (const p of places) if (terms.every((t) => `${p.n} ${p.k}`.toLowerCase().includes(t))) out.push({ label: p.n, sub: p.k, at: [p.x, p.z] });
+      for (const p of pois) if (p.n && terms.every((w) => `${p.n} ${p.ne || ''} ${labelOf(p)}`.toLowerCase().includes(w))) out.push({ label: nameOf(p), sub: labelOf(p), at: [p.x, p.z] });
+      for (const p of places) if (terms.every((w) => `${p.n || ''} ${p.ne || ''} ${placeName(p)} ${placeLabel(p)}`.toLowerCase().includes(w))) out.push({ label: placeName(p), sub: placeLabel(p), at: [p.x, p.z] });
       // gleiche Namen (z. B. zwei Haltestellen "Hauptstraße") nur einmal zeigen
       const seen = new Set();
       return out.filter((o) => { const k = o.label + o.sub; if (seen.has(k)) return false; seen.add(k); return true; });

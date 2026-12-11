@@ -1,0 +1,17 @@
+{
+ "fw.sources": "<p><b>Internal layers:</b> Hydrants and water supply points come from OpenStreetMap and, if available, from the hydrant plan of the municipality/fire brigade (<code>data/&lt;place&gt;/internal-src/hydranten.csv</code>). The data may be incomplete or outdated; on site the official hydrant plan applies. <b>Do not publish.</b></p>",
+ "fw.missing": "feuerwehr.json is missing",
+ "fw.missingHint": "Please run \"npm run data\".",
+ "fw.hydrants": "Hydrants",
+ "fw.hydrant": "Hydrant",
+ "fw.coverage": "Coverage radius 100 m",
+ "fw.station": "Fire station",
+ "fw.stationSearch": "fire station feuerwehr wache",
+ "fw.source": "Source: {src}",
+ "fw.typ": "Type",
+ "fw.dn": "Nominal diameter",
+ "fw.flow": "Flow rate",
+ "fw.remark": "Remark",
+ "fw.coords": "Coordinates",
+ "fw.navigate": "Open navigation"
+}

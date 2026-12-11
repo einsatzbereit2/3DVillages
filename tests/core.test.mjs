@@ -42,3 +42,39 @@ test('scene.json: gültige und ungültige Formen', () => {
   assert.ok(validateScene({ ...ok, bounds: {} }).length > 0);
   assert.ok(validateScene({ ...ok, terrainGrid: { nx: 10, nz: 10, step: 8, data: 'AAAA' } }).length > 0);
 });
+
+// ---------- Mehrsprachigkeit ----------
+import { readFileSync } from 'node:fs';
+import { detectLang, createI18n, LANGS } from '../src/core/i18n.js';
+const dictOf = (l) => JSON.parse(readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url), 'utf8'));
+const placeholders = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+
+test('Sprachen: alle Wörterbücher haben dieselben Schlüssel und Platzhalter wie Deutsch', () => {
+  const de = dictOf('de');
+  for (const l of Object.keys(LANGS)) {
+    const d = dictOf(l);
+    assert.deepEqual(Object.keys(d).sort(), Object.keys(de).sort(), `Schlüssel von ${l} weichen ab`);
+    for (const k of Object.keys(de)) assert.equal(placeholders(d[k]), placeholders(de[k]), `Platzhalter ${l}:${k}`);
+  }
+});
+test('Sprachwahl: URL vor Browser vor Deutsch', () => {
+  assert.equal(detectLang('en', ['de-AT']), 'en');
+  assert.equal(detectLang(null, ['fr-FR', 'en-GB']), 'en');
+  assert.equal(detectLang(null, ['fr-FR']), 'de');
+  assert.equal(detectLang('xx', []), 'de');
+});
+test('Übersetzung: Platzhalter, Rückfall und englische Namen', () => {
+  const en = createI18n('en');
+  assert.equal(en.t('info.groundElevation', { m: 175 }), '175 m a.s.l. (ground)');
+  assert.equal(en.t('gibt.es.nicht'), 'gibt.es.nicht');
+  assert.equal(en.tr('btype.unbekannt', 'Hütte'), 'Hütte');
+  assert.equal(en.nameOf({ n: 'Rathaus', ne: 'Town hall' }), 'Town hall');
+  assert.equal(createI18n('de').nameOf({ n: 'Rathaus', ne: 'Town hall' }), 'Rathaus');
+  assert.equal(en.pick({ de: 'a', en: 'b' }), 'b');
+});
+
+test('Sprachen: Feuerwehr-Wörterbücher sind vollständig und nicht in den öffentlichen enthalten', () => {
+  const fw = (l) => JSON.parse(readFileSync(new URL(`../src/feuerwehr/locales/${l}.json`, import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(fw('en')).sort(), Object.keys(fw('de')).sort());
+  for (const l of Object.keys(LANGS)) assert.ok(!/hydrant|feuerwehr\.json/i.test(JSON.stringify(dictOf(l))), `öffentliches ${l}-Wörterbuch enthält Internes`);
+});

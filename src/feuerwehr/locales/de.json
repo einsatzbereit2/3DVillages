@@ -1,0 +1,17 @@
+{
+ "fw.sources": "<p><b>Interne Ebenen:</b> Hydranten und Löschwasserstellen stammen aus OpenStreetMap und, falls vorhanden, aus dem Hydrantenplan der Gemeinde/Feuerwehr (<code>data/&lt;ort&gt;/internal-src/hydranten.csv</code>). Die Daten können unvollständig oder veraltet sein; vor Ort gilt der amtliche Hydrantenplan. <b>Nicht veröffentlichen.</b></p>",
+ "fw.missing": "feuerwehr.json fehlt",
+ "fw.missingHint": "Bitte „npm run data“ ausführen.",
+ "fw.hydrants": "Hydranten",
+ "fw.hydrant": "Hydrant",
+ "fw.coverage": "Löschradius 100 m",
+ "fw.station": "Feuerwehrhaus",
+ "fw.stationSearch": "feuerwehr wache",
+ "fw.source": "Quelle: {src}",
+ "fw.typ": "Typ",
+ "fw.dn": "Nennweite",
+ "fw.flow": "Durchfluss",
+ "fw.remark": "Bemerkung",
+ "fw.coords": "Koordinaten",
+ "fw.navigate": "Navigation öffnen"
+}

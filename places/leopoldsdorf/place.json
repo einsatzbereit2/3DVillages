@@ -10,12 +10,18 @@
   },
   "gemeinde": {
     "title": "Little Leopoldsdorf",
-    "subtitle": "Der Ort als Miniatur im Browser",
+    "subtitle": {
+      "de": "Der Ort als Miniatur im Browser",
+      "en": "The town as a miniature in your browser"
+    },
     "theme": "spielzeug"
   },
   "feuerwehr": {
     "title": "Ortsmodell Leopoldsdorf",
-    "subtitle": "Freiwillige Feuerwehr · nur zur internen Verwendung",
+    "subtitle": {
+      "de": "Freiwillige Feuerwehr · nur zur internen Verwendung",
+      "en": "Volunteer fire brigade · internal use only"
+    },
     "theme": "einsatz"
   },
   "heights": {

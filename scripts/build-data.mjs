@@ -38,7 +38,8 @@ function ringsOf(el) {
 
 // ---------- Gebäude ----------
 const HEIGHT = { house: 7, detached: 7, semidetached_house: 8, terrace: 8, residential: 9, apartments: 13, church: 16, chapel: 7, industrial: 9, warehouse: 8, retail: 7, commercial: 10, school: 10, kindergarten: 5, hospital: 14, garage: 3, garages: 3, shed: 3, carport: 3, farm: 7, barn: 7, greenhouse: 4, service: 4, hut: 3, civic: 10, public: 10, roof: 4, yes: 7 };
-const LABEL = { house: 'Wohnhaus', detached: 'Einfamilienhaus', semidetached_house: 'Doppelhaus', terrace: 'Reihenhaus', residential: 'Wohngebäude', apartments: 'Wohnhaus (Mehrparteien)', church: 'Kirche', chapel: 'Kapelle', industrial: 'Industriegebäude', warehouse: 'Lagerhalle', retail: 'Geschäft', commercial: 'Gewerbegebäude', school: 'Schule', kindergarten: 'Kindergarten', hospital: 'Krankenhaus', garage: 'Garage', garages: 'Garagen', shed: 'Schuppen', carport: 'Carport', farm: 'Bauernhof', barn: 'Scheune', greenhouse: 'Gewächshaus', civic: 'Öffentliches Gebäude', public: 'Öffentliches Gebäude', roof: 'Überdachung', yes: 'Gebäude' };
+// Gebäudeart: Schlüssel (Übersetzung im Viewer: btype.<schlüssel> in src/locales/*.json)
+const LABEL_KEYS = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'residential', 'apartments', 'church', 'chapel', 'industrial', 'warehouse', 'retail', 'commercial', 'school', 'kindergarten', 'hospital', 'garage', 'garages', 'shed', 'carport', 'farm', 'barn', 'greenhouse', 'civic', 'public', 'roof', 'yes']);
 const GROUP = { house: 0, detached: 0, semidetached_house: 0, terrace: 0, residential: 0, apartments: 0, farm: 0, yes: 0, commercial: 1, industrial: 1, retail: 1, warehouse: 1, hospital: 1, church: 2, chapel: 2, school: 2, kindergarten: 2, civic: 2, public: 2, garage: 3, garages: 3, shed: 3, carport: 3, barn: 3, greenhouse: 3, hut: 3, roof: 3, service: 3 };
 
 const buildings = [];
@@ -59,16 +60,16 @@ for (const el of raw.elements) {
     }
     let minH = parseFloat(t.min_height);
     if (!(minH > 0)) minH = parseFloat(t['building:min_level']) > 0 ? parseFloat(t['building:min_level']) * 3 : 0;
-    let label = LABEL[b] || 'Gebäude';
+    let label = LABEL_KEYS.has(b) ? b : 'yes';
     let g = GROUP[b] ?? 0;
-    if (t.amenity === 'fire_station') { label = 'Feuerwehrhaus'; g = 2; }
-    else if (t.amenity === 'townhall') { label = 'Gemeindeamt'; g = 2; }
-    else if (t.amenity === 'school') { label = 'Schule'; g = 2; }
+    if (t.amenity === 'fire_station') { label = 'fire_station'; g = 2; }
+    else if (t.amenity === 'townhall') { label = 'townhall'; g = 2; }
+    else if (t.amenity === 'school') { label = 'school'; g = 2; }
     const street = t['addr:street'], hn = t['addr:housenumber'];
     const addr = hn ? (street ? `${street} ${hn}` : hn) : undefined;
     buildings.push({
       i: el.type === 'relation' ? -Number(el.id) : Number(el.id), p: flat(ring), h: r1(h), m: minH ? r1(minH) : undefined,
-      g, v: hv % 6, a: addr, n: t.name, l: label, lv: lv > 0 ? lv : undefined, e: est,
+      g, v: hv % 6, a: addr, n: t.name, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, l: label, lv: lv > 0 ? lv : undefined, e: est,
     });
   }
 }
@@ -369,7 +370,8 @@ const POI_KIND = [
   ['wc', 'WC', (t) => t.amenity === 'toilets'],
   ['charge', 'Ladestation', (t) => t.amenity === 'charging_station'],
 ];
-const PLACE_LABEL = { restaurant: 'Restaurant', cafe: 'Café', fast_food: 'Imbiss', pub: 'Gasthaus', bar: 'Bar', pharmacy: 'Apotheke', bank: 'Bank', post_office: 'Post', doctors: 'Arzt', dentist: 'Zahnarzt', clinic: 'Ordination', kindergarten: 'Kindergarten', school: 'Schule', library: 'Bibliothek', community_centre: 'Veranstaltungszentrum', townhall: 'Gemeindeamt', place_of_worship: 'Kirche/Gebetshaus', fuel: 'Tankstelle', police: 'Polizei', fire_station: 'Feuerwehr', hotel: 'Hotel', museum: 'Museum', supermarket: 'Supermarkt', bakery: 'Bäckerei', butcher: 'Fleischerei', hairdresser: 'Friseur', convenience: 'Nahversorger' };
+// Orte: Schlüssel (Übersetzung: place.<schlüssel>)
+const PLACE_KEYS = new Set(['restaurant', 'cafe', 'fast_food', 'pub', 'bar', 'pharmacy', 'bank', 'post_office', 'doctors', 'dentist', 'clinic', 'kindergarten', 'school', 'library', 'community_centre', 'townhall', 'place_of_worship', 'fuel', 'police', 'fire_station', 'hotel', 'museum', 'supermarket', 'bakery', 'butcher', 'hairdresser', 'convenience']);
 const pois = [], lamps = [], places = [];
 const centerOf = (el) => {
   if (el.type === 'node') return P.project(el.lat, el.lon);
@@ -388,15 +390,15 @@ for (const el of raw.elements) {
   const poi = POI_KIND.find(([, , test]) => test(t));
   if (poi && el.type !== 'relation') {
     const c = centerOf(el); if (!c) continue;
-    pois.push({ k: poi[0], x: r1(c[0]), z: r1(c[1]), n: t.name || undefined, note: t.description || t.operator || t.network || t.ref || undefined, lines: t.route_ref || undefined });
+    pois.push({ k: poi[0], x: r1(c[0]), z: r1(c[1]), n: t.name || undefined, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, note: t.description || t.operator || t.network || t.ref || undefined, lines: t.route_ref || undefined });
     continue;
   }
-  const AREA_LABEL = { pitch: 'Sportplatz', sports_centre: 'Sportanlage', park: 'Park', playground: 'Spielplatz', garden: 'Garten' };
-  const lab = PLACE_LABEL[t.amenity] || PLACE_LABEL[t.shop] || PLACE_LABEL[t.tourism] || AREA_LABEL[t.leisure] || (t.landuse === 'cemetery' || t.amenity === 'grave_yard' ? 'Friedhof' : undefined);
+  const AREA_KEYS = new Set(['pitch', 'sports_centre', 'park', 'playground', 'garden']);
+  const lab = [t.amenity, t.shop, t.tourism].find((v) => PLACE_KEYS.has(v)) || (AREA_KEYS.has(t.leisure) ? t.leisure : undefined) || (t.landuse === 'cemetery' || t.amenity === 'grave_yard' ? 'cemetery' : undefined);
   const named = t.name && (lab || t.shop || t.tourism);
   if (named && !t.building) {
     const c = centerOf(el); if (!c) continue;
-    places.push({ n: t.name, k: lab || (t.shop ? 'Geschäft' : 'Sehenswürdigkeit'), x: r1(c[0]), z: r1(c[1]) });
+    places.push({ n: t.name, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, k: lab || (t.shop ? 'shop' : 'sight'), x: r1(c[0]), z: r1(c[1]) });
   }
 }
 // Haltestellen, die in OSM doppelt (Punkt + Bahnsteig) vorkommen, zusammenfassen (15 m)
@@ -406,9 +408,9 @@ const placeDedup = [];
 for (const p of places) if (!placeDedup.some((q) => q.n === p.n && Math.hypot(q.x - p.x, q.z - p.z) < 40)) placeDedup.push(p);
 // Unbenannte Spielplätze und Sportfelder auffindbar machen (wenn kein benannter Ort in der Nähe ist)
 {
-  const SP = { tennis: 'Tennisplatz', basketball: 'Basketballplatz', volley: 'Beachvolleyball-Platz', soccer: 'Fußballplatz' };
-  const extra = [...playAreas.map((r) => { const c = centroid(r); return { n: 'Spielplatz', k: 'Spielplatz', x: r1(c[0]), z: r1(c[1]) }; }), ...pitches.map((p) => ({ n: SP[p.s], k: 'Sportplatz', x: p.x, z: p.z }))];
-  for (const e of extra) if (!placeDedup.some((q) => Math.hypot(q.x - e.x, q.z - e.z) < 40 && (q.k === e.k || q.k === 'Sportanlage'))) placeDedup.push(e);
+  // ohne Namen: Anzeige über Schlüssel (k = Art, s = Untertyp)
+  const extra = [...playAreas.map((r) => { const c = centroid(r); return { k: 'playground', x: r1(c[0]), z: r1(c[1]) }; }), ...pitches.map((p) => ({ k: 'pitch', s: p.s, x: p.x, z: p.z }))];
+  for (const e of extra) if (!placeDedup.some((q) => Math.hypot(q.x - e.x, q.z - e.z) < 40 && (q.k === e.k || q.k === 'sports_centre'))) placeDedup.push(e);
 }
 console.log(`Punkte: ${poiDedup.length} (${[...new Set(poiDedup.map((p) => p.k))].map((k) => k + ' ' + poiDedup.filter((p) => p.k === k).length).join(', ')}), ${lamps.length} Laternen, ${placeDedup.length} benannte Orte`);
 

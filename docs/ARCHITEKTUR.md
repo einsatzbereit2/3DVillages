@@ -106,3 +106,17 @@ Dach- und Baumhöhen. Siehe `ENTSCHEIDUNGEN.md`.
 `npm test` prüft Dacherkennung, Projektion, Geländeformeln und das Szenen-Schema. `.github/workflows/ci.yml`
 führt Tests, Demo-Daten, beide Builds und `verify-public` bei jedem Push aus (nur Demo-Daten).
 Nicht automatisch testbar: echte BEV-/OSM-Daten und GPU-Darstellung – das bleibt eine Sichtprüfung (siehe Etappen).
+
+## 8. Mehrsprachigkeit (i18n)
+
+- Wörterbücher: `src/locales/<sprache>.json` (flache Schlüssel, Platzhalter `{name}`). Deutsch ist Rückfall und Referenz.
+- Sprachwahl in `src/core/i18n.js`: `?lang=` → Browsersprache → Deutsch. Nichts wird gespeichert; der Umschalter lädt die Seite mit neuer URL.
+- Daten sind sprachneutral: `scene.json` enthält Schlüssel (`l: "house"`, `k: "restaurant"`), der Viewer übersetzt
+  (`btype.*`, `place.*`, `poi.*`). Namen aus OSM: `n`, englisch `ne` (aus `name:en`, wenn vorhanden).
+  Alte Daten mit Klartext werden unverändert angezeigt (`tr()`-Rückfall).
+- Konfiguration (`place.json`): Titel/Untertitel dürfen Text oder `{ "de": …, "en": … }` sein.
+- **Neue Sprache:** `src/locales/xx.json` anlegen (alle Schlüssel aus `de.json`), in `LANGS` (`i18n.js`) eintragen,
+  ggf. `src/feuerwehr/locales/xx.json`. `npm test` meldet fehlende Schlüssel oder abweichende Platzhalter.
+- **Variantentexte:** Feuerwehr-Texte liegen in `src/feuerwehr/locales/` und werden nur im Feuerwehr-Build gebündelt
+  (`createApp({ messages })`). In die öffentlichen Wörterbücher gehört nichts Internes – `verify-public` und ein Test prüfen das.
+- Noch nicht übersetzt: `<title>`/Beschreibung in `index.html` (statisch, Deutsch) und die Dokumentation.

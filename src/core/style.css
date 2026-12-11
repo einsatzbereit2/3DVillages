@@ -32,7 +32,7 @@ html, body { margin: 0; height: 100%; background: var(--paper); font-family: var
 .results li small { display: block; color: var(--muted); font-size: 11.5px; }
 .results li:hover, .results li[aria-selected="true"] { background: rgba(196, 69, 45, 0.1); }
 
-.layers { left: 14px; bottom: 96px; padding: 10px 14px; font-size: 13px; }
+.layers { left: 14px; bottom: 96px; padding: 10px 14px; font-size: 13px; max-height: calc(100vh - 96px - 110px); overflow-y: auto; } /* wächst mit den Einstellungen, überdeckt aber nie den Titel */
 .layers h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .layers label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; user-select: none; }
 .layers input { accent-color: var(--accent); width: 16px; height: 16px; }

@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { createApp } from '../core/app.js';
 import { einsatz, spielzeug, realistisch, grau } from '../core/themes.js';
+import de from './locales/de.json' with { type: 'json' };
+import en from './locales/en.json' with { type: 'json' };
 
 const app = await createApp({
   container: document.getElementById('app'),
@@ -12,20 +14,20 @@ const app = await createApp({
   subtitle: __PLACE__.subtitle,
   themes: [einsatz, spielzeug, realistisch, grau],
   defaultTheme: __PLACE__.theme,
-  extraSourcesHtml: `<p><b>Interne Ebenen:</b> Hydranten und Löschwasserstellen stammen aus OpenStreetMap und, falls vorhanden,
-  aus dem Hydrantenplan der Gemeinde/Feuerwehr (<code>data/&lt;ort&gt;/internal-src/hydranten.csv</code>). Die Daten können unvollständig oder veraltet sein;
-  vor Ort gilt der amtliche Hydrantenplan. <b>Nicht veröffentlichen.</b></p>`,
+  messages: { de, en }, // Feuerwehr-Texte: nur in dieser Variante gebündelt
+  extraSourcesHtml: (t) => t('fw.sources'),
 });
 
 let fw;
 try {
   fw = await (await fetch('./data/feuerwehr.json')).json();
 } catch (e) {
-  app.ui.showInfo({ title: 'feuerwehr.json fehlt', sub: 'Bitte „npm run data“ ausführen.' });
+  app.ui.showInfo({ title: app.t('fw.missing'), sub: app.t('fw.missingHint') });
   throw e;
 }
 
 // ---------- Hydranten ----------
+const { t } = app;
 const hydrants = fw.hydrants;
 if (hydrants.length) {
   const geo = new THREE.CylinderGeometry(1.8, 2.2, 9, 12).translate(0, 4.5, 0);
@@ -34,7 +36,7 @@ if (hydrants.length) {
   hydrants.forEach((h, i) => { m.makeTranslation(h.x, 0.5, h.z); inst.setMatrixAt(i, m); });
   inst.castShadow = true;
   inst.frustumCulled = false;
-  app.addLayer('hydranten', `Hydranten (${hydrants.length})`, inst, true);
+  app.addLayer('hydranten', `${t('fw.hydrants')} (${hydrants.length})`, inst, true);
 
   app.addPicker((ray) => {
     if (!inst.visible) return null;
@@ -45,10 +47,10 @@ if (hydrants.length) {
       distance: hit.distance - 5, // Hydranten gewinnen gegen dahinterliegende Gebäude
       select: () => {
         app.ui.showInfo({
-          title: 'Hydrant',
-          sub: h.src === 'OSM' ? 'Quelle: OpenStreetMap' : `Quelle: ${h.src}`,
-          rows: [['Typ', h.typ], ['Nennweite', h.dn && h.dn + ' mm'], ['Durchfluss', h.flow], ['Bemerkung', h.note], ['Koordinaten', `${h.lat.toFixed(5)}, ${h.lon.toFixed(5)}`]],
-          links: [{ href: `https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lon}`, text: 'Navigation öffnen' }],
+          title: t('fw.hydrant'),
+          sub: t('fw.source', { src: h.src === 'OSM' ? 'OpenStreetMap' : h.src }),
+          rows: [[t('fw.typ'), h.typ], [t('fw.dn'), h.dn && h.dn + ' mm'], [t('fw.flow'), h.flow], [t('fw.remark'), h.note], [t('fw.coords'), `${h.lat.toFixed(5)}, ${h.lon.toFixed(5)}`]],
+          links: [{ href: `https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lon}`, text: t('fw.navigate') }],
         });
       },
     };
@@ -60,7 +62,7 @@ if (hydrants.length) {
   hydrants.forEach((h, i) => { m.makeTranslation(h.x, 0.9, h.z); cover.setMatrixAt(i, m); });
   cover.frustumCulled = false;
   cover.renderOrder = 2;
-  app.addLayer('abdeckung', 'Löschradius 100 m', cover, false);
+  app.addLayer('abdeckung', t('fw.coverage'), cover, false);
 }
 
 // ---------- Feuerwehrhäuser ----------
@@ -74,11 +76,11 @@ if (fw.stations.length) {
     ball.position.set(s.x, 68, s.z);
     group.add(cone, ball);
   }
-  app.addLayer('wache', 'Feuerwehrhaus', group, true);
+  app.addLayer('wache', t('fw.station'), group, true);
 
   app.addSearch((terms) => {
-    const key = 'feuerwehr';
-    if (!terms.every((t) => key.includes(t) || 'wache'.includes(t))) return [];
-    return fw.stations.map((s) => ({ label: s.name, sub: 'Feuerwehrhaus', go: () => app.flyTo(s.x, s.z, 250) }));
+    const key = t('fw.stationSearch').toLowerCase();
+    if (!terms.every((w) => key.includes(w))) return [];
+    return fw.stations.map((s) => ({ label: s.name, sub: t('fw.station'), go: () => app.flyTo(s.x, s.z, 250) }));
   });
 }

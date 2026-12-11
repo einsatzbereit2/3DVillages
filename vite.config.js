@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
     plugins: [{
       name: 'place-html',
       transformIndexHtml: (html) => html
-        .replaceAll('%PLACE_TITLE%', place.title).replaceAll('%PLACE_NAME%', place.name).replaceAll('%PLACE_PLZ%', cfg.plz || ''),
+        .replaceAll('%PLACE_TITLE%', typeof place.title === 'object' ? place.title.de : place.title).replaceAll('%PLACE_NAME%', place.name).replaceAll('%PLACE_PLZ%', cfg.plz || ''),
     }],
     build: {
       outDir: path.join(here, 'dist', id, m),
