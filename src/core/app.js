@@ -47,7 +47,7 @@ export async function createApp(opts) {
   const pick3 = (v, ok, dflt) => (ok.includes(v) ? v : dflt);
   let uiMode = pick3(params.get('ui'), ['auto', 'light', 'dark'], pick3(cfgUi.mode, ['auto', 'light', 'dark'], 'auto'));
   const sbCfg = pick3(params.get('sidebar'), ['open', 'closed'], embed ? 'closed' : pick3(cfgUi.sidebar, ['open', 'closed'], 'auto'));
-  const sidebar = sbCfg === 'auto' ? (matchMedia('(min-width: 721px)').matches ? 'open' : 'closed') : sbCfg;
+  const sidebar = sbCfg === 'auto' ? 'closed' : sbCfg; // Seitenleiste schiebt bei Bedarf herein
   function applyUiMode() {
     document.documentElement.dataset.ui = uiMode;
     const dark = uiMode === 'dark' || (uiMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);

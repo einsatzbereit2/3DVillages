@@ -123,3 +123,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Themen (ÖV, Infrastruktur, Sicherheit, Natur, Freizeit) schalten mehrere Ebenen gemeinsam. Eine Ebene kann zu mehreren Themen gehören (Straßen: ÖV und Infrastruktur).
 - Zuordnung steht beim Anmelden der Ebene, nicht in der Oberfläche → neue Ebenen sortieren sich selbst ein.
 - Noch offen: Gruppen/Themen je Gemeinde in `place.json` überschreibbar machen; Handy-Panel als Bottom Sheet statt Schublade.
+
+## Etappe 10: Layout auf der Karte
+- Die wichtigsten Ebenen bleiben immer sichtbar (links oben, untereinander), „Darstellung“ kompakt links unten, Auge/Nordpfeil/Themen rechts.
+- Das Hamburger-Menü öffnet eine Seitenleiste mit allen weiteren Ebenen, die hereinschiebt statt Elemente ein- und auszublenden.

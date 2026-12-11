@@ -9,11 +9,12 @@ const ICON = {
   auto: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
 };
 const MODES = ['auto', 'light', 'dark'];
+ICON.gear = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 ICON.eye = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
 ICON.eyeOff = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5c2 0 3.700.5 5.200 1.300M22 12s-3.600 6.500-10 6.500c-2 0-3.700-.5-5.200-1.300" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /**
- * @param opts.sidebar  'open' | 'closed' – Anfangszustand der Seitenleiste
+ * @param opts.sidebar  'open' | 'closed' – Anfangszustand der Seitenleiste (Standard: zu)
  * @param opts.embed    true: reduzierte Kopfleiste (Einbettung in andere Seiten)
  * @param opts.uiMode   'auto' | 'light' | 'dark'
  */
@@ -28,17 +29,19 @@ const TOPIC_ICON = {
 };
 const topicSvg = (id, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOPIC_ICON[id]}</svg>`;
 
-export function buildUI(root, { mode, title, subtitle, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, poiModes = [], poiMode, t, languages = [], lang, uiMode = 'auto', sidebar = 'open', embed = false }) {
+export function buildUI(root, { mode, title, subtitle, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, poiModes = [], poiMode, t, languages = [], lang, uiMode = 'auto', sidebar = 'closed', embed = false }) {
+  const drawerOpen = sidebar === 'open';
+  const displayOpen = !embed && matchMedia('(min-width: 1000px)').matches; // Darstellung: breit offen, schmal als Knopf
   const intern = mode === 'feuerwehr';
   document.body.classList.toggle('intern', intern);
   document.body.classList.toggle('embed', embed);
   const sel = (cls, label, options, current) => `<label>${esc(label)} <select class="${cls}" aria-label="${esc(label)}">${options.map((o) => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
   const el = document.createElement('div');
-  el.className = 'ui' + (sidebar === 'open' ? '' : ' sb-closed');
+  el.className = 'ui' + (drawerOpen ? ' drawer-open' : '');
   el.innerHTML = `
     ${intern ? '<div class="banner"></div>' : ''}
     <header class="topbar">
-      <button class="iconbtn menu" aria-label="${esc(t('ui.menu'))}" aria-expanded="${sidebar === 'open'}" aria-controls="sidebar">${ICON.menu}</button>
+      <button class="iconbtn menu" aria-label="${esc(t('ui.menu'))}" aria-expanded="${drawerOpen}" aria-controls="drawer">${ICON.menu}</button>
       <div class="brand"><b>${esc(title)}</b><span class="sub">${esc(subtitle)}</span>${intern ? `<span class="tag">${esc(t('ui.internal'))}</span>` : ''}</div>
       <div class="search">
         <input type="search" placeholder="${esc(t('ui.search'))}" aria-label="${esc(t('ui.searchAria'))}" autocomplete="off">
@@ -50,22 +53,24 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       </div>
     </header>
     <nav class="topics card" aria-label="${esc(t('ui.topics'))}"></nav>
-    <aside id="sidebar" class="sidebar card">
+    <section class="layers card" aria-label="${esc(t('ui.layers'))}">
       <h4>${esc(t('ui.layers'))}</h4><div class="chips" role="group" aria-label="${esc(t('ui.layers'))}"></div>
-      <button class="more-open" type="button" aria-expanded="false" aria-controls="more">${esc(t('ui.moreLayers'))} <span aria-hidden="true">›</span></button>
-      <h4 class="look-h">${esc(t('ui.display'))}</h4>
-      <div class="look">
+    </section>
+    <section class="display card${displayOpen ? ' open' : ''}">
+      <button class="display-toggle" type="button" aria-expanded="${displayOpen}" aria-controls="look">${ICON.gear}<span>${esc(t('ui.display'))}</span></button>
+      <div class="look" id="look">
         ${themes.length > 1 ? sel('sel-theme', t('ui.style'), themes, theme) : ''}
         ${sel('sel-q', t('ui.quality'), [{ id: 'auto', label: t('ui.auto') }, ...levels], quality)}
         ${reliefs.length ? sel('sel-relief', t('ui.relief'), reliefs, relief) : ''}
         ${poiModes.length ? sel('sel-poi', t('ui.poi'), poiModes, poiMode) : ''}
         <small class="qinfo"></small>
       </div>
-    </aside>
-    <aside id="more" class="more card" aria-label="${esc(t('ui.moreLayers'))}">
-      <div class="more-head"><h4>${esc(t('ui.moreLayers'))}</h4><button class="close" type="button" aria-label="${esc(t('ui.close'))}">×</button></div>
-      <div class="more-topics"></div>
-      <div class="more-body"></div>
+    </section>
+    <div class="scrim"></div>
+    <aside id="drawer" class="drawer card" aria-label="${esc(t('ui.menu'))}" aria-hidden="${!drawerOpen}">
+      <div class="drawer-head"><h4>${esc(t('ui.moreLayers'))}</h4><button class="close" type="button" aria-label="${esc(t('ui.close'))}">×</button></div>
+      <div class="drawer-topics"></div>
+      <div class="drawer-body"></div>
     </aside>
     <section class="info card" hidden>
       <button class="close" aria-label="${esc(t('ui.close'))}">×</button>
@@ -106,8 +111,21 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
 
   // ---- Seitenleiste ----
   const menuBtn = q('.menu');
-  function setSidebar(open) { el.classList.toggle('sb-closed', !open); menuBtn.setAttribute('aria-expanded', String(open)); }
-  menuBtn.addEventListener('click', () => { const open = el.classList.contains('sb-closed'); setSidebar(open); if (open && matchMedia('(max-width: 720px)').matches) el.classList.remove('more-open'); });
+  // Seitenleiste: schiebt von links über die ganze Höhe herein (nichts wird ein-/ausgeblendet, nur verschoben)
+  const drawer = q('#drawer');
+  function setDrawer(open) {
+    el.classList.toggle('drawer-open', open); menuBtn.setAttribute('aria-expanded', String(open)); drawer.setAttribute('aria-hidden', String(!open));
+    drawer.inert = !open; // unsichtbar → nicht per Tab erreichbar
+    if (open) q('.drawer .close').focus({ preventScroll: true }); else if (el.contains(document.activeElement) && drawer.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
+  }
+  menuBtn.addEventListener('click', () => setDrawer(!el.classList.contains('drawer-open')));
+  q('.scrim').addEventListener('click', () => setDrawer(false));
+  q('.drawer .close').addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.classList.contains('drawer-open')) setDrawer(false); });
+  drawer.inert = !drawerOpen;
+  // Darstellung (unten links)
+  const dispBtn = q('.display-toggle');
+  dispBtn.addEventListener('click', () => { const o = !q('.display').classList.contains('open'); q('.display').classList.toggle('open', o); dispBtn.setAttribute('aria-expanded', String(o)); });
 
   // ---- Hell/Dunkel ----
   const modeBtn = q('.uimode');
@@ -141,14 +159,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
 
   // ---- Ebenen und Themen (Zustand im Register, hier nur Darstellung) ----
   const registry = createLayerRegistry();
-  const chipsEl = q('.chips'), moreBody = q('.more-body'), moreTopics = q('.more-topics'), topicsBar = q('.topics'), moreBtn = q('.more-open'), moreEl = q('#more');
-  const isMobile = () => matchMedia('(max-width: 720px)').matches;
-  function setMore(open) {
-    el.classList.toggle('more-open', open); moreBtn.setAttribute('aria-expanded', String(open));
-    if (open && isMobile()) setSidebar(false); // auf dem Handy immer nur eine Schublade
-  }
-  moreBtn.addEventListener('click', () => setMore(!el.classList.contains('more-open')));
-  q('.more .close').addEventListener('click', () => setMore(false));
+  const chipsEl = q('.chips'), moreBody = q('.drawer-body'), moreTopics = q('.drawer-topics'), topicsBar = q('.topics');
   function topicButton(tp, withLabel) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = withLabel ? 'topic wide' : 'topic'; b.dataset.topic = tp;
@@ -180,7 +191,6 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
         moreBody.appendChild(lab);
       }
     }
-    moreBtn.hidden = !sections.length;
     syncState();
   }
   function syncState() {
@@ -212,7 +222,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       onClick(fn) { northCb = fn; },
     },
     menus: { setHidden: setMenusHidden },
-    sidebar: { set: setSidebar },
+    sidebar: { set: setDrawer },
     /** Fußzeile: credits/links = [{ text, href }] (nur http/https-Links) */
     setFooter({ credits = [], links = [] }) {
       const a = (x) => `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.text)}</a>`;
@@ -226,7 +236,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       registry.register({ id, label, on: checked, apply: cb, ...opts });
     },
     layers: registry,
-    more: { set: setMore },
+
     showInfo({ title, sub, rows = [], links = [] }) {
       q('.info h3').textContent = title;
       q('.info .sub').textContent = sub || '';
