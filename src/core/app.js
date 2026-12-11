@@ -38,6 +38,8 @@ export async function createApp(opts) {
   let theme = themeById[params.get('theme')] || themeById[defaultTheme] || themes[0];
   const qParam = params.get('q');
   let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
+  const POI_MODES = ['symbols', 'plaques'];
+  let poiMode = POI_MODES.includes(params.get('poi')) ? params.get('poi') : 'symbols';
   const rParam = params.get('relief');
   let reliefChoice = RELIEF_IDS.includes(rParam) ? rParam : DEFAULT_RELIEF;
   // Oberfläche: Standardwerte < place.json < URL (?ui=light|dark|auto, ?sidebar=open|closed, ?embed=1)
@@ -58,12 +60,14 @@ export async function createApp(opts) {
     themes: themes.map((th) => ({ id: th.id, label: t(`theme.${th.id}`) })), theme: theme.id, quality: qualityChoice,
     levels: ORDER.map((k) => ({ id: k, label: t(`quality.${k}`) })),
     reliefs: RELIEF_IDS.map((id) => ({ id, label: t(`relief.${id}`) })), relief: reliefChoice,
+    poiModes: POI_MODES.map((id) => ({ id, label: t(`poi.mode.${id}`) })), poiMode,
   });
   function updateUrl() {
     const u = new URL(location.href);
     u.searchParams.set('theme', theme.id);
     if (qualityChoice === 'auto') u.searchParams.delete('q'); else u.searchParams.set('q', qualityChoice);
     if (reliefChoice === DEFAULT_RELIEF) u.searchParams.delete('relief'); else u.searchParams.set('relief', reliefChoice);
+    if (poiMode === 'symbols') u.searchParams.delete('poi'); else u.searchParams.set('poi', poiMode);
     if (uiMode === 'auto') u.searchParams.delete('ui'); else u.searchParams.set('ui', uiMode);
     history.replaceState(null, '', u);
   }
@@ -367,6 +371,7 @@ export async function createApp(opts) {
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------
   pois = buildPois(data, i18n);
+  pois.setMode(poiMode);
   function applyRelief() {
     world.setRelief(+reliefChoice);
     pois.elevate(world.heightAt, world.relief);
@@ -382,6 +387,13 @@ export async function createApp(opts) {
 
   // ---------- Schleife ----------
   const clamp = world.bounds;
+  // Nordpfeil: Klick richtet die Ansicht nach Norden aus (gleicher Abstand und gleiche Neigung)
+  ui.compass.onClick(() => {
+    const from = { t: controls.target.clone(), off: camera.position.clone().sub(controls.target) };
+    const h = Math.hypot(from.off.x, from.off.z) || 1;
+    tween = { from, to: { t: from.t.clone(), off: new THREE.Vector3(0, from.off.y, h) }, start: performance.now(), dur: 700 };
+  });
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
@@ -398,6 +410,8 @@ export async function createApp(opts) {
     controls.target.x = Math.min(Math.max(controls.target.x, clamp.minX), clamp.maxX);
     controls.target.z = Math.min(Math.max(controls.target.z, clamp.minZ), clamp.maxZ);
     controls.update();
+    ui.compass.set(THREE.MathUtils.radToDeg(controls.getAzimuthalAngle()));
+    pois?.update(now / 1000, camera, renderer.domElement.clientHeight * renderer.getPixelRatio());
     const dist = camera.position.distanceTo(controls.target);
     camera.near = Math.min(Math.max(dist * 0.03, 1), 200);
     camera.far = dist * 14 + 6000;
@@ -422,6 +436,7 @@ export async function createApp(opts) {
   ui.look.onTheme((id) => { applyTheme(themeById[id]); updateUrl(); });
   ui.uiMode.onChange((m) => { uiMode = m; applyUiMode(); updateUrl(); });
   ui.look.onLanguage((id) => { const u = new URL(location.href); u.searchParams.set('lang', id); location.assign(u); }); // Neuladen: einfach und robust
+  ui.look.onPoi?.((id) => { poiMode = id; pois.setMode(id); updateUrl(); });
   ui.look.onRelief((id) => { reliefChoice = id; clearSelection(); applyRelief(); updateUrl(); });
   ui.look.onQuality((id) => {
     qualityChoice = id;

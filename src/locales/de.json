@@ -156,5 +156,11 @@
  "page.standAls": "Laserscan (BEV): Befliegungsstand {date}.",
  "page.software": "<p>Die 3D-Darstellung nutzt <a href=\"https://threejs.org\" target=\"_blank\" rel=\"noopener\">three.js</a> (MIT-Lizenz, © die three.js-Autoren). Die Seite lädt keine Inhalte von Drittanbietern.</p>",
  "page.legal": "Verantwortlich für dieses Angebot und seine rechtlichen Angaben:",
- "page.legalNone": "Impressum und Datenschutzerklärung der Betreiberin bzw. des Betreibers dieser Seite."
+ "page.legalNone": "Impressum und Datenschutzerklärung der Betreiberin bzw. des Betreibers dieser Seite.",
+ "ui.poi": "Punkte",
+ "poi.mode.symbols": "Symbole",
+ "poi.mode.plaques": "Plaketten",
+ "ui.north": "Nach Norden ausrichten",
+ "ui.hideMenus": "Menüs ausblenden",
+ "ui.showMenus": "Menüs einblenden"
 }

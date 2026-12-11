@@ -9,13 +9,15 @@ const ICON = {
   auto: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
 };
 const MODES = ['auto', 'light', 'dark'];
+ICON.eye = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+ICON.eyeOff = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5c2 0 3.700.5 5.200 1.300M22 12s-3.600 6.500-10 6.500c-2 0-3.700-.5-5.200-1.300" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /**
  * @param opts.sidebar  'open' | 'closed' – Anfangszustand der Seitenleiste
  * @param opts.embed    true: reduzierte Kopfleiste (Einbettung in andere Seiten)
  * @param opts.uiMode   'auto' | 'light' | 'dark'
  */
-export function buildUI(root, { mode, title, subtitle, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, t, languages = [], lang, uiMode = 'auto', sidebar = 'open', embed = false }) {
+export function buildUI(root, { mode, title, subtitle, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, poiModes = [], poiMode, t, languages = [], lang, uiMode = 'auto', sidebar = 'open', embed = false }) {
   const intern = mode === 'feuerwehr';
   document.body.classList.toggle('intern', intern);
   document.body.classList.toggle('embed', embed);
@@ -43,6 +45,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
         ${themes.length > 1 ? sel('sel-theme', t('ui.style'), themes, theme) : ''}
         ${sel('sel-q', t('ui.quality'), [{ id: 'auto', label: t('ui.auto') }, ...levels], quality)}
         ${reliefs.length ? sel('sel-relief', t('ui.relief'), reliefs, relief) : ''}
+        ${poiModes.length ? sel('sel-poi', t('ui.poi'), poiModes, poiMode) : ''}
         <small class="qinfo"></small>
       </div>
     </aside>
@@ -56,6 +59,8 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       <span class="clock">12:00</span>
       <input class="date" type="date" aria-label="${esc(t('ui.date'))}">
     </div>
+    <button class="compass card" type="button" aria-label="${esc(t('ui.north'))}" title="${esc(t('ui.north'))}"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g class="needle"><path d="M20 5l6 15H14z" fill="var(--accent)"/><path d="M20 35l-6-15h12z" fill="var(--muted)"/></g></svg><span class="n">N</span></button>
+    <button class="eye card iconbtn" type="button" aria-pressed="false"></button>
     <footer class="attrib"></footer>
     <div class="loading"><b>${esc(title)}</b><span class="msg">${esc(t('ui.loading'))}</span></div>`;
   root.appendChild(el);
@@ -97,7 +102,26 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
   modeBtn.addEventListener('click', () => { curMode = MODES[(MODES.indexOf(curMode) + 1) % MODES.length]; showMode(); modeCb(curMode); });
   showMode();
 
-  const selLang = el.querySelectorAll('.seg button'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), qinfo = q('.qinfo');
+  // ---- Kompass (Nordpfeil) ----
+  const compass = q('.compass'), needle = q('.needle');
+  let lastDeg = 999, northCb = () => {};
+  compass.addEventListener('click', () => northCb());
+
+  // ---- Auge: alle Menüs aus-/einblenden (Urheberzeile bleibt sichtbar) ----
+  const eye = q('.eye');
+  function setMenusHidden(h) {
+    el.classList.toggle('ui-hidden', h);
+    eye.innerHTML = h ? ICON.eyeOff : ICON.eye;
+    eye.setAttribute('aria-pressed', String(h));
+    const label = t(h ? 'ui.showMenus' : 'ui.hideMenus'); eye.setAttribute('aria-label', label); eye.title = label;
+  }
+  setMenusHidden(false);
+  eye.addEventListener('click', () => setMenusHidden(!el.classList.contains('ui-hidden')));
+  document.addEventListener('keydown', (e) => { // Taste H
+    if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(input|select|textarea)$/i.test(e.target.tagName)) setMenusHidden(!el.classList.contains('ui-hidden'));
+  });
+
+  const selLang = el.querySelectorAll('.seg button'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), selPoi = q('.sel-poi'), qinfo = q('.qinfo');
 
   return {
     el,
@@ -105,11 +129,18 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       onTheme(fn) { selTheme?.addEventListener('change', () => fn(selTheme.value)); },
       onQuality(fn) { selQ.addEventListener('change', () => fn(selQ.value)); },
       onRelief(fn) { selRelief?.addEventListener('change', () => fn(selRelief.value)); },
+      onPoi(fn) { selPoi?.addEventListener('change', () => fn(selPoi.value)); },
       showRelief(on) { const l = selRelief?.closest('label'); if (l) l.hidden = !on; },
       onLanguage(fn) { selLang.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') fn(b.dataset.lang); })); },
       setQualityInfo(txt) { qinfo.textContent = txt; qinfo.hidden = !txt; },
     },
     uiMode: { onChange(fn) { modeCb = fn; } },
+    compass: {
+      /** Winkel in Grad, im Uhrzeigersinn, 0 = Norden oben */
+      set(deg) { if (Math.abs(deg - lastDeg) > 0.25) { lastDeg = deg; needle.style.transform = `rotate(${deg}deg)`; needle.style.transformOrigin = '20px 20px'; } },
+      onClick(fn) { northCb = fn; },
+    },
+    menus: { setHidden: setMenusHidden },
     sidebar: { set: setSidebar },
     /** Fußzeile: credits/links = [{ text, href }] (nur http/https-Links) */
     setFooter({ credits = [], links = [] }) {

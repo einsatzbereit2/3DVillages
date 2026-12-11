@@ -109,3 +109,17 @@ body.embed .topbar > * { pointer-events: auto; }
   .info { bottom: 150px; left: 14px; width: auto; }
   .timebar { flex-wrap: wrap; }
 }
+
+/* ---- Nordpfeil und Auge (Menüs aus-/einblenden) ---- */
+.topbar { padding-right: 56px; }
+.eye { top: calc(env(safe-area-inset-top) + 7px); right: 8px; width: 38px; height: 38px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--ink); cursor: pointer; z-index: 10; }
+.eye:hover { color: var(--accent); }
+.compass { right: 14px; top: calc(var(--topbar-h) + 14px + env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--ink); cursor: pointer; z-index: 6; }
+.compass svg { grid-area: 1 / 1; overflow: visible; }
+.compass .needle { transition: transform 0.08s linear; }
+.compass .n { grid-area: 1 / 1; font-size: 9px; font-weight: 700; align-self: start; margin-top: -9px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0 4px; line-height: 14px; pointer-events: none; }
+.compass:hover { border-color: var(--accent); }
+/* freie Sicht: alles außer Auge-Knopf und Quellenhinweis ausblenden */
+.ui-hidden .topbar, .ui-hidden .sidebar, .ui-hidden .timebar, .ui-hidden .info, .ui-hidden .compass, .ui-hidden .results { display: none !important; }
+.eye { background: var(--card); }
+@media (prefers-reduced-motion: reduce) { .compass .needle { transition: none; } }

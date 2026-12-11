@@ -106,3 +106,9 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Hell/Dunkel nur für Menüs/Bedienung, Standard „Auto“ (Betriebssystem).
 - Impressum/Datenschutz: frei einstellbare Links in `place.json` (`ui.legal`), solange leer wird nichts angezeigt. **Vor Veröffentlichung eintragen und rechtlich prüfen lassen.**
 - Quellenseite statisch und zweisprachig, dazu dauerhaft sichtbare Urheberzeile (OSM verlangt sichtbaren Hinweis).
+
+## Etappe 7: Symbol-Modus, Nordpfeil, Auge
+- POIs immer in Farbe (unabhängig vom Stil); Standard „Symbole“, die flachen Plaketten bleiben wählbar.
+- Eigene Glyphen statt Icon-Bibliothek: keine Lizenzfragen, keine externen Ladevorgänge.
+- Urheberzeile bleibt auch bei ausgeblendeten Menüs sichtbar (OSM-Pflicht).
+- Offen: eigene Punkte der Gemeinde per `places/<id>/pois.json` (Struktur im Code vorbereitet: Farbe `c` je Punkt), Löschwasser/Saugstellen als Feuerwehr-Ebene.

@@ -156,5 +156,11 @@
  "page.standAls": "Laser scan (BEV): survey date {date}.",
  "page.software": "<p>The 3D view uses <a href=\"https://threejs.org\" target=\"_blank\" rel=\"noopener\">three.js</a> (MIT licence, © the three.js authors). The page loads no third-party content.</p>",
  "page.legal": "Responsible for this service and its legal information:",
- "page.legalNone": "Legal notice and privacy policy of the operator of this page."
+ "page.legalNone": "Legal notice and privacy policy of the operator of this page.",
+ "ui.poi": "Markers",
+ "poi.mode.symbols": "Symbols",
+ "poi.mode.plaques": "Flat markers",
+ "ui.north": "Reset to north",
+ "ui.hideMenus": "Hide menus",
+ "ui.showMenus": "Show menus"
 }

@@ -2,11 +2,12 @@
 // Straßenlaternen (leuchten nachts) und benannte Orte (nur Suche).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createSymbolSet } from './symbols.js';
 
-const KINDS = {
+export const KINDS = {
   bus: { color: 0xf2c200, layer: 'stops' },
   rail: { color: 0xd43a2f, layer: 'stops' },
-  defi: { color: 0x2fa35a, layer: 'service' },
+  defi: { color: 0x2fa35a, layer: 'service', pulse: true }, // Herzschlag-Animation
   recycling: { color: 0x3a7bd5, layer: 'service' },
   water: { color: 0x3aa6c8, layer: 'service' },
   wc: { color: 0x8a6fd0, layer: 'service' },
@@ -27,6 +28,9 @@ export function buildPois(data, i18n) {
   const { t, tr, nameOf } = i18n;
   const pois = data.pois || [], lamps = data.lamps || [], places = data.places || [];
   const layers = [], meshes = [];
+  const symbolSet = typeof document !== 'undefined' ? createSymbolSet() : null; // nur im Browser
+  const symLayers = [];
+  let mode = 'symbols';
   const m4 = new THREE.Matrix4();
 
   // ---- Marker: flache farbige Plakette am Boden (dezent, keine Stangen) ----
@@ -42,7 +46,10 @@ export function buildPois(data, i18n) {
     const c = new THREE.Color();
     list.forEach((p, i) => { m4.makeTranslation(p.x, 0.3, p.z); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, c.set(KINDS[p.k].color)); });
     mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.list = list;
-    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: mesh });
+    const group = new THREE.Group(); // eine Ebene = Plakette + Symbole; der Modus wählt, was sichtbar ist
+    group.add(mesh);
+    if (symbolSet) { const sl = symbolSet.addLayer(list, (k) => KINDS[k]); group.add(sl.group); symLayers.push(sl); }
+    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: group });
     meshes.push(mesh);
   }
 
@@ -67,6 +74,7 @@ export function buildPois(data, i18n) {
     layers,
     /** Setzt Marker und Laternen auf die Geländehöhe (heightAt in m, ohne Überhöhung) × relief. */
     elevate(heightAt, relief) {
+      symbolSet?.elevate(heightAt, relief);
       for (const mesh of meshes) {
         const a = mesh.instanceMatrix.array, list = mesh.userData.list;
         list.forEach((p, i) => { a[i * 16 + 13] = 0.3 + heightAt(p.x, p.z) * relief; });
@@ -80,12 +88,20 @@ export function buildPois(data, i18n) {
         lampPoles.instanceMatrix.needsUpdate = lampHeads.instanceMatrix.needsUpdate = true;
       }
     },
+    /** 'symbols' (schwebende Symbole) oder 'plaques' (flache Plaketten am Boden). */
+    setMode(m) {
+      mode = m === 'plaques' ? 'plaques' : 'symbols';
+      for (const mesh of meshes) mesh.visible = mode === 'plaques';
+      for (const sl of symLayers) sl.group.visible = mode === 'symbols';
+    },
+    /** Pro Bild: Zeit (s), Kamera, Bildhöhe in Pixeln (für Animation und Symbolgröße). */
+    update(seconds, camera, viewHeightPx) { symbolSet?.update(seconds, camera, viewHeightPx); },
     setNight(f) { if (headMat) headMat.emissiveIntensity = 2.2 * Math.min(Math.max(f, 0), 1); },
     setDensity(f) { if (lampPoles) lampPoles.count = lampHeads.count = Math.round(lamps.length * f); },
     pick(ray) {
       let best = null;
       for (const mesh of meshes) {
-        if (!mesh.visible) continue;
+        if (!mesh.visible || !mesh.parent.visible) continue;
         const hit = ray.intersectObject(mesh, false)[0];
         if (hit && (!best || hit.distance < best.distance)) {
           const p = mesh.userData.list[hit.instanceId];
@@ -95,6 +111,11 @@ export function buildPois(data, i18n) {
             info: { title: nameOf(p) || labelOf(p), sub: nameOf(p) ? labelOf(p) : '', rows: [[t('info.lines'), p.lines], [t('info.note'), p.note]] },
           };
         }
+      }
+      const sh = mode === 'symbols' && symbolSet?.pick(ray);
+      if (sh && (!best || sh.distance < best.distance)) {
+        const p = sh.point;
+        best = { distance: sh.distance - 5, at: [p.x, p.z], info: { title: nameOf(p) || labelOf(p), sub: nameOf(p) ? labelOf(p) : '', rows: [[t('info.lines'), p.lines], [t('info.note'), p.note]] } };
       }
       return best;
     },

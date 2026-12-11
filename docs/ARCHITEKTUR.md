@@ -153,3 +153,12 @@ URL: `?sidebar=open|closed`, `?ui=auto|light|dark`, `?embed=1` (schlanke Kopflei
 druckfreundlich) aus den Wörterbüchern, der Ortskonfiguration und dem Datenstand der `scene.json`. Die Fußzeile im Viewer zeigt
 immer „© OpenStreetMap-Mitwirkende“ (und „© BEV“, wenn Laserscan-Daten verwendet werden) und verlinkt die Seite.
 Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
+
+## 10. Symbole, Nordpfeil, Menüs ausblenden
+
+- **Symbole** (`src/core/symbols.js`): schwebende, einfärbbare Billboards über Punkten. Die Glyphen werden im Code gezeichnet (kein externer Icon-Satz, keine Fremdlizenzen) und in einen Atlas gepackt (R = Scheibe, G = Glyphe). Die Farbe kommt aus dem Instanz-Attribut `iTint`: Kategorie-Farbe aus `KINDS` in `pois.js` oder eine eigene Farbe `c` je Punkt. Animation (Schweben, Herzschlag beim Defibrillator) läuft im Shader und ist bei „Bewegung reduzieren“ aus.
+- **Neue Art hinzufügen:** Glyph in `GLYPHS` (symbols.js) und Eintrag in `KINDS` (pois.js); ein Test prüft, dass beides zusammenpasst.
+- **Modus** Symbole/Plaketten: Auswahl „Punkte“ in der Seitenleiste, URL `?poi=plaques`. Beide Darstellungen hängen an derselben Ebene (Checkbox).
+- **Auswahl:** Symbole werden über den Strahlabstand gewählt, nicht über Raycast.
+- **Nordpfeil:** Winkel = Azimut der Kamera; Klick richtet nach Norden aus (Tween, gleicher Abstand/Neigung).
+- **Auge / Taste H:** blendet Topbar, Seitenleiste, Zeitleiste, Infokarte und Nordpfeil aus. Die Urheberzeile (OSM) bleibt sichtbar.

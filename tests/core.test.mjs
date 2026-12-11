@@ -104,3 +104,20 @@ test('Quellenseite: Feuerwehr-Variante nicht indexieren, Hinweis nur dort', () =
   assert.ok(!renderSourcesPage(pageArgs({ fwDict: fw })).includes('INTERNER-HINWEIS'));
   assert.equal(alsDate({ heights: { dtm: ['https://x/20250915/a.tif'] } }), '2025-09-15T12:00:00Z');
 });
+
+test('Symbole: jede POI-Art hat eine Glyphe und eine Farbe', async () => {
+  const { GLYPH_IDS } = await import('../src/core/symbols.js');
+  const { KINDS } = await import('../src/core/pois.js');
+  for (const [k, v] of Object.entries(KINDS)) {
+    assert.ok(GLYPH_IDS.includes(k), `Glyphe fehlt für ${k}`);
+    assert.ok(Number.isInteger(v.color), `Farbe fehlt für ${k}`);
+  }
+});
+
+test('Oberflächen-Schlüssel für Nordpfeil, Auge und Punktmodus in beiden Sprachen', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const l of ['de', 'en']) {
+    const d = JSON.parse(readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url)));
+    for (const k of ['ui.north', 'ui.hideMenus', 'ui.showMenus', 'ui.poi', 'poi.mode.symbols', 'poi.mode.plaques']) assert.ok(d[k], `${l}: ${k}`);
+  }
+});
