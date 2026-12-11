@@ -16,6 +16,8 @@ import { LEVELS, ORDER, autoStart, createFpsWatch } from './quality.js';
 import { LANGS, detectLang, createI18n } from './i18n.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
+/** Nur http(s)-Links aus der Konfiguration übernehmen (kein javascript:, data: …). Gegenstück: scripts/lib/sources-page.mjs */
+const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : '');
 const RELIEF_IDS = ['0', '1', '2', '3'];
 const DEFAULT_RELIEF = '2';
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -23,7 +25,8 @@ const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0),
 
 
 export async function createApp(opts) {
-  const { container, dataUrl, mode = 'gemeinde', extraSourcesHtml = '', themes, defaultTheme, messages } = opts;
+  const { container, dataUrl, mode = 'gemeinde', themes, defaultTheme, messages } = opts;
+  const cfgUi = opts.ui || {}; // place.json → <variante>.ui: { sidebar, mode, legal }
   const params = new URLSearchParams(location.search);
   const i18n = createI18n(detectLang(params.get('lang'), navigator.languages || [navigator.language]), messages);
   const { t, tr, pick, nameOf, lang } = i18n;
@@ -37,8 +40,20 @@ export async function createApp(opts) {
   let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
   const rParam = params.get('relief');
   let reliefChoice = RELIEF_IDS.includes(rParam) ? rParam : DEFAULT_RELIEF;
+  // Oberfläche: Standardwerte < place.json < URL (?ui=light|dark|auto, ?sidebar=open|closed, ?embed=1)
+  const embed = params.get('embed') === '1';
+  const pick3 = (v, ok, dflt) => (ok.includes(v) ? v : dflt);
+  let uiMode = pick3(params.get('ui'), ['auto', 'light', 'dark'], pick3(cfgUi.mode, ['auto', 'light', 'dark'], 'auto'));
+  const sbCfg = pick3(params.get('sidebar'), ['open', 'closed'], embed ? 'closed' : pick3(cfgUi.sidebar, ['open', 'closed'], 'auto'));
+  const sidebar = sbCfg === 'auto' ? (matchMedia('(min-width: 721px)').matches ? 'open' : 'closed') : sbCfg;
+  function applyUiMode() {
+    document.documentElement.dataset.ui = uiMode;
+    const dark = uiMode === 'dark' || (uiMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (mode !== 'feuerwehr') document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1c1b18' : '#ece8dc');
+  }
+  applyUiMode();
   const ui = buildUI(container, {
-    mode, title, subtitle, sourcesHtml: '', t,
+    mode, title, subtitle, t, uiMode, sidebar, embed,
     languages: Object.entries(LANGS).map(([id, l]) => ({ id, label: l.label })), lang,
     themes: themes.map((th) => ({ id: th.id, label: t(`theme.${th.id}`) })), theme: theme.id, quality: qualityChoice,
     levels: ORDER.map((k) => ({ id: k, label: t(`quality.${k}`) })),
@@ -49,6 +64,7 @@ export async function createApp(opts) {
     u.searchParams.set('theme', theme.id);
     if (qualityChoice === 'auto') u.searchParams.delete('q'); else u.searchParams.set('q', qualityChoice);
     if (reliefChoice === DEFAULT_RELIEF) u.searchParams.delete('relief'); else u.searchParams.set('relief', reliefChoice);
+    if (uiMode === 'auto') u.searchParams.delete('ui'); else u.searchParams.set('ui', uiMode);
     history.replaceState(null, '', u);
   }
 
@@ -62,10 +78,18 @@ export async function createApp(opts) {
     throw e;
   }
 
-  // Quellen: Kartendaten, Hinweise, Datenschutz; Laserscan/Gelände nur, wenn verwendet
-  const extra = typeof extraSourcesHtml === 'function' ? extraSourcesHtml(t) : extraSourcesHtml;
-  ui.setSources(['src.map', 'src.note', 'src.privacy', 'src.fix'].map((k) => t(k)).join('')
-    + (data.heights === 'als' ? t('src.heights') : '') + (data.terrainGrid ? t('src.terrain') : '') + extra);
+  // Fußzeile: Urheberangaben bleiben immer sichtbar; Einzelheiten stehen auf der Seite quellen.<sprache>.html
+  const legal = cfgUi.legal || {};
+  ui.setFooter({
+    credits: [
+      { text: t('ui.credit.osm'), href: 'https://www.openstreetmap.org/copyright' },
+      ...(data.heights === 'als' ? [{ text: t('ui.credit.bev'), href: 'https://www.bev.gv.at/' }] : []),
+    ],
+    links: [
+      { text: t('ui.credit.sources'), href: `quellen.${lang}.html${uiMode === 'auto' ? '' : `?ui=${uiMode}`}` },
+      ...[['ui.impressum', legal.impressum], ['ui.privacy', legal.datenschutz]].map(([k, v]) => ({ text: t(k), href: safeUrl(pick(v)) })).filter((l) => l.href),
+    ],
+  });
 
   // ---------- Renderer & Szene ----------
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -396,6 +420,7 @@ export async function createApp(opts) {
   applyTheme();
   applyQuality();
   ui.look.onTheme((id) => { applyTheme(themeById[id]); updateUrl(); });
+  ui.uiMode.onChange((m) => { uiMode = m; applyUiMode(); updateUrl(); });
   ui.look.onLanguage((id) => { const u = new URL(location.href); u.searchParams.set('lang', id); location.assign(u); }); // Neuladen: einfach und robust
   ui.look.onRelief((id) => { reliefChoice = id; clearSelection(); applyRelief(); updateUrl(); });
   ui.look.onQuality((id) => {

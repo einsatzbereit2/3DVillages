@@ -78,3 +78,29 @@ test('Sprachen: Feuerwehr-Wörterbücher sind vollständig und nicht in den öff
   assert.deepEqual(Object.keys(fw('en')).sort(), Object.keys(fw('de')).sort());
   for (const l of Object.keys(LANGS)) assert.ok(!/hydrant|feuerwehr\.json/i.test(JSON.stringify(dictOf(l))), `öffentliches ${l}-Wörterbuch enthält Internes`);
 });
+
+// ---------- Quellenseite ----------
+import { renderSourcesPage, safeUrl, alsDate } from '../scripts/lib/sources-page.mjs';
+const pageArgs = (over = {}) => ({
+  lang: 'de', otherLang: 'en', mode: 'gemeinde', dict: dictOf('de'),
+  place: { name: 'Testort', gemeinde: { title: 'Little Testort' }, heights: { dtm: ['https://x/ALS/DTM/20250915/a.tif'], dsm: [] } },
+  scene: { heights: 'als', terrainGrid: {}, generated: '2026-12-10T10:00:00Z' }, ui: {}, ...over,
+});
+test('Quellenseite: Pflichtangaben, Datenstand und kein Internes', () => {
+  const html = renderSourcesPage(pageArgs());
+  for (const must of ['openstreetmap.org/copyright', 'creativecommons.org/licenses/by/4.0', 'three.js', '15. September 2025', 'noindex'.replace('noindex', 'index, follow')]) assert.ok(html.includes(must), must);
+  assert.ok(!/hydrant|feuerwehr\.json/i.test(html), 'öffentliche Seite enthält Internes');
+});
+test('Quellenseite: Links aus der Konfiguration nur http(s) und maskiert', () => {
+  assert.equal(safeUrl('javascript:alert(1)'), '');
+  assert.equal(safeUrl('https://gemeinde.at/impressum'), 'https://gemeinde.at/impressum');
+  const html = renderSourcesPage(pageArgs({ ui: { legal: { impressum: { de: 'https://g.at/imp?a=1&b=2' }, datenschutz: 'javascript:alert(1)' } } }));
+  assert.ok(html.includes('https://g.at/imp?a=1&amp;b=2'));
+  assert.ok(!html.includes('javascript:'));
+});
+test('Quellenseite: Feuerwehr-Variante nicht indexieren, Hinweis nur dort', () => {
+  const fw = { 'fw.sources': '<p>INTERNER-HINWEIS</p>' };
+  assert.ok(renderSourcesPage(pageArgs({ mode: 'feuerwehr', fwDict: fw })).includes('INTERNER-HINWEIS'));
+  assert.ok(!renderSourcesPage(pageArgs({ fwDict: fw })).includes('INTERNER-HINWEIS'));
+  assert.equal(alsDate({ heights: { dtm: ['https://x/20250915/a.tif'] } }), '2025-09-15T12:00:00Z');
+});

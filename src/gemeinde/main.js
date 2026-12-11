@@ -11,4 +11,5 @@ createApp({
   subtitle: __PLACE__.subtitle,
   themes: [spielzeug, realistisch, grau],
   defaultTheme: __PLACE__.theme,
+  ui: __PLACE__.ui,
 });

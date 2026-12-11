@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
   if (!fs.existsSync(file)) throw new Error(`Ort "${id}" nicht gefunden: ${file}`);
   const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
   const own = cfg[m] || {};
-  const place = { id: cfg.id, name: cfg.name, plz: cfg.plz, title: own.title || cfg.name, subtitle: own.subtitle || '', theme: own.theme };
+  const place = { id: cfg.id, name: cfg.name, plz: cfg.plz, title: own.title || cfg.name, subtitle: own.subtitle || '', theme: own.theme, ui: own.ui || {} };
   return {
     root: path.join(here, 'src', m),
     base: './',

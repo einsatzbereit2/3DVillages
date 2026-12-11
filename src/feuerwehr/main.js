@@ -14,8 +14,8 @@ const app = await createApp({
   subtitle: __PLACE__.subtitle,
   themes: [einsatz, spielzeug, realistisch, grau],
   defaultTheme: __PLACE__.theme,
+  ui: __PLACE__.ui,
   messages: { de, en }, // Feuerwehr-Texte: nur in dieser Variante gebündelt
-  extraSourcesHtml: (t) => t('fw.sources'),
 });
 
 let fw;

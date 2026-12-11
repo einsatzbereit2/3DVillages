@@ -120,3 +120,36 @@ Nicht automatisch testbar: echte BEV-/OSM-Daten und GPU-Darstellung – das blei
 - **Variantentexte:** Feuerwehr-Texte liegen in `src/feuerwehr/locales/` und werden nur im Feuerwehr-Build gebündelt
   (`createApp({ messages })`). In die öffentlichen Wörterbücher gehört nichts Internes – `verify-public` und ein Test prüfen das.
 - Noch nicht übersetzt: `<title>`/Beschreibung in `index.html` (statisch, Deutsch) und die Dokumentation.
+
+## 9. Oberfläche und Konfiguration
+
+Aufbau: **Topbar** (Menü, Titel, Suche, Sprache DE|EN, Hell/Dunkel) · **Seitenleiste** (Ebenen, Stil, Qualität, Gelände) ·
+**Zeitleiste** · **Infokarte** · **Fußzeile** mit Urheberangaben. Wichtiges (Suche, Sprache, Zeit, Infokarte, Quellen) liegt
+nie in der einklappbaren Seitenleiste. Auf dem Handy wird die Seitenleiste zur Schublade (Standard: zu).
+
+**Hell/Dunkel** gilt nur für Menüs und Bedienung (CSS-Variablen in `style.css`, `data-ui` am `<html>`); die 3D-Szene folgt
+Stil und Tageszeit. Zustände: Auto (Betriebssystem) · Hell · Dunkel.
+
+**Konfigurationsebenen** (spätere überschreiben frühere):
+1. Standardwerte im Code
+2. `places/<ort>/place.json` → `<variante>.ui`
+3. URL-Parameter (zum Testen und für Einbettung)
+
+```json
+"gemeinde": {
+  "ui": {
+    "sidebar": "auto",            // auto (Desktop offen, Handy zu) | open | closed
+    "mode": "auto",               // auto | light | dark
+    "legal": {                    // Text oder { "de": …, "en": … }; leer = Link wird nicht angezeigt
+      "impressum": "https://…", "datenschutz": { "de": "https://…", "en": "https://…" }
+    }
+  }
+}
+```
+URL: `?sidebar=open|closed`, `?ui=auto|light|dark`, `?embed=1` (schlanke Kopfleiste ohne Titel/Werkzeuge, Seitenleiste zu),
+`?lang=de|en`, `?theme=…`, `?q=…`, `?relief=0..3`. Links aus der Konfiguration werden nur als http(s) übernommen.
+
+**Quellenseite:** `scripts/build-sources.mjs` erzeugt nach dem Build `quellen.<sprache>.html` (ohne JavaScript lesbar, Hell/Dunkel,
+druckfreundlich) aus den Wörterbüchern, der Ortskonfiguration und dem Datenstand der `scene.json`. Die Fußzeile im Viewer zeigt
+immer „© OpenStreetMap-Mitwirkende“ (und „© BEV“, wenn Laserscan-Daten verwendet werden) und verlinkt die Seite.
+Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.

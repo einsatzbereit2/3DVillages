@@ -14,7 +14,15 @@
       "de": "Der Ort als Miniatur im Browser",
       "en": "The town as a miniature in your browser"
     },
-    "theme": "spielzeug"
+    "theme": "spielzeug",
+    "ui": {
+      "sidebar": "auto",
+      "mode": "auto",
+      "legal": {
+        "impressum": "",
+        "datenschutz": ""
+      }
+    }
   },
   "feuerwehr": {
     "title": "Ortsmodell Leopoldsdorf",
@@ -22,7 +30,12 @@
       "de": "Freiwillige Feuerwehr · nur zur internen Verwendung",
       "en": "Volunteer fire brigade · internal use only"
     },
-    "theme": "einsatz"
+    "theme": "einsatz",
+    "ui": {
+      "sidebar": "auto",
+      "mode": "auto",
+      "legal": {}
+    }
   },
   "heights": {
     "dtm": [

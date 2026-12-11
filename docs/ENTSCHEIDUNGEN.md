@@ -99,3 +99,10 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Datenschlüssel statt deutscher Klartexte in `scene.json` (Gebäudearten, Orte); Namen mit `name:en`-Variante.
 - Feuerwehr-Texte getrennt gebündelt (Lehre: `verify-public` hat anfangs angeschlagen, weil „hydrant“ in einem gemeinsamen Wörterbuch stand).
 - Offen: Sprache wechseln lädt die Seite neu (Kameraposition geht verloren).
+
+## Etappe 6: Oberfläche (Topbar, Seitenleiste, Hell/Dunkel, Quellenseite)
+- Eigene Seite statt Einbettung; Einbettungsmodus `?embed=1` bleibt als Option.
+- Seitenleiste auf dem Desktop offen, auf dem Handy zu; konfigurierbar (`ui.sidebar`, `?sidebar=`).
+- Hell/Dunkel nur für Menüs/Bedienung, Standard „Auto“ (Betriebssystem).
+- Impressum/Datenschutz: frei einstellbare Links in `place.json` (`ui.legal`), solange leer wird nichts angezeigt. **Vor Veröffentlichung eintragen und rechtlich prüfen lassen.**
+- Quellenseite statisch und zweisprachig, dazu dauerhaft sichtbare Urheberzeile (OSM verlangt sichtbaren Hinweis).

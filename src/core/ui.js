@@ -1,25 +1,48 @@
-// Oberfläche: Titel, Suche, Ebenen, Zeitleiste, Infokarte, Quellen-Dialog.
+// Oberfläche: Topbar (Titel, Suche, Sprache, Hell/Dunkel, Quellen), Sidebar (Ebenen, Darstellung),
+// Zeitleiste, Infokarte, Fußzeile mit Quellenangabe. Alle Texte kommen über t() aus src/locales.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function buildUI(root, { mode, title, subtitle, sourcesHtml, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, t, languages = [], lang }) {
+const ICON = {
+  menu: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
+  light: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>',
+  auto: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+};
+const MODES = ['auto', 'light', 'dark'];
+
+/**
+ * @param opts.sidebar  'open' | 'closed' – Anfangszustand der Seitenleiste
+ * @param opts.embed    true: reduzierte Kopfleiste (Einbettung in andere Seiten)
+ * @param opts.uiMode   'auto' | 'light' | 'dark'
+ */
+export function buildUI(root, { mode, title, subtitle, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, t, languages = [], lang, uiMode = 'auto', sidebar = 'open', embed = false }) {
   const intern = mode === 'feuerwehr';
-  if (intern) document.body.classList.add('intern');
+  document.body.classList.toggle('intern', intern);
+  document.body.classList.toggle('embed', embed);
+  const sel = (cls, label, options, current) => `<label>${esc(label)} <select class="${cls}" aria-label="${esc(label)}">${options.map((o) => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
   const el = document.createElement('div');
-  el.className = 'ui';
+  el.className = 'ui' + (sidebar === 'open' ? '' : ' sb-closed');
   el.innerHTML = `
     ${intern ? '<div class="banner"></div>' : ''}
-    <header class="brand card"><b>${esc(title)}</b><span>${esc(subtitle)}</span>${intern ? `<br><span class="tag">${esc(t('ui.internal'))}</span>` : ''}</header>
-    <div class="search">
-      <input type="search" placeholder="${esc(t('ui.search'))}" aria-label="${esc(t('ui.searchAria'))}" autocomplete="off">
-      <ul class="results card" role="listbox"></ul>
-    </div>
-    <aside class="layers card"><h4>${esc(t('ui.layers'))}</h4><div class="layer-list"></div>
+    <header class="topbar">
+      <button class="iconbtn menu" aria-label="${esc(t('ui.menu'))}" aria-expanded="${sidebar === 'open'}" aria-controls="sidebar">${ICON.menu}</button>
+      <div class="brand"><b>${esc(title)}</b><span class="sub">${esc(subtitle)}</span>${intern ? `<span class="tag">${esc(t('ui.internal'))}</span>` : ''}</div>
+      <div class="search">
+        <input type="search" placeholder="${esc(t('ui.search'))}" aria-label="${esc(t('ui.searchAria'))}" autocomplete="off">
+        <ul class="results card" role="listbox"></ul>
+      </div>
+      <div class="tools">
+        ${languages.length > 1 ? `<div class="seg" role="group" aria-label="${esc(t('ui.language'))}">${languages.map((l) => `<button type="button" data-lang="${esc(l.id)}" aria-pressed="${l.id === lang}" title="${esc(l.label)}">${esc(l.id.toUpperCase())}</button>`).join('')}</div>` : ''}
+        <button class="iconbtn uimode" type="button"></button>
+      </div>
+    </header>
+    <aside id="sidebar" class="sidebar card">
+      <h4>${esc(t('ui.layers'))}</h4><div class="layer-list"></div>
       <h4 class="look-h">${esc(t('ui.display'))}</h4>
       <div class="look">
-        ${themes.length > 1 ? `<label>${esc(t('ui.style'))} <select class="sel-theme" aria-label="${esc(t('ui.style'))}">${themes.map((t) => `<option value="${esc(t.id)}"${t.id === theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>` : ''}
-        <label>${esc(t('ui.quality'))} <select class="sel-q" aria-label="${esc(t('ui.quality'))}"><option value="auto"${quality === 'auto' ? ' selected' : ''}>${esc(t('ui.auto'))}</option>${levels.map((l) => `<option value="${esc(l.id)}"${l.id === quality ? ' selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
-        ${reliefs.length ? `<label>${esc(t('ui.relief'))} <select class="sel-relief" aria-label="${esc(t('ui.relief'))}">${reliefs.map((r) => `<option value="${esc(r.id)}"${r.id === relief ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select></label>` : ''}
-        ${languages.length > 1 ? `<label>${esc(t('ui.language'))} <select class="sel-lang" aria-label="${esc(t('ui.language'))}">${languages.map((l) => `<option value="${esc(l.id)}"${l.id === lang ? ' selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>` : ''}
+        ${themes.length > 1 ? sel('sel-theme', t('ui.style'), themes, theme) : ''}
+        ${sel('sel-q', t('ui.quality'), [{ id: 'auto', label: t('ui.auto') }, ...levels], quality)}
+        ${reliefs.length ? sel('sel-relief', t('ui.relief'), reliefs, relief) : ''}
         <small class="qinfo"></small>
       </div>
     </aside>
@@ -33,16 +56,15 @@ export function buildUI(root, { mode, title, subtitle, sourcesHtml, themes = [],
       <span class="clock">12:00</span>
       <input class="date" type="date" aria-label="${esc(t('ui.date'))}">
     </div>
-    <button class="sourcebtn">${esc(t('ui.sources'))}</button>
-    <div class="modal" hidden><div class="card"><h2>${esc(t('ui.sources'))}</h2><div class="sources">${sourcesHtml}</div><button>${esc(t('ui.close'))}</button></div></div>
+    <footer class="attrib"></footer>
     <div class="loading"><b>${esc(title)}</b><span class="msg">${esc(t('ui.loading'))}</span></div>`;
   root.appendChild(el);
   const q = (s) => el.querySelector(s);
 
-  const input = q('.search input'), results = q('.results');
-  const info = q('.info'), modal = q('.modal');
+  // ---- Suche ----
+  const input = q('.search input'), results = q('.results'), info = q('.info');
   let searchCb = () => [], pickCb = () => {};
-
+  const clearResults = () => { results.innerHTML = ''; results._items = []; };
   input.addEventListener('input', () => {
     const items = input.value.trim().length >= 2 ? searchCb(input.value.trim()) : [];
     results.innerHTML = items.map((it, i) => `<li role="option" data-i="${i}">${esc(it.label)}<small>${esc(it.sub || '')}</small></li>`).join('');
@@ -51,28 +73,48 @@ export function buildUI(root, { mode, title, subtitle, sourcesHtml, themes = [],
   results.addEventListener('click', (e) => {
     const li = e.target.closest('li'); if (!li) return;
     pickCb(results._items[+li.dataset.i]);
-    results.innerHTML = ''; input.value = ''; input.blur();
+    clearResults(); input.value = ''; input.blur();
   });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && results._items?.length) { pickCb(results._items[0]); results.innerHTML = ''; input.value = ''; input.blur(); }
-    if (e.key === 'Escape') { results.innerHTML = ''; input.blur(); }
+    if (e.key === 'Enter' && results._items?.length) { pickCb(results._items[0]); clearResults(); input.value = ''; input.blur(); }
+    if (e.key === 'Escape') { clearResults(); input.blur(); }
   });
-
   q('.info .close').onclick = () => (info.hidden = true);
-  q('.sourcebtn').onclick = () => (modal.hidden = false);
-  modal.addEventListener('click', (e) => { if (e.target === modal || e.target.tagName === 'BUTTON') modal.hidden = true; });
 
-  const selLang = q('.sel-lang'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), qinfo = q('.qinfo');
+  // ---- Seitenleiste ----
+  const menuBtn = q('.menu');
+  function setSidebar(open) { el.classList.toggle('sb-closed', !open); menuBtn.setAttribute('aria-expanded', String(open)); }
+  menuBtn.addEventListener('click', () => setSidebar(el.classList.contains('sb-closed')));
+
+  // ---- Hell/Dunkel ----
+  const modeBtn = q('.uimode');
+  let curMode = MODES.includes(uiMode) ? uiMode : 'auto', modeCb = () => {};
+  function showMode() {
+    modeBtn.innerHTML = ICON[curMode];
+    const label = `${t('ui.mode')}: ${t(`ui.mode.${curMode}`)}`;
+    modeBtn.setAttribute('aria-label', label); modeBtn.title = label;
+  }
+  modeBtn.addEventListener('click', () => { curMode = MODES[(MODES.indexOf(curMode) + 1) % MODES.length]; showMode(); modeCb(curMode); });
+  showMode();
+
+  const selLang = el.querySelectorAll('.seg button'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), qinfo = q('.qinfo');
 
   return {
     el,
     look: {
       onTheme(fn) { selTheme?.addEventListener('change', () => fn(selTheme.value)); },
-      onLanguage(fn) { selLang?.addEventListener('change', () => fn(selLang.value)); },
-      showRelief(on) { const l = selRelief?.closest('label'); if (l) l.hidden = !on; },
-      onRelief(fn) { selRelief?.addEventListener('change', () => fn(selRelief.value)); },
       onQuality(fn) { selQ.addEventListener('change', () => fn(selQ.value)); },
-      setQualityInfo(t) { qinfo.textContent = t; qinfo.hidden = !t; },
+      onRelief(fn) { selRelief?.addEventListener('change', () => fn(selRelief.value)); },
+      showRelief(on) { const l = selRelief?.closest('label'); if (l) l.hidden = !on; },
+      onLanguage(fn) { selLang.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') fn(b.dataset.lang); })); },
+      setQualityInfo(txt) { qinfo.textContent = txt; qinfo.hidden = !txt; },
+    },
+    uiMode: { onChange(fn) { modeCb = fn; } },
+    sidebar: { set: setSidebar },
+    /** Fußzeile: credits/links = [{ text, href }] (nur http/https-Links) */
+    setFooter({ credits = [], links = [] }) {
+      const a = (x) => `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.text)}</a>`;
+      q('.attrib').innerHTML = [...credits.map(a), ...links.map(a)].join(' · ');
     },
     onSearch(fn) { searchCb = fn; },
     onPick(fn) { pickCb = fn; },
@@ -90,10 +132,7 @@ export function buildUI(root, { mode, title, subtitle, sourcesHtml, themes = [],
       info.hidden = false;
     },
     hideInfo() { info.hidden = true; },
-    time: {
-      slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play'),
-    },
-    setSources(html) { q('.sources').innerHTML = html; },
+    time: { slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play') },
     setLoading(msg) { q('.loading .msg').textContent = msg; },
     hideLoading() { const l = q('.loading'); l.classList.add('done'); setTimeout(() => l.remove(), 800); },
   };
