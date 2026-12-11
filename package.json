@@ -13,6 +13,7 @@
     "build:gemeinde": "vite build --mode gemeinde && node scripts/build-sources.mjs gemeinde && node scripts/verify-public.mjs",
     "build:feuerwehr": "vite build --mode feuerwehr && node scripts/build-sources.mjs feuerwehr",
     "build": "npm run build:gemeinde && npm run build:feuerwehr",
+    "pack:gemeinde": "npm run build:gemeinde && node scripts/pack-gemeinde.mjs",
     "import": "node scripts/import-geojson.mjs",
     "heights": "node scripts/fetch-heights.mjs",
     "inventory": "node scripts/inventory.mjs",

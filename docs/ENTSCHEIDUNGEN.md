@@ -181,3 +181,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Neue Punktarten `school`, `kindergarten`, `supermarket`, `townhall`, `post`, `bank` in der Ebene „Einrichtungen“ (Seitenleiste, Standard an, Themen Infrastruktur und „In der Nähe“). Eigene Glyphen (Doktorhut, Bauklötze, Einkaufswagen, Amtshaus mit Fahne, Briefumschlag, Euro-Münze), alle selbst gezeichnet.
 - Quelle: `amenity=school|kindergarten|townhall|post_office|bank`, `shop=supermarket`. Geldautomaten (`atm`) und Postverteilzentren (`post_depot`) zählen bewusst nicht. Mehrfach kartierte Einrichtungen (Gebäude plus Gelände) werden je Art zusammengefasst, Gebäude zuerst, damit das Symbol über dem Dach schwebt.
 - Eigene Punkte der Gemeinde (`places/<id>/pois.json`) können diese Arten ebenfalls verwenden und haben Vorrang.
+
+## Etappe 22: Veröffentlichung
+- `npm run pack:gemeinde` baut die öffentliche Variante, lässt `verify-public` laufen und erzeugt `dist/<ort>-gemeinde.zip`. Das Skript packt nur `dist/<ort>/gemeinde` und bricht ab, wenn ein Dateiname nach Feuerwehr oder Hydrant aussieht. Anleitung in `docs/DEPLOY.md`.
+- Kein automatischer Upload: Zugangsdaten bleiben außerhalb von Repo und Chat. Ein `deploy`-Skript (rsync/lftp mit Schlüssel) folgt erst, wenn häufig aktualisiert wird.
