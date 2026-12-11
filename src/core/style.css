@@ -110,7 +110,12 @@ body.embed .topbar > * { pointer-events: auto; }
    links oben: wichtigste Ebenen (untereinander) · links unten: Darstellung · rechts: Nordpfeil, Auge, Themen
    Seitenleiste (Hamburger): schiebt von links über die volle Höhe herein */
 :root { --edge: 12px; }
-.layers { left: var(--edge); top: calc(var(--topbar-h) + var(--edge) + env(safe-area-inset-top)); padding: 10px 12px; width: 172px; z-index: 6; font-size: 13px; }
+.leftcol { left: var(--edge); top: calc(var(--topbar-h) + var(--edge) + env(safe-area-inset-top)); width: 172px; z-index: 6; display: flex; flex-direction: column; gap: 8px; }
+.layers, .legend { position: static; padding: 10px 12px; font-size: 13px; }
+.legend[hidden] { display: none; }
+.legend h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lg { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 12.5px; }
+.lg i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line); flex: none; }
 .layers h4, .drawer h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .chips { display: flex; flex-direction: column; gap: 5px; }
 .chip { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 12.5px; background: transparent; color: var(--ink); cursor: pointer; }
@@ -156,10 +161,10 @@ body.embed .topbar > * { pointer-events: auto; }
 .drawer-open .scrim { opacity: 1; pointer-events: auto; }
 
 /* freie Sicht: alle Menüs weg, Auge und Urheberzeile bleiben */
-.ui-hidden .topbar, .ui-hidden .layers, .ui-hidden .display, .ui-hidden .drawer, .ui-hidden .scrim, .ui-hidden .timebar, .ui-hidden .info, .ui-hidden .compass, .ui-hidden .topics, .ui-hidden .results { display: none !important; }
+.ui-hidden .topbar, .ui-hidden .leftcol, .ui-hidden .display, .ui-hidden .drawer, .ui-hidden .scrim, .ui-hidden .timebar, .ui-hidden .info, .ui-hidden .compass, .ui-hidden .topics, .ui-hidden .results { display: none !important; }
 .ui-hidden .eye { top: calc(var(--edge) + env(safe-area-inset-top)); }
 @media (max-width: 720px) {
-  .layers { width: 178px; }
+  .leftcol { width: 178px; }
   .display { bottom: 130px; }
   .info { bottom: 150px; left: 14px; width: auto; }
 }

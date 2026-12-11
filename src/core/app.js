@@ -194,10 +194,18 @@ export async function createApp(opts) {
     ui.time.play.textContent = time.playing ? '❚❚' : '▶';
   });
 
+  // Legende der Nutzungsebene (Farben kommen aus dem aktuellen Stil)
+  function showLegend() {
+    const on = ui.layers.get('zoning')?.on;
+    const pal = theme.palette;
+    ui.legend.show(on ? [['resi', pal.resi], ['comm', pal.comm], ['indus', pal.indus]].map(([k, c]) => ({ color: c, label: t(`legend.${k}`) })) : null, t('ui.legend'));
+  }
+
   // ---------- Theme ----------
   function applyTheme(next) {
     if (next) theme = next;
     world.setTheme(theme);
+    showLegend();
     renderer.toneMappingExposure = theme.light.exposure;
     scene.fog.near = theme.fog[0]; scene.fog.far = theme.fog[1];
     SKY_DAY.set(theme.sky.day); SKY_NIGHT.set(theme.sky.night); SKY_DUSK.set(theme.sky.dusk);
@@ -371,6 +379,7 @@ export async function createApp(opts) {
     ['land', 'more', ['nature']], ['sport', 'more', ['leisure']],
   ];
   for (const [id, group, topics] of layerDefs) if (world.layers[id]) ui.addLayer(id, t(`layer.${id}`), true, (on) => (world.layers[id].visible = on), { group, topics });
+  ui.addLayer('zoning', t('layer.zoning'), false, (on) => { world.setZoning(on); showLegend(); }, { group: 'more', topics: ['nature'] });
   ui.addLayer('tilt', t('layer.tilt'), true, (on) => { tilt.on = on; applyTilt(); }, { group: 'more', section: 'effects' });
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------

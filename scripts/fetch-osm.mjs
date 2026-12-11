@@ -17,7 +17,7 @@ const UA = 'leopoldsdorf-3d/0.1 (Gemeinde-Ortsmodell; Entwicklung)';
 const PARTS = [
   ['Gebäude', `(way["building"](${bb});relation["building"](${bb}););out geom;`],
   ['Straßen, Gleise, Bäche', `(way["highway"](${bb});way["railway"~"^(rail|light_rail|tram|narrow_gauge)$"](${bb});way["waterway"~"^(river|stream|canal|drain|ditch)$"](${bb}););out geom;`],
-  ['Flächen (Wald, Felder, Wasser, Parks)', `(way["natural"~"^(water|wood|scrub|grassland|heath)$"](${bb});relation["natural"="water"](${bb});way["landuse"](${bb});way["leisure"~"^(park|garden|pitch|playground|sports_centre|nature_reserve)$"](${bb}););out geom;`],
+  ['Flächen (Wald, Felder, Wasser, Parks)', `(way["natural"~"^(water|wood|scrub|grassland|heath)$"](${bb});relation["natural"="water"](${bb});way["landuse"](${bb});way["leisure"~"^(park|garden|pitch|playground|sports_centre|nature_reserve|golf_course)$"](${bb});way["golf"](${bb}););out geom;`],
   ['Bäume, Hydranten, Feuerwehr', `(node["natural"="tree"](${bb});node["emergency"="fire_hydrant"](${bb});node["amenity"="fire_station"](${bb});way["amenity"="fire_station"](${bb}););out geom;`],
 ];
 

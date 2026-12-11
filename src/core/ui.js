@@ -54,9 +54,12 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       </div>
     </header>
     <nav class="topics card" aria-label="${esc(t('ui.topics'))}"></nav>
-    <section class="layers card" aria-label="${esc(t('ui.layers'))}">
-      <h4>${esc(t('ui.layers'))}</h4><div class="chips" role="group" aria-label="${esc(t('ui.layers'))}"></div>
-    </section>
+    <div class="leftcol">
+      <section class="layers card" aria-label="${esc(t('ui.layers'))}">
+        <h4>${esc(t('ui.layers'))}</h4><div class="chips" role="group" aria-label="${esc(t('ui.layers'))}"></div>
+      </section>
+      <section class="legend card" hidden></section>
+    </div>
     <section class="display card${displayOpen ? ' open' : ''}">
       <button class="display-toggle" type="button" aria-expanded="${displayOpen}" aria-controls="look">${ICON.gear}<span>${esc(t('ui.display'))}</span></button>
       <div class="look" id="look">
@@ -237,6 +240,15 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       registry.register({ id, label, on: checked, apply: cb, ...opts });
     },
     layers: registry,
+    legend: {
+      /** items: [{ color, label }] oder null zum Ausblenden */
+      show(items, title) {
+        const el2 = q('.legend');
+        el2.hidden = !items;
+        if (!items) return;
+        el2.innerHTML = `<h4>${esc(title || '')}</h4>` + items.map((i) => `<div class="lg"><i style="background:${esc(i.color)}"></i>${esc(i.label)}</div>`).join('');
+      },
+    },
 
     showInfo({ title, sub, rows = [], links = [] }) {
       q('.info h3').textContent = title;

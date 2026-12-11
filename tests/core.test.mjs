@@ -174,3 +174,10 @@ test('Themen-Beschriftungen in beiden Sprachen', async () => {
     for (const k of [...TOPICS.map((x) => `topic.${x}`), 'topic.effects', 'ui.topics', 'ui.moreLayers', 'layer.emergency', 'layer.service']) assert.ok(d[k], `${l}: ${k}`);
   }
 });
+
+test('Themes: jede Palette hat Farben für Nutzung und Golf', async () => {
+  const { ALL_THEMES } = await import('../src/core/themes.js');
+  const themes = Object.values(ALL_THEMES);
+  assert.ok(themes && themes.length >= 4);
+  for (const th of themes) for (const k of ['resi', 'comm', 'indus', 'golf']) assert.match(th.palette[k], /^#[0-9a-f]{6}$/i, `${th.id}: ${k}`);
+});

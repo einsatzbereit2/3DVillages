@@ -192,5 +192,10 @@
  "poi.sight": "Sehenswürdigkeit",
  "poi.memorial": "Denkmal / Wegkreuz",
  "poi.picnic": "Rastplatz",
- "poi.park": "Park"
+ "poi.park": "Park",
+ "layer.zoning": "Nutzung (Wohnen, Gewerbe, Industrie)",
+ "ui.legend": "Legende",
+ "legend.resi": "Wohngebiet",
+ "legend.comm": "Gewerbegebiet",
+ "legend.indus": "Industriegebiet"
 }

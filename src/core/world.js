@@ -9,11 +9,11 @@ import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
 
 // Klassen-IDs (Vertex-Attribut "cls")
-const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41 };
-const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking]];
+const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, golf: 9, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41, resi: 50, comm: 51, indus: 52 };
+const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus]];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
-const Y = { field: 0, urban: 0.06, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, court: 0.25, parking: 0.26, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
+const Y = { field: 0, urban: 0.06, resi: 0.06, comm: 0.06, indus: 0.06, golf: 0.15, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, court: 0.25, parking: 0.26, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
 
 function shapeFrom(p) {
   const s = new THREE.Shape();
@@ -91,8 +91,10 @@ function lambertMesh(geoms, { cast = false, receive = true } = {}) {
 }
 
 // Farbe einer Klasse im Theme
-function paletteColor(pal, cls, v) {
+function paletteColor(pal, cls, v, zoning) {
   if (cls <= 4) return pal[LAND[cls][0]];
+  if (cls === C.golf) return pal.golf;
+  if (cls >= C.resi && cls <= C.indus) { const k = cls === C.resi ? 'resi' : cls === C.comm ? 'comm' : 'indus'; return zoning ? pal[k] : pal.urban; } // Nutzung nur auf Wunsch einfärben
   if (cls === C.cemetery) return pal.cemetery;
   if (cls === C.playground) return pal.playground;
   if (cls === C.parking) return pal.parking;
@@ -261,13 +263,15 @@ export function buildWorld(data, theme) {
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
+  let curTheme = null, zoning = false;
   function setTheme(th) {
+    curTheme = th;
     const pal = th.palette;
     colorCache.clear();
     const get = (cls, v) => {
       const key = cls * 1000 + v;
       let c = colorCache.get(key);
-      if (!c) { c = new THREE.Color(paletteColor(pal, cls, v)); colorCache.set(key, c); }
+      if (!c) { c = new THREE.Color(paletteColor(pal, cls, v, zoning)); colorCache.set(key, c); }
       return c;
     };
     for (const m of [land, water, roads, buildingMesh, trees, sport]) {
@@ -280,6 +284,8 @@ export function buildWorld(data, theme) {
     terrain?.invalidate(new THREE.Color(pal.ground));
   }
   if (theme) setTheme(theme);
+  /** Wohn-/Gewerbe-/Industriegebiet farbig (an) oder einheitlich (aus) */
+  function setZoning(on) { if (zoning === !!on) return; zoning = !!on; if (curTheme) setTheme(curTheme); }
 
   // Anteil der sichtbaren Bäume (0…1)
   function setTreeDensity(f) { if (trees) trees.count = Math.max(0, Math.round(trees.instanceMatrix.count * f)); }
@@ -312,6 +318,6 @@ export function buildWorld(data, theme) {
     group,
     layers: { buildings: buildingMesh, roads: flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
     terrain, heightAt, setRelief, get relief() { return relief; },
-    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setTreeDensity,
+    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setZoning, setTreeDensity,
   };
 }

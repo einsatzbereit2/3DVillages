@@ -192,5 +192,10 @@
  "poi.sight": "Sight",
  "poi.memorial": "Memorial / wayside cross",
  "poi.picnic": "Picnic site",
- "poi.park": "Park"
+ "poi.park": "Park",
+ "layer.zoning": "Land use (residential, commercial, industrial)",
+ "ui.legend": "Legend",
+ "legend.resi": "Residential area",
+ "legend.comm": "Commercial area",
+ "legend.indus": "Industrial area"
 }

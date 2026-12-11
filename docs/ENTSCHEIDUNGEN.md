@@ -144,3 +144,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 14: Thema „Unterwegs“
 - Orte für Spaziergänge und Ausflüge (Lokale, Sehenswürdigkeiten, Rast, Parks, WC) als eigenes Thema, getrennt von Sicherheit und Gesundheit.
 - Rast & Parks standardmäßig aus, damit die Karte ruhig bleibt.
+
+## Etappe 15: Nutzung und Golfplatz
+- Bodenfärbung nach Nutzung als Ebene (Standard aus) mit Legende; Golfplatz immer sichtbar als eigene Grünfläche.
+- Offen: Gebäude nach Nutzung einfärben (Wohnen / Gewerbe / Öffentlich / Nebengebäude), weil die Wohnflächen in OSM lückenhaft sind.
