@@ -89,5 +89,12 @@ export function sportGeoms(data) {
       dev(box(3.2, 0.1, 0.35), (i % 3), 0, 0.65, 0, 0, 0, 0.12);
     }
   });
+  // Golf: Fahne (Stange + rotes Fähnchen) in der Mitte jedes Grüns, leicht überhöht wie die Spielgeräte
+  (data.golfFlags || []).forEach(([x, z]) => {
+    const f = frameOf(x, z, 0, 1.5);
+    const fl = (g, cls, v, ...a) => { part(f, g, cls, v, ...a); out[out.length - 1].at = [x, z]; };
+    fl(box(0.1, 3.2, 0.1), MARK, 0, 0, 1.6, 0);
+    fl(box(1.0, 0.6, 0.05), DEVICE, 0, 0.5, 2.9, 0);
+  });
   return out;
 }

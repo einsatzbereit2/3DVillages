@@ -159,3 +159,6 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Beide werden mit der Ebene „Nutzung“ eingefärbt (Deponie graubraun, Kleingärten helles Gartengrün) und stehen in der Legende. Ohne die Ebene sehen sie aus wie bisher.
 - Bewusst ohne Parzellenmuster und ohne Namen; Gebietsnamen (Firmen) folgen erst, wenn die Gemeinde zustimmt.
 - „Nutzung“ ist jetzt standardmäßig an (Rückmeldung: wirkt deutlich besser). Kosten: nur Neufärben der Vertexfarben und ein Neubacken der Geländetextur beim Umschalten, keine Laufzeitkosten pro Bild.
+
+## Etappe 18: Golfplatz
+- Rough (Platzfläche), Fairway, Abschlag und Grün haben eigene Klassen (55–57) und Farben je Stil, in Stufen von dunkel nach hell. Auf jedem Grün steht eine Fahne (`golfFlags` in der Szene, Mittelpunkt des Grüns, wie Spielgeräte leicht überhöht).

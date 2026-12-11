@@ -184,7 +184,10 @@ function landKind(t) {
   if (t.amenity === 'parking' && !['multi-storey', 'underground', 'rooftop'].includes(t.parking)) return 'parking';
   if (t.golf === 'bunker') return 'sand'; // Sandfarbe, aber kein Spielplatz (sonst würden Bunker Spielgeräte bekommen)
   if (t.golf === 'water_hazard') return 'water';
-  if (t.leisure === 'golf_course' || ['fairway', 'green', 'tee'].includes(t.golf)) return 'golf';
+  if (t.golf === 'fairway') return 'fairway';
+  if (t.golf === 'tee') return 'tee';
+  if (t.golf === 'green') return 'ggreen'; // Putting-Grün
+  if (t.leisure === 'golf_course') return 'golf';
   if (t.golf === 'rough') return 'green';
   if (t.leisure === 'pitch' && t.sport === 'beachvolleyball') return 'playground'; // Sandfarbe
   if (t.leisure === 'pitch' && /tennis|basketball|skateboard|volleyball/.test(t.sport || '')) return 'court';
@@ -199,8 +202,8 @@ function landKind(t) {
   if (['railway', 'garages'].includes(t.landuse)) return 'urban';
   return null;
 }
-const land = { field: [], sand: [], urban: [], resi: [], comm: [], indus: [], landfill: [], allot: [], golf: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], parking: [], court: [], water: [] };
-const pitches = [], playAreas = [];
+const land = { field: [], sand: [], urban: [], resi: [], comm: [], indus: [], landfill: [], allot: [], golf: [], fairway: [], tee: [], ggreen: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], parking: [], court: [], water: [] };
+const pitches = [], playAreas = [], golfFlags = [];
 for (const el of raw.elements) { // Spielplatz als einzelner Punkt: kleine Fläche anlegen
   if (el.type === 'node' && el.tags?.leisure === 'playground') {
     const [x, z] = P.project(el.lat, el.lon), h = 8;
@@ -225,6 +228,7 @@ for (const el of raw.elements) {
       if (f.W * f.L > 20) pitches.push({ s: sp, x: r1(mx), z: r1(mz), a: +th.toFixed(3), w: r1(f.W * 2), l: r1(f.L * 2) });
     }
     if (kind === 'playground') playAreas.push(ring);
+    if (kind === 'ggreen' && ring.length >= 3) golfFlags.push([r1(ring.reduce((s, q) => s + q[0], 0) / ring.length), r1(ring.reduce((s, q) => s + q[1], 0) / ring.length)]); // Fahne in der Mitte jedes Grüns
     if (kind === 'wood') treeAreas.push({ ring, spacing: 11 });
     else if (kind === 'cemetery') treeAreas.push({ ring, spacing: 26 });
     else if (kind === 'green' && (t.leisure === 'park' || t.leisure === 'garden' || t.landuse === 'orchard')) treeAreas.push({ ring, spacing: 20 });
@@ -516,7 +520,7 @@ const scene = {
   heights: heightsSource,
   buildings, roads, rails, waterways, land,
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
-  terrain, terrainGrid, pitches, playDevices,
+  terrain, terrainGrid, pitches, playDevices, golfFlags,
   pois: poiDedup, lamps, places: placeDedup,
 };
 
