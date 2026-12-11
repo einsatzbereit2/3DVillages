@@ -176,3 +176,8 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Schalter im Theme: `water`, `clouds`. Nur „Foto“ nutzt sie; die anderen Stile bleiben unverändert.
 - Die AO-Passage blendet die Himmelskuppel aus, sonst würde sie als Fläche in Tiefe und Normalen landen.
 - Offen: Sonnenglanz auf Wasser und Wolken wurden nur mit Software-Rendering geprüft; Wolkendichte nach Geschmack einstellbar machen (Wetter?).
+
+## Etappe 21: Einrichtungen
+- Neue Punktarten `school`, `kindergarten`, `supermarket`, `townhall`, `post`, `bank` in der Ebene „Einrichtungen“ (Seitenleiste, Standard an, Themen Infrastruktur und „In der Nähe“). Eigene Glyphen (Doktorhut, Bauklötze, Einkaufswagen, Amtshaus mit Fahne, Briefumschlag, Euro-Münze), alle selbst gezeichnet.
+- Quelle: `amenity=school|kindergarten|townhall|post_office|bank`, `shop=supermarket`. Geldautomaten (`atm`) und Postverteilzentren (`post_depot`) zählen bewusst nicht. Mehrfach kartierte Einrichtungen (Gebäude plus Gelände) werden je Art zusammengefasst, Gebäude zuerst, damit das Symbol über dem Dach schwebt.
+- Eigene Punkte der Gemeinde (`places/<id>/pois.json`) können diese Arten ebenfalls verwenden und haben Vorrang.

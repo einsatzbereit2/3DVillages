@@ -28,10 +28,16 @@ export const KINDS = {
   water: { color: 0x3aa6c8, layer: 'emergency' }, // Trinkwasser
   wc: { color: 0x8a6fd0, layer: 'service' },
   charge: { color: 0x2fb5a0, layer: 'service' },
+  school: { color: 0x0277bd, layer: 'institutions' },
+  kindergarten: { color: 0xfb8c00, layer: 'institutions' },
+  supermarket: { color: 0x00897b, layer: 'institutions' },
+  townhall: { color: 0x5d4037, layer: 'institutions' },
+  post: { color: 0xfdb913, layer: 'institutions' },
+  bank: { color: 0x2e7d32, layer: 'institutions' },
 };
-const LAYERS = ['stops', 'emergency', 'service', 'food', 'sights', 'rest', 'recycling'];
+const LAYERS = ['stops', 'emergency', 'service', 'institutions', 'food', 'sights', 'rest', 'recycling'];
 // Ebenen-Zuordnung: group main/more und Themen (siehe layers.js)
-const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, emergency: { group: 'main', topics: ['safety'] }, service: { group: 'more', topics: ['infra', 'around'] }, food: { group: 'more', topics: ['around'] }, sights: { group: 'more', topics: ['around'] }, rest: { group: 'more', topics: ['around'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
+const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, emergency: { group: 'main', topics: ['safety'] }, service: { group: 'more', topics: ['infra', 'around'] }, institutions: { group: 'more', topics: ['infra', 'around'] }, food: { group: 'more', topics: ['around'] }, sights: { group: 'more', topics: ['around'] }, rest: { group: 'more', topics: ['around'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
 const DEFAULT_OFF = new Set(['recycling', 'rest']); // viele Punkte, wenig Nutzen → nur auf Wunsch // Beschriftung: layer.<id> in src/locales
 
 function colored(g, hex) {

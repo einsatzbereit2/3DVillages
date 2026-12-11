@@ -100,6 +100,35 @@ const GLYPHS = {
     c.beginPath(); c.moveTo(12, 4.5); c.lineTo(20, 9); c.lineTo(4, 9); c.closePath(); c.fill();
     c.fillRect(5.5, 10.5, 2.2, 6.5); c.fillRect(10.9, 10.5, 2.2, 6.5); c.fillRect(16.3, 10.5, 2.2, 6.5); c.fillRect(4, 18, 16, 2);
   },
+  school(c) { // Doktorhut
+    c.beginPath(); c.moveTo(12, 5.5); c.lineTo(21, 10); c.lineTo(12, 14.5); c.lineTo(3, 10); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(6.8, 12.8); c.lineTo(6.8, 16.2); c.quadraticCurveTo(12, 19.6, 17.2, 16.2); c.lineTo(17.2, 12.8); c.lineTo(12, 15.6); c.closePath(); c.fill();
+    c.fillRect(19.6, 10.4, 1.2, 5.2);
+  },
+  kindergarten(c, cut) { // Bauklötze
+    c.fillRect(4.5, 13.5, 7, 7); c.fillRect(12.5, 13.5, 7, 7); c.fillRect(8.5, 5.5, 7, 7);
+    cut(() => { c.beginPath(); c.arc(8, 17, 1.5, 0, 7); c.arc(16, 17, 1.5, 0, 7); c.arc(12, 9, 1.5, 0, 7); c.fill(); });
+  },
+  supermarket(c) { // Einkaufswagen
+    c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(3.5, 5.5); c.lineTo(6.2, 5.5); c.lineTo(8.2, 14.5); c.lineTo(17.5, 14.5); c.stroke();
+    c.beginPath(); c.moveTo(6.7, 7.5); c.lineTo(19.5, 7.5); c.lineTo(17.8, 13); c.lineTo(8.1, 13); c.closePath(); c.fill();
+    c.beginPath(); c.arc(9.6, 18, 1.5, 0, 7); c.arc(16, 18, 1.5, 0, 7); c.fill();
+  },
+  townhall(c, cut) { // Amtshaus mit Fahne
+    c.fillRect(11.5, 3, 1, 6.5); c.beginPath(); c.moveTo(12.5, 3.2); c.lineTo(17.5, 4.9); c.lineTo(12.5, 6.6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(4, 11); c.lineTo(12, 7.5); c.lineTo(20, 11); c.closePath(); c.fill();
+    c.fillRect(5.5, 11.5, 13, 8);
+    cut(() => { c.fillRect(10.8, 14.5, 2.4, 5); c.fillRect(7, 13, 2, 2); c.fillRect(15, 13, 2, 2); });
+  },
+  post(c, cut) { // Briefumschlag
+    c.beginPath(); c.roundRect(4, 7, 16, 11, 1.6); c.fill();
+    cut(() => { c.lineWidth = 1.3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(5, 8.4); c.lineTo(12, 13.6); c.lineTo(19, 8.4); c.stroke(); });
+  },
+  bank(c, cut) { // Münze mit Euro-Zeichen
+    c.beginPath(); c.arc(12, 12, 8, 0, 7); c.fill();
+    cut(() => { c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('€', 12, 12.8); });
+  },
   sight(c) {
     c.beginPath();
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3.8 : 8.4; c.lineTo(12 + r * Math.cos(a), 12.6 + r * Math.sin(a)); }

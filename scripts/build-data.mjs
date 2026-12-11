@@ -400,6 +400,12 @@ const POI_KIND = [
   ['sos', 'Notrufsäule', (t) => t.emergency === 'phone'],
   ['wc', 'WC', (t) => t.amenity === 'toilets'],
   ['charge', 'Ladestation', (t) => t.amenity === 'charging_station'],
+  ['school', 'Schule', (t) => t.amenity === 'school'],
+  ['kindergarten', 'Kindergarten', (t) => t.amenity === 'kindergarten'],
+  ['supermarket', 'Supermarkt', (t) => t.shop === 'supermarket'],
+  ['townhall', 'Gemeindeamt', (t) => t.amenity === 'townhall'],
+  ['post', 'Post', (t) => t.amenity === 'post_office'],
+  ['bank', 'Bank', (t) => t.amenity === 'bank'],
 ];
 // Orte: Schlüssel (Übersetzung: place.<schlüssel>)
 const PLACE_KEYS = new Set(['restaurant', 'cafe', 'fast_food', 'pub', 'bar', 'pharmacy', 'bank', 'post_office', 'doctors', 'dentist', 'clinic', 'kindergarten', 'school', 'library', 'community_centre', 'townhall', 'place_of_worship', 'fuel', 'police', 'fire_station', 'hotel', 'museum', 'supermarket', 'bakery', 'butcher', 'hairdresser', 'convenience']);
@@ -416,7 +422,7 @@ function roofHeightAt(x, z) {
   }
   return best;
 }
-const ROOF_KINDS = new Set(['fire', 'police', 'ambulance', 'doctor', 'dentist', 'pharmacy', 'restaurant', 'cafe', 'pub', 'museum', 'sight']); // Punkte, die meist ein Gebäude sind
+const ROOF_KINDS = new Set(['fire', 'police', 'ambulance', 'doctor', 'dentist', 'pharmacy', 'restaurant', 'cafe', 'pub', 'museum', 'sight', 'school', 'kindergarten', 'supermarket', 'townhall', 'post', 'bank']); // Punkte, die meist ein Gebäude sind
 const centerOf = (el) => {
   if (el.type === 'node') return P.project(el.lat, el.lon);
   if (el.geometry) return centroid(proj(el.geometry));
@@ -457,7 +463,7 @@ if (fs.existsSync(customFile)) {
 // Haltestellen, die in OSM doppelt (Punkt + Bahnsteig) vorkommen, zusammenfassen (15 m)
 const poiDedup = [];
 // Einrichtungen (Feuerwehr, Polizei, Rettung) stehen in OSM oft als Gebäude und als Gelände: größerer Umkreis, Gebäude (mit Höhe) zuerst
-const DEDUP_R = { fire: 60, police: 60, ambulance: 60, doctor: 40, dentist: 40, pharmacy: 40, restaurant: 30, cafe: 30, pub: 30, museum: 40, sight: 40, park: 80 };
+const DEDUP_R = { fire: 60, police: 60, ambulance: 60, doctor: 40, dentist: 40, pharmacy: 40, restaurant: 30, cafe: 30, pub: 30, museum: 40, sight: 40, park: 80, school: 50, kindergarten: 40, supermarket: 30, townhall: 40, post: 30, bank: 30 };
 for (const p of [...pois].sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0))) if (!poiDedup.some((q) => q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < (DEDUP_R[p.k] || 15))) poiDedup.push(p);
 // Verschiedene Arten am selben Ort (z. B. Apotheke und Arzt im selben Haus): Symbole nebeneinander setzen, damit keines das andere verdeckt
 for (let i = 0; i < poiDedup.length; i++) {
