@@ -24,7 +24,7 @@
  "layer.sport": "Sport & Spiel",
  "layer.tilt": "Miniatur-Unschärfe",
  "layer.stops": "Haltestellen",
- "layer.service": "Service & Notfall",
+ "layer.service": "Service (Wasser, WC, Laden)",
  "layer.lamps": "Laternen",
  "theme.spielzeug": "Spielzeug",
  "theme.realistisch": "Realistisch",
@@ -171,5 +171,6 @@
  "topic.safety": "Sicherheit & Notfall",
  "topic.nature": "Natur & Flächen",
  "topic.leisure": "Sport & Freizeit",
- "topic.effects": "Effekte"
+ "topic.effects": "Effekte",
+ "layer.emergency": "Notfall"
 }

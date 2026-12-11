@@ -7,15 +7,15 @@ import { createSymbolSet } from './symbols.js';
 export const KINDS = {
   bus: { color: 0xf2c200, layer: 'stops' },
   rail: { color: 0xd43a2f, layer: 'stops' },
-  defi: { color: 0x2fa35a, layer: 'service', pulse: true }, // Herzschlag-Animation
+  defi: { color: 0x2fa35a, layer: 'emergency', pulse: true }, // Herzschlag-Animation
   recycling: { color: 0x3a7bd5, layer: 'recycling' },
   water: { color: 0x3aa6c8, layer: 'service' },
   wc: { color: 0x8a6fd0, layer: 'service' },
   charge: { color: 0x2fb5a0, layer: 'service' },
 };
-const LAYERS = ['stops', 'service', 'recycling'];
+const LAYERS = ['stops', 'emergency', 'service', 'recycling'];
 // Ebenen-Zuordnung: group main/more und Themen (siehe layers.js)
-const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, service: { group: 'main', topics: ['safety'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
+const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, emergency: { group: 'main', topics: ['safety'] }, service: { group: 'more', topics: ['infra'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
 const DEFAULT_OFF = new Set(['recycling']); // viele Punkte, wenig Nutzen → nur auf Wunsch // Beschriftung: layer.<id> in src/locales
 
 function colored(g, hex) {

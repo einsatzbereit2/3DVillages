@@ -166,6 +166,6 @@ test('Themen-Beschriftungen in beiden Sprachen', async () => {
   const { TOPICS } = await import('../src/core/layers.js');
   for (const l of ['de', 'en']) {
     const d = JSON.parse(readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url)));
-    for (const k of [...TOPICS.map((x) => `topic.${x}`), 'topic.effects', 'ui.topics', 'ui.moreLayers']) assert.ok(d[k], `${l}: ${k}`);
+    for (const k of [...TOPICS.map((x) => `topic.${x}`), 'topic.effects', 'ui.topics', 'ui.moreLayers', 'layer.emergency', 'layer.service']) assert.ok(d[k], `${l}: ${k}`);
   }
 });

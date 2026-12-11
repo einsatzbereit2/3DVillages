@@ -24,7 +24,7 @@
  "layer.sport": "Sport & play",
  "layer.tilt": "Miniature blur",
  "layer.stops": "Stops",
- "layer.service": "Services & emergency",
+ "layer.service": "Services (water, toilets, charging)",
  "layer.lamps": "Street lamps",
  "theme.spielzeug": "Toy",
  "theme.realistisch": "Realistic",
@@ -171,5 +171,6 @@
  "topic.safety": "Public safety",
  "topic.nature": "Nature & land",
  "topic.leisure": "Sport & leisure",
- "topic.effects": "Effects"
+ "topic.effects": "Effects",
+ "layer.emergency": "Emergency"
 }

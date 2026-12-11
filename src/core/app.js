@@ -367,7 +367,7 @@ export async function createApp(opts) {
   // ---------- Ebenen-Schalter ----------
   // group: main = Schnellauswahl im Hauptpanel, more = „Weitere Ebenen“; topics: siehe layers.js
   const layerDefs = [
-    ['buildings', 'main', []], ['roads', 'main', ['transit', 'infra']], ['trees', 'main', ['nature']], ['water', 'main', ['nature']],
+    ['buildings', 'main', []], ['roads', 'main', []], ['trees', 'main', ['nature']], ['water', 'main', ['nature']],
     ['land', 'more', ['nature']], ['sport', 'more', ['leisure']],
   ];
   for (const [id, group, topics] of layerDefs) if (world.layers[id]) ui.addLayer(id, t(`layer.${id}`), true, (on) => (world.layers[id].visible = on), { group, topics });

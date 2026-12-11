@@ -127,3 +127,8 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 10: Layout auf der Karte
 - Die wichtigsten Ebenen bleiben immer sichtbar (links oben, untereinander), „Darstellung“ kompakt links unten, Auge/Nordpfeil/Themen rechts.
 - Das Hamburger-Menü öffnet eine Seitenleiste mit allen weiteren Ebenen, die hereinschiebt statt Elemente ein- und auszublenden.
+
+## Etappe 11: Ebenen verfeinert
+- „Service & Notfall“ getrennt: **Notfall** (Defibrillatoren; Hauptpanel, Thema Sicherheit) und **Service** (Trinkwasser, WC, Ladestationen; „Weitere Ebenen“, Thema Infrastruktur).
+- Straßen & Gleise gehören zu keinem Thema mehr: ein Themenklick darf die Straßen nicht ausblenden.
+- Müll & Altstoffe bleibt standardmäßig aus.
