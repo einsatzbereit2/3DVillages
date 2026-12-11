@@ -24,7 +24,7 @@
  "layer.sport": "Sport & play",
  "layer.tilt": "Miniature blur",
  "layer.stops": "Stops",
- "layer.service": "Services (water, toilets, charging)",
+ "layer.service": "Services (toilets, charging)",
  "layer.lamps": "Street lamps",
  "theme.spielzeug": "Toy",
  "theme.realistisch": "Realistic",
@@ -172,10 +172,13 @@
  "topic.nature": "Nature & land",
  "topic.leisure": "Sport & leisure",
  "topic.effects": "Effects",
- "layer.emergency": "Emergency",
+ "layer.emergency": "Emergency & health",
  "poi.fire": "Fire station",
  "poi.police": "Police",
  "poi.ambulance": "Ambulance station",
  "poi.siren": "Siren",
- "poi.sos": "Emergency phone"
+ "poi.sos": "Emergency phone",
+ "poi.doctor": "Doctor",
+ "poi.dentist": "Dentist",
+ "poi.pharmacy": "Pharmacy"
 }

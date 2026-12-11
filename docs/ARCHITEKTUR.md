@@ -189,3 +189,5 @@ Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 - Quelle in OSM: `amenity=fire_station|police`, `emergency=ambulance_station|siren|phone|defibrillator` (`POI_KIND` in `build-data.mjs`).
 - Einrichtungen sind in OSM oft Gebäude: `build-data` ermittelt die Dachhöhe (`h`) des Gebäudes, in dem der Punkt liegt, und das Symbol schwebt darüber. Gebäude und Gelände derselben Einrichtung werden auf 60 m zusammengefasst.
 - Nur öffentlich Bekanntes gehört hierher. Löschwasser (Hydranten, Behälter, Saugstellen) bleibt in der Feuerwehr-Variante.
+
+Ergänzung Notfall-Ebene („Notfall & Gesundheit“): Ärzte (`amenity=doctors`, `healthcare=doctor`, `office=physician`), Zahnärzte, Apotheken und Trinkwasser (`amenity=drinking_water`) gehören dazu. Toiletten und Ladestationen bleiben in „Service“. Liegen verschiedene Arten im selben Haus (Apotheke und Arztpraxis), setzt `build-data` die Symbole nebeneinander (je 8 m), damit keines das andere verdeckt.

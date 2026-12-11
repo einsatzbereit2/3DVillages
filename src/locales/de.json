@@ -24,7 +24,7 @@
  "layer.sport": "Sport & Spiel",
  "layer.tilt": "Miniatur-Unschärfe",
  "layer.stops": "Haltestellen",
- "layer.service": "Service (Wasser, WC, Laden)",
+ "layer.service": "Service (WC, Laden)",
  "layer.lamps": "Laternen",
  "theme.spielzeug": "Spielzeug",
  "theme.realistisch": "Realistisch",
@@ -172,10 +172,13 @@
  "topic.nature": "Natur & Flächen",
  "topic.leisure": "Sport & Freizeit",
  "topic.effects": "Effekte",
- "layer.emergency": "Notfall",
+ "layer.emergency": "Notfall & Gesundheit",
  "poi.fire": "Feuerwehr",
  "poi.police": "Polizei",
  "poi.ambulance": "Rettungsstation",
  "poi.siren": "Sirene",
- "poi.sos": "Notrufsäule"
+ "poi.sos": "Notrufsäule",
+ "poi.doctor": "Arzt",
+ "poi.dentist": "Zahnarzt",
+ "poi.pharmacy": "Apotheke"
 }

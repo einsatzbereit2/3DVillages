@@ -14,7 +14,10 @@ export const KINDS = {
   siren: { color: 0x8e24aa, layer: 'emergency' },
   sos: { color: 0x546e7a, layer: 'emergency' },
   recycling: { color: 0x3a7bd5, layer: 'recycling' },
-  water: { color: 0x3aa6c8, layer: 'service' },
+  doctor: { color: 0xd81b60, layer: 'emergency' },
+  dentist: { color: 0xf06292, layer: 'emergency' },
+  pharmacy: { color: 0x7cb342, layer: 'emergency' },
+  water: { color: 0x3aa6c8, layer: 'emergency' }, // Trinkwasser
   wc: { color: 0x8a6fd0, layer: 'service' },
   charge: { color: 0x2fb5a0, layer: 'service' },
 };

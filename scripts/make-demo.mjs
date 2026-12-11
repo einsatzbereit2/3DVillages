@@ -88,6 +88,9 @@ for (const x of [-300, 0, 300]) for (const z of [-200, 200]) node(x + 4, z, { em
 node(-165, 30, { amenity: 'fire_station', name: 'Feuerwehr (Demo)' });
 way(rect(120, 60, 22, 14), { building: 'yes', amenity: 'police', name: 'Polizei (Demo)', 'building:levels': '2' });
 node(-60, 70, { emergency: 'ambulance_station', name: 'Rettung (Demo)' });
+way(rect(-20, -60, 20, 14), { building: 'yes', amenity: 'pharmacy', name: 'Apotheke (Demo)' });
+way(rect(60, -60, 20, 14), { building: 'yes', amenity: 'doctors', name: 'Dr. Muster (Demo)' });
+node(60, -60, { amenity: 'dentist', name: 'Zahnarzt (Demo)' });
 node(40, 90, { emergency: 'siren' });
 node(-300, 8, { emergency: 'phone' });
 

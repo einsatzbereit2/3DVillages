@@ -137,3 +137,6 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Feuerwehr, Polizei, Rettung, Sirenen und Notrufsäulen aus OSM als schwebende Symbole über den Gebäuden; öffentlich.
 - Hydranten und Löschwasser bleiben intern.
 - Offen: Einrichtungen (Apotheke, Arzt, Schule …), Sehenswürdigkeiten, Strom.
+
+## Etappe 13: Gesundheit in der Notfall-Ebene
+- Ärzte, Zahnärzte, Apotheken und Trinkwasser kommen in die Ebene „Notfall & Gesundheit“; Toiletten bleiben unter „Service“, weil sie kein Notfallthema sind.

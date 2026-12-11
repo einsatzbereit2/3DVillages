@@ -369,6 +369,9 @@ const POI_KIND = [
   ['defi', 'Defibrillator', (t) => t.emergency === 'defibrillator'],
   ['recycling', 'Altstoffsammlung', (t) => t.amenity === 'recycling'],
   ['water', 'Trinkwasser', (t) => t.amenity === 'drinking_water'],
+  ['doctor', 'Arzt', (t) => t.amenity === 'doctors' || t.healthcare === 'doctor' || t.office === 'physician'],
+  ['dentist', 'Zahnarzt', (t) => t.amenity === 'dentist' || t.healthcare === 'dentist'],
+  ['pharmacy', 'Apotheke', (t) => t.amenity === 'pharmacy' || t.healthcare === 'pharmacy'],
   ['fire', 'Feuerwehr', (t) => t.amenity === 'fire_station'],
   ['police', 'Polizei', (t) => t.amenity === 'police'],
   ['ambulance', 'Rettungsstation', (t) => t.emergency === 'ambulance_station'],
@@ -392,7 +395,7 @@ function roofHeightAt(x, z) {
   }
   return best;
 }
-const ROOF_KINDS = new Set(['fire', 'police', 'ambulance']); // Punkte, die meist ein Gebäude sind
+const ROOF_KINDS = new Set(['fire', 'police', 'ambulance', 'doctor', 'dentist', 'pharmacy']); // Punkte, die meist ein Gebäude sind
 const centerOf = (el) => {
   if (el.type === 'node') return P.project(el.lat, el.lon);
   if (el.geometry) return centroid(proj(el.geometry));
@@ -433,8 +436,14 @@ if (fs.existsSync(customFile)) {
 // Haltestellen, die in OSM doppelt (Punkt + Bahnsteig) vorkommen, zusammenfassen (15 m)
 const poiDedup = [];
 // Einrichtungen (Feuerwehr, Polizei, Rettung) stehen in OSM oft als Gebäude und als Gelände: größerer Umkreis, Gebäude (mit Höhe) zuerst
-const DEDUP_R = { fire: 60, police: 60, ambulance: 60 };
+const DEDUP_R = { fire: 60, police: 60, ambulance: 60, doctor: 40, dentist: 40, pharmacy: 40 };
 for (const p of [...pois].sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0))) if (!poiDedup.some((q) => q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < (DEDUP_R[p.k] || 15))) poiDedup.push(p);
+// Verschiedene Arten am selben Ort (z. B. Apotheke und Arzt im selben Haus): Symbole nebeneinander setzen, damit keines das andere verdeckt
+for (let i = 0; i < poiDedup.length; i++) {
+  const p = poiDedup[i]; let n = 0;
+  for (let j = 0; j < i; j++) if (Math.hypot(poiDedup[j].x - p.x, poiDedup[j].z - p.z) < 6) n++;
+  if (n) { p.x = r1(p.x + Math.ceil(n / 2) * 8 * (n % 2 ? 1 : -1)); }
+}
 const placeDedup = [];
 for (const p of places) if (!placeDedup.some((q) => q.n === p.n && Math.hypot(q.x - p.x, q.z - p.z) < 40)) placeDedup.push(p);
 // Unbenannte Spielplätze und Sportfelder auffindbar machen (wenn kein benannter Ort in der Nähe ist)

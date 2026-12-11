@@ -62,6 +62,22 @@ const GLYPHS = {
   ambulance(c) {
     c.beginPath(); c.roundRect(9.8, 4.5, 4.4, 15, 1.2); c.roundRect(4.5, 9.8, 15, 4.4, 1.2); c.fill();
   },
+  doctor(c, cut) {
+    c.beginPath(); c.arc(12, 7.5, 3.2, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(5.5, 20); c.quadraticCurveTo(5.5, 12, 12, 12); c.quadraticCurveTo(18.5, 12, 18.5, 20); c.closePath(); c.fill();
+    cut(() => { c.beginPath(); c.roundRect(11.2, 13.4, 1.6, 5, 0.4); c.roundRect(9.5, 15.1, 5, 1.6, 0.4); c.fill(); });
+  },
+  dentist(c) {
+    c.save(); c.translate(0.5, 0);
+    c.fill(new Path2D('M7.5 4.500c-2 0-3.5 1.6-3.5 4 0 2.2 1 3.3 1.5 5.5.4 2 .8 5.5 2 5.500s1.2-3.3 2-3.3 .8 3.3 2 3.3 1.6-3.5 2-5.500c.5-2.2 1.5-3.3 1.5-5.5 0-2.4-1.5-4-3.5-4-1.2 0-1.8.7-2.5.7S8.7 4.5 7.5 4.500z'));
+    c.restore();
+  },
+  pharmacy(c, cut) {
+    c.save(); c.translate(12, 12); c.rotate(-Math.PI / 4);
+    c.beginPath(); c.roundRect(-8, -3.6, 16, 7.2, 3.6); c.fill();
+    cut(() => { c.beginPath(); c.rect(-0.7, -3.6, 1.4, 7.2); c.fill(); });
+    c.restore();
+  },
   siren(c) {
     c.beginPath(); c.moveTo(5.5, 9.8); c.lineTo(9.2, 9.8); c.lineTo(13.8, 6); c.lineTo(13.8, 18); c.lineTo(9.2, 14.2); c.lineTo(5.5, 14.2); c.closePath(); c.fill();
     c.lineWidth = 1.7; c.lineCap = 'round';
