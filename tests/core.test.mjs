@@ -121,3 +121,27 @@ test('Oberflächen-Schlüssel für Nordpfeil, Auge und Punktmodus in beiden Spra
     for (const k of ['ui.north', 'ui.hideMenus', 'ui.showMenus', 'ui.poi', 'poi.mode.symbols', 'poi.mode.plaques']) assert.ok(d[k], `${l}: ${k}`);
   }
 });
+
+test('Eigene Punkte: gültige werden übernommen, ungültige gemeldet', async () => {
+  const { parseCustomPois } = await import('../scripts/lib/custom-pois.mjs');
+  const ctx = { kinds: ['defi', 'bus'], bbox: { south: 48, north: 49, west: 16, east: 17 }, project: () => [12.34, -5.67] };
+  const ok = parseCustomPois({ points: [{ k: 'defi', lat: 48.5, lon: 16.5, n: 'A', c: '#ff0000' }] }, ctx);
+  assert.deepEqual(ok.problems, []);
+  assert.equal(ok.points[0].x, 12.3); assert.equal(ok.points[0].c, '#ff0000');
+  const bad = parseCustomPois([
+    { k: 'ufo', lat: 48.5, lon: 16.5 }, { k: 'defi', lat: 50, lon: 16.5 }, { k: 'defi', lat: 48.5, lon: 16.5, c: 'rot' },
+    { k: 'defi', lat: 48.5, lon: 16.5, n: 'x'.repeat(200) }, 'kein Objekt',
+  ], ctx);
+  assert.equal(bad.points.length, 0); assert.equal(bad.problems.length, 5);
+  assert.ok(parseCustomPois({}, ctx).problems.length);
+});
+
+test('pois.example.json ist gültig (Vorlage bleibt aktuell)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parseCustomPois } = await import('../scripts/lib/custom-pois.mjs');
+  const { KINDS } = await import('../src/core/pois.js');
+  const place = JSON.parse(readFileSync(new URL('../places/leopoldsdorf/place.json', import.meta.url)));
+  const ex = JSON.parse(readFileSync(new URL('../places/leopoldsdorf/pois.example.json', import.meta.url)));
+  const r = parseCustomPois(ex, { kinds: Object.keys(KINDS), bbox: place.bbox, project: () => [0, 0] });
+  assert.deepEqual(r.problems, []);
+});

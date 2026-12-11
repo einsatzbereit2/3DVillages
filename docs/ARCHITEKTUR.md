@@ -162,3 +162,12 @@ Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 - **Auswahl:** Symbole werden über den Strahlabstand gewählt, nicht über Raycast.
 - **Nordpfeil:** Winkel = Azimut der Kamera; Klick richtet nach Norden aus (Tween, gleicher Abstand/Neigung).
 - **Auge / Taste H:** blendet Topbar, Seitenleiste, Zeitleiste, Infokarte und Nordpfeil aus. Die Urheberzeile (OSM) bleibt sichtbar.
+
+## 11. Eigene Punkte der Gemeinde (`places/<id>/pois.json`)
+
+- Zweck: Punkte, die in OSM fehlen (z. B. Defibrillatoren), ohne Code zu ändern. Vorlage: `places/<id>/pois.example.json` (wird nicht geladen; zum Verwenden in `pois.json` umbenennen).
+- Felder: `k` (Art aus `KINDS`), `lat`, `lon` (innerhalb der BBox), optional `n`, `ne`, `note`, `c` (`#rrggbb`).
+- Prüfung in `scripts/lib/custom-pois.mjs`; ein Fehler bricht `npm run data` mit klarer Meldung ab.
+- Eigene Punkte haben Vorrang vor OSM-Punkten gleicher Art im Umkreis von 15 m.
+- **Die Datei ist öffentlich** (landet in der Gemeinde-Variante und im Repository). Interne Daten gehören in `data/<id>/internal-src/` (Feuerwehr), nicht hierher.
+- Neue Art ergänzen: Glyph in `symbols.js`, Eintrag in `KINDS`, Übersetzung `poi.<art>` in beiden Sprachdateien.

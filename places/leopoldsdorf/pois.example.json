@@ -1,0 +1,6 @@
+{
+  "_hinweis": "BEISPIEL, wird nicht geladen. Zum Verwenden in pois.json umbenennen und echte Punkte eintragen. Die Koordinaten unten sind nur ein Platzhalter in der Ortsmitte.",
+  "points": [
+    { "k": "defi", "lat": 48.112, "lon": 16.4, "n": "Beispiel-Defibrillator", "ne": "Example defibrillator", "note": "Platzhalter, bitte ersetzen", "c": "#2fa35a" }
+  ]
+}

@@ -10,6 +10,8 @@ import { fitRoof, minAreaAngle, frame } from './lib/roofs.mjs';
 import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
 import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { validateScene } from './lib/scene-schema.mjs';
+import { parseCustomPois } from './lib/custom-pois.mjs';
+import { KINDS } from '../src/core/pois.js';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
 
 const place = loadPlace();
@@ -400,6 +402,14 @@ for (const el of raw.elements) {
     const c = centerOf(el); if (!c) continue;
     places.push({ n: t.name, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, k: lab || (t.shop ? 'shop' : 'sight'), x: r1(c[0]), z: r1(c[1]) });
   }
+}
+// Eigene Punkte der Gemeinde (places/<id>/pois.json): kommen zuerst und haben Vorrang vor OSM-Punkten gleicher Art im Umkreis von 15 m
+const customFile = `places/${place.id}/pois.json`;
+if (fs.existsSync(customFile)) {
+  const { points, problems } = parseCustomPois(JSON.parse(fs.readFileSync(customFile, 'utf8')), { kinds: Object.keys(KINDS), bbox: cfg.bbox, project: (la, lo) => P.project(la, lo) });
+  if (problems.length) { console.error(`${customFile}:\n  ` + problems.join('\n  ')); process.exit(1); }
+  pois.unshift(...points);
+  console.log(`Eigene Punkte: ${points.length} aus ${customFile}`);
 }
 // Haltestellen, die in OSM doppelt (Punkt + Bahnsteig) vorkommen, zusammenfassen (15 m)
 const poiDedup = [];

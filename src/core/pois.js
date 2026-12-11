@@ -45,7 +45,7 @@ export function buildPois(data, i18n) {
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(markerGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), list.length);
     const c = new THREE.Color();
-    list.forEach((p, i) => { m4.makeTranslation(p.x, 0.3, p.z); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, c.set(KINDS[p.k].color)); });
+    list.forEach((p, i) => { m4.makeTranslation(p.x, 0.3, p.z); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, c.set(p.c || KINDS[p.k].color)); });
     mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.list = list;
     const group = new THREE.Group(); // eine Ebene = Plakette + Symbole; der Modus wählt, was sichtbar ist
     group.add(mesh);

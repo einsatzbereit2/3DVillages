@@ -112,3 +112,8 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Eigene Glyphen statt Icon-Bibliothek: keine Lizenzfragen, keine externen Ladevorgänge.
 - Urheberzeile bleibt auch bei ausgeblendeten Menüs sichtbar (OSM-Pflicht).
 - Offen: eigene Punkte der Gemeinde per `places/<id>/pois.json` (Struktur im Code vorbereitet: Farbe `c` je Punkt), Löschwasser/Saugstellen als Feuerwehr-Ebene.
+
+## Etappe 8: Eigene Punkte
+- Eine einfache JSON-Datei je Ort statt Editor oder Datenbank: versionierbar, prüfbar, ohne Server.
+- Strikte Validierung mit Abbruch; Kategorie-Farbe kann je Punkt überschrieben werden.
+- Bewusst öffentlich; interne Daten bleiben getrennt.
