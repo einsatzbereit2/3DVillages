@@ -85,3 +85,11 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Flache Ebenen werden in eine Textur gebacken und auf das Netz gelegt. Grenze: Texturauflösung (siehe ARCHITEKTUR.md).
 - Neuer Stil „Grau“ (Architekturmodell) in beiden Varianten.
 - Dokumentation: `docs/ARCHITEKTUR.md`; Tests (`npm test`), Schema-Prüfung der `scene.json`, CI-Workflow.
+
+## Entscheidungen: Sprache und Symbole (geplant, Etappe 5/6)
+- **Sprachen:** Deutsch und Englisch, weitere Sprachen später als zusätzliche JSON-Datei.
+- **Sprachwahl:** 1. `?lang=` in der URL, 2. Browsersprache (`navigator.languages`), 3. sonst Deutsch (Rückfall). Nichts wird gespeichert (keine Cookies/LocalStorage); der Umschalter ändert nur die URL.
+- **Daten:** Texte in `scene.json` werden zu neutralen Schlüsseln, der Viewer übersetzt. `name:en` aus OSM wird bei englischer Anzeige bevorzugt.
+- **Symbole (POIs):** immer farbig, unabhängig vom Stil (ein Defibrillator ist immer grün). Silhouetten im selbst erzeugten Atlas, Farbe zur Laufzeit je Kategorie/Objekt. Animation sparsam, nicht bei „Bewegung reduzieren“.
+- **Eigene Orte:** `places/<id>/pois.json` (Position, Symbol, Farbe, Text, Link) für Ergänzungen durch die Gemeinde.
+- **Reihenfolge:** Gelände testen → Etappe 5 Mehrsprachigkeit → Etappe 6 Symbol-Modus (Test: Defibrillator).
