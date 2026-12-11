@@ -15,6 +15,8 @@ import { buildPois } from './pois.js';
 import { LEVELS, ORDER, autoStart, createFpsWatch } from './quality.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
+const RELIEFS = [{ id: '0', label: 'Flach' }, { id: '1', label: 'Natürlich (1×)' }, { id: '2', label: 'Überhöht (2×)' }, { id: '3', label: 'Stark (3×)' }];
+const DEFAULT_RELIEF = '2';
 const ROOF_LABEL = { 1: 'Satteldach', 2: 'Walmdach', 3: 'Pultdach' };
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -23,7 +25,7 @@ const SOURCES_PUBLIC = `
   <p><b>Kartendaten:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>, Lizenz ODbL 1.0.
   Gebäude, Straßen, Gleise, Gewässer, Grünflächen und Bäume stammen aus OpenStreetMap.</p>
   <p><b>Hinweis:</b> Dies ist eine künstlerische Darstellung, kein amtlicher Plan. Wo OpenStreetMap keine Gebäudehöhe kennt, ist sie geschätzt (in der Infokarte gekennzeichnet).
-  Dächer und Farben sind vereinfacht. Das Gelände ist eben dargestellt.</p>
+  Dächer und Farben sind vereinfacht. Das Gelände ist, soweit dargestellt, vereinfacht und überhöht.</p>
   <p><b>Datenschutz:</b> Die Seite läuft komplett im Browser, setzt keine Cookies, nutzt keine Tracker und lädt keine Inhalte von Drittanbietern.</p>
   <p><b>Fehler gefunden?</b> Fehlende oder falsche Gebäude lassen sich direkt in OpenStreetMap verbessern; sie erscheinen nach dem nächsten Datenstand hier.</p>`;
 
@@ -36,15 +38,19 @@ export async function createApp(opts) {
   let theme = themeById[params.get('theme')] || themeById[defaultTheme] || themes[0];
   const qParam = params.get('q');
   let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
+  const rParam = params.get('relief');
+  let reliefChoice = RELIEFS.some((r) => r.id === rParam) ? rParam : DEFAULT_RELIEF;
   const ui = buildUI(container, {
     mode, title, subtitle, sourcesHtml: SOURCES_PUBLIC + extraSourcesHtml,
     themes: themes.map((t) => ({ id: t.id, label: t.label })), theme: theme.id, quality: qualityChoice,
     levels: ORDER.map((k) => ({ id: k, label: LEVELS[k].label })),
+    reliefs: RELIEFS, relief: reliefChoice,
   });
   function updateUrl() {
     const u = new URL(location.href);
     u.searchParams.set('theme', theme.id);
     if (qualityChoice === 'auto') u.searchParams.delete('q'); else u.searchParams.set('q', qualityChoice);
+    if (reliefChoice === DEFAULT_RELIEF) u.searchParams.delete('relief'); else u.searchParams.set('relief', reliefChoice);
     history.replaceState(null, '', u);
   }
 
@@ -59,7 +65,7 @@ export async function createApp(opts) {
   }
 
   const heightsHtml = data.heights === 'als'
-    ? `<p><b>Gebäudehöhen:</b> aus dem Laserscan-Höhenmodell (Oberflächen- minus Geländemodell) © Bundesamt für Eich- und Vermessungswesen (BEV), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Dächer sind vereinfacht dargestellt.</p>` : '';
+    ? `<p><b>Gebäudehöhen:</b> aus dem Laserscan-Höhenmodell (Oberflächen- minus Geländemodell) © Bundesamt für Eich- und Vermessungswesen (BEV), Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Dächer sind vereinfacht dargestellt.${data.terrainGrid ? ' Das Gelände stammt aus dem Geländemodell desselben Datensatzes und ist in der Darstellung überhöht.' : ''}</p>` : '';
   if (heightsHtml) ui.setSources(SOURCES_PUBLIC + heightsHtml + extraSourcesHtml);
 
   // ---------- Renderer & Szene ----------
@@ -316,7 +322,7 @@ export async function createApp(opts) {
   function flyTo(x, z, dist = 200) {
     const from = { t: controls.target.clone(), off: camera.position.clone().sub(controls.target) };
     const dir = from.off.clone().normalize();
-    const to = { t: new THREE.Vector3(x, 0, z), off: dir.multiplyScalar(Math.min(dist, Math.max(from.off.length(), 60))) };
+    const to = { t: new THREE.Vector3(x, world.heightAt(x, z) * world.relief, z), off: dir.multiplyScalar(Math.min(dist, Math.max(from.off.length(), 60))) };
     tween = { from, to, start: performance.now(), dur: 1100 };
   }
   function stepTween(now) {
@@ -336,6 +342,12 @@ export async function createApp(opts) {
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------
   pois = buildPois(data);
+  function applyRelief() {
+    world.setRelief(+reliefChoice);
+    pois.elevate(world.heightAt, world.relief);
+  }
+  applyRelief();
+  ui.look.showRelief(!!world.terrain);
   for (const l of pois.layers) { scene.add(l.obj); ui.addLayer(l.id, l.label, true, (on) => (l.obj.visible = on)); }
   pickers.push((ray) => {
     const h = pois.pick(ray);
@@ -354,6 +366,10 @@ export async function createApp(opts) {
       applyTime();
     }
     stepTween(now);
+    if (world.terrain) { // Kamerafokus folgt dem Gelände (weich)
+      const dy = (world.heightAt(controls.target.x, controls.target.z) * world.relief - controls.target.y) * 0.12;
+      controls.target.y += dy; camera.position.y += dy;
+    }
     controls.target.x = Math.min(Math.max(controls.target.x, clamp.minX), clamp.maxX);
     controls.target.z = Math.min(Math.max(controls.target.z, clamp.minZ), clamp.maxZ);
     controls.update();
@@ -367,6 +383,7 @@ export async function createApp(opts) {
     sun.position.copy(controls.target).addScaledVector(sunDirTmp, 1800);
     const half = Math.min(Math.max(dist * 0.9, 120), 900);
     if (Math.abs(sc.right - half) > 20) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+    world.terrain?.sync(renderer, LEVELS[level].terrainTex); // flache Ebenen neu backen, falls nötig
     if (LEVELS[level].post && composer) composer.render(); else renderer.render(scene, camera);
     if (qualityChoice === 'auto' && watch.tick(now)) {
       const i = ORDER.indexOf(level);
@@ -378,6 +395,7 @@ export async function createApp(opts) {
   applyTheme();
   applyQuality();
   ui.look.onTheme((id) => { applyTheme(themeById[id]); updateUrl(); });
+  ui.look.onRelief((id) => { reliefChoice = id; clearSelection(); applyRelief(); updateUrl(); });
   ui.look.onQuality((id) => {
     qualityChoice = id;
     level = id === 'auto' ? autoStart(coarse) : id;

@@ -1,0 +1,131 @@
+// Gelände: Höhennetz aus dem Laserscan-Geländemodell (DTM), Geländeoberfläche und "Backen" der flachen Ebenen.
+//
+// Aufbau (siehe docs/ARCHITEKTUR.md):
+//  - scene.json enthält `terrainGrid` (Int16 in cm, base64, Zellen à `step` m, Höhen relativ zu `base`).
+//  - `heightAt(x, z)` liefert die Höhe in Metern über der Grundebene, OHNE Überhöhung. Alle Objekte
+//    (Gebäude, Bäume, Punkte) fragen nur diese Funktion; sie multiplizieren selbst mit `relief`.
+//  - Flache Ebenen (Flächen, Gewässer, Straßen) werden von oben in eine Textur gerendert ("gebacken")
+//    und als Oberfläche auf das Geländenetz gelegt. So folgen sie jedem Hügel, ohne neu trianguliert zu werden.
+//  - Ohne `terrainGrid` (altes scene.json) liefert createTerrain() null; die Welt bleibt dann eben.
+import * as THREE from 'three';
+
+const smooth01 = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+const FADE_M = 150; // zum Rand des Datengebiets läuft das Gelände auf 0 aus (Anschluss an die flache Umgebung)
+
+/** Dekodiert terrainGrid und liefert Höhen (m, >= 0, Randauslauf eingerechnet). */
+export function decodeGrid(tg, bounds) {
+  const bin = atob(tg.data);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const i16 = new Int16Array(u8.buffer, 0, bin.length >> 1); // little-endian (alle gängigen Browser)
+  const { nx, nz, step, x0, z0 } = tg;
+  if (i16.length < nx * nz) throw new Error('terrainGrid: zu wenige Daten');
+  const h = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * step, z = z0 + j * step;
+    const d = Math.min(x - bounds.minX, bounds.maxX - x, z - bounds.minZ, bounds.maxZ - z);
+    h[j * nx + i] = Math.max(i16[j * nx + i] / 100, 0) * smooth01(d / FADE_M);
+  }
+  return h;
+}
+
+/** Bilineare Höhenabfrage auf dem Netz (außerhalb: Randwert). */
+export function makeHeightAt(tg, h) {
+  const { nx, nz, step, x0, z0 } = tg;
+  return (x, z) => {
+    const gx = Math.min(Math.max((x - x0) / step, 0), nx - 1.0001), gz = Math.min(Math.max((z - z0) / step, 0), nz - 1.0001);
+    const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, k = j * nx + i;
+    return (h[k] * (1 - fx) + h[k + 1] * fx) * (1 - fz) + (h[k + nx] * (1 - fx) + h[k + nx + 1] * fx) * fz;
+  };
+}
+
+/**
+ * @param tg      scene.terrainGrid
+ * @param bounds  scene.bounds
+ * @returns null (kein Gelände) oder { mesh, heightAt, setRelief, flat }
+ */
+export function createTerrain(tg, bounds) {
+  if (!tg || !tg.data) return null;
+  const h = decodeGrid(tg, bounds);
+  const heightAt = makeHeightAt(tg, h);
+  const { nx, nz, step, x0, z0 } = tg;
+  const W = (nx - 1) * step, D = (nz - 1) * step;
+
+  // ---- Geländenetz ----
+  const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i;
+    pos[k * 3] = x0 + i * step; pos[k * 3 + 2] = z0 + j * step;
+    uv[k * 2] = i / (nx - 1); uv[k * 2 + 1] = 1 - j / (nz - 1); // Norden (kleines z) = oben im Bild
+  }
+  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  let t = 0;
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    idx[t++] = a; idx[t++] = c; idx[t++] = b; idx[t++] = b; idx[t++] = c; idx[t++] = d; // Normale zeigt nach oben
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false;
+
+  let relief = 0;
+  function setRelief(k) {
+    relief = k;
+    for (let n = 0; n < nx * nz; n++) pos[n * 3 + 1] = h[n] * relief;
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+  }
+  setRelief(0);
+
+  // ---- Backen der flachen Ebenen ----
+  const bakeScene = new THREE.Scene();
+  const bakeCam = new THREE.OrthographicCamera(-W / 2, W / 2, D / 2, -D / 2, 1, 5000);
+  bakeCam.up.set(0, 0, -1); // Norden oben, Osten rechts
+  bakeCam.position.set(x0 + W / 2, 2000, z0 + D / 2);
+  bakeCam.lookAt(x0 + W / 2, 0, z0 + D / 2);
+  const clear = new THREE.Color(0xcccccc);
+  let rt = null, rtSize = 0, dirty = true;
+  const proxies = {};
+
+  /** Übernimmt die Meshes der flachen Ebenen; liefert Schalter-Objekte (`visible`) mit gleicher Schnittstelle wie Meshes. */
+  function setFlatLayers(layers) {
+    for (const [id, m] of Object.entries(layers)) {
+      if (!m) continue;
+      const b = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
+      bakeScene.add(b);
+      proxies[id] = { get visible() { return b.visible; }, set visible(v) { b.visible = v; dirty = true; } };
+    }
+    return proxies;
+  }
+
+  /** Muss nach Theme-Wechsel aufgerufen werden (Vertexfarben und Bodenfarbe haben sich geändert). */
+  function invalidate(groundHex) { if (groundHex) clear.set(groundHex); dirty = true; }
+
+  /** Rendert bei Bedarf die Textur neu. `size` = Pixel der längeren Seite. */
+  function sync(renderer, size) {
+    if (!dirty && rt && size === rtSize) return;
+    if (!rt || size !== rtSize) {
+      rt?.dispose();
+      const wpx = W >= D ? size : Math.round((size * W) / D), hpx = W >= D ? Math.round((size * D) / W) : size;
+      rt = new THREE.WebGLRenderTarget(wpx, hpx, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
+      rt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      material.map = rt.texture; material.needsUpdate = true;
+      rtSize = size;
+    }
+    const prevRT = renderer.getRenderTarget(), prevColor = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha();
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(clear, 1);
+    renderer.clear();
+    renderer.render(bakeScene, bakeCam);
+    renderer.setRenderTarget(prevRT);
+    renderer.setClearColor(prevColor, prevAlpha);
+    dirty = false;
+  }
+
+  return { mesh, heightAt, setRelief, get relief() { return relief; }, setFlatLayers, invalidate, sync, grid: { nx, nz, step } };
+}

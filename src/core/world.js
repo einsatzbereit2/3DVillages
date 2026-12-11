@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
+import { createTerrain } from './terrain.js';
 
 // Klassen-IDs (Vertex-Attribut "cls")
 const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41 };
@@ -116,12 +117,35 @@ export function buildWorld(data, theme) {
   const b = data.bounds;
   const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
 
+  // Gelände (optional): ohne terrainGrid bleibt alles eben wie bisher
+  const terrain = createTerrain(data.terrainGrid, b);
+  const heightAt = terrain ? terrain.heightAt : () => 0;
+  let relief = 0;
+  // Objekte, deren Höhe vom Gelände abhängt: Geometrie mit Attribut `off` (Meter Geländehöhe je Vertex).
+  const elevated = [];
+  function trackElevated(mesh) {
+    const g = mesh.geometry, p = g.attributes.position, y0 = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) y0[i] = p.getY(i);
+    mesh.userData.y0 = y0; mesh.frustumCulled = false; elevated.push(mesh);
+  }
+  function applyElevation(mesh) {
+    const g = mesh.geometry, p = g.attributes.position, off = g.attributes.off, y0 = mesh.userData.y0;
+    for (let i = 0; i < p.count; i++) p.setY(i, y0[i] + off.getX(i) * relief);
+    p.needsUpdate = true; g.computeBoundingSphere();
+  }
+  const withOff = (g, fn) => { // fn(x, z) -> Höhe
+    const p = g.attributes.position, a = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) a[i] = fn(p.getX(i), p.getZ(i), i);
+    g.setAttribute('off', new THREE.BufferAttribute(a, 1));
+    return g;
+  };
+
   // Boden (weit über den Rand hinaus, der Nebel blendet ihn aus)
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2),
     new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
-  ground.position.set(cx, -0.05, cz);
+  ground.position.set(cx, terrain ? -0.3 : -0.05, cz);
   ground.receiveShadow = true;
   group.add(ground);
 
@@ -141,7 +165,10 @@ export function buildWorld(data, theme) {
   const roadKeys = ['major', 'minor', 'service', 'path'];
   for (const r of data.roads || []) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
   for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
-  const roads = lambertMesh(roadGeoms);
+  let roads = lambertMesh(roadGeoms);
+  let flatLayers = { land, water, roads };
+  if (terrain) flatLayers = terrain.setFlatLayers({ land, water, roads }); // gebacken statt gezeichnet
+
 
   // Gebäude
   const bGeoms = [];
@@ -179,7 +206,19 @@ export function buildWorld(data, theme) {
     for (let i = 0; i < bd.p.length; i += 2) { sx += bd.p[i]; sz += bd.p[i + 1]; }
     bcx.push(sx / n); bcz.push(sz / n);
   });
+  // Gebäude stehen auf dem tiefsten Punkt ihres Grundrisses (kein Schweben am Hang)
+  const bOff = data.buildings.map((bd) => {
+    if (!terrain) return 0;
+    let m = Infinity;
+    for (let i = 0; i < bd.p.length; i += 2) m = Math.min(m, heightAt(bd.p[i], bd.p[i + 1]));
+    return m === Infinity ? 0 : m;
+  });
+  if (terrain) for (const g of bGeoms) if (g) {
+    const n = g.attributes.position.count;
+    g.setAttribute('off', new THREE.BufferAttribute(new Float32Array(n).fill(bOff[g.attributes.bid.getX(0)]), 1));
+  }
   const buildingMesh = lambertMesh(bGeoms, { cast: true, receive: true });
+  if (terrain && buildingMesh) trackElevated(buildingMesh);
 
   // Bäume (Instanced)
   let trees = null;
@@ -190,6 +229,7 @@ export function buildWorld(data, theme) {
     trees = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }), data.trees.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), pos = new THREE.Vector3(), c = new THREE.Color();
     // Stabile Mischung: ein Anfangsstück der Liste ist ein gleichmäßiger Zufalls-Ausschnitt (für die Qualitätsstufen)
+    const treeOff = new Float32Array(data.trees.length);
     const order = data.trees.map((_, i) => i).sort((a, b) => ((a * 2654435761) >>> 0) % 100003 - ((b * 2654435761) >>> 0) % 100003);
     order.forEach((src, i) => {
       const [x, z, th] = data.trees[src];
@@ -198,18 +238,26 @@ export function buildWorld(data, theme) {
       const k = th ? Math.min(Math.max(th / 7, 0.4), 5) * jit : 0.7 + ((i * 2654435761) % 1000) / 1000 * 0.8;
       e.set(0, ((i * 97) % 360) * (Math.PI / 180), 0); q.setFromEuler(e);
       s.set(k, k * (th ? 1 : 0.9 + ((i * 31) % 10) / 40), k); pos.set(x, 0.1, z);
+      treeOff[i] = heightAt(x, z);
       m.compose(pos, q, s); trees.setMatrixAt(i, m);
       const l = 0.82 + ((i * 53) % 100) / 100 * 0.22; c.setRGB(l, l, l); trees.setColorAt(i, c);
     });
     trees.castShadow = true; trees.receiveShadow = false;
     trees.frustumCulled = false;
+    trees.userData.off = treeOff;
   }
 
   // Sport & Spiel: Linien, Tore, Spielgeräte
-  const sportList = sportGeoms(data).map(({ g, cls, v }) => finalize(g, cls, v));
+  const sportList = sportGeoms(data).map(({ g, cls, v, at }) => {
+    const f = finalize(g, cls, v);
+    if (terrain) withOff(f, (x, z) => (at ? heightAt(at[0], at[1]) : heightAt(x, z))); // Geräte starr auf Mittelpunkt, Linien folgen dem Boden
+    return f;
+  });
   const sport = lambertMesh(sportList, { cast: true, receive: true });
+  if (terrain && sport) trackElevated(sport);
 
-  for (const o of [land, water, roads, buildingMesh, trees, sport]) if (o) group.add(o);
+  if (terrain) group.add(terrain.mesh); // statt land/water/roads (die werden gebacken)
+  for (const o of terrain ? [buildingMesh, trees, sport] : [land, water, roads, buildingMesh, trees, sport]) if (o) group.add(o);
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
@@ -229,6 +277,7 @@ export function buildWorld(data, theme) {
       co.needsUpdate = true;
     }
     ground.material.color.set(pal.ground);
+    terrain?.invalidate(new THREE.Color(pal.ground));
   }
   if (theme) setTheme(theme);
 
@@ -242,12 +291,27 @@ export function buildWorld(data, theme) {
     g.rotateX(-Math.PI / 2); g.translate(0, minH, 0);
     const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     mesh.renderOrder = 5;
+    mesh.position.y = bOff[idx] * relief;
+    mesh.userData.idx = idx;
     return mesh;
+  }
+
+  /** Überhöhungsfaktor des Geländes (0 = flach). Setzt Gelände, Gebäude, Bäume und Sportobjekte neu; Punkte macht pois.elevate(). */
+  function setRelief(k) {
+    relief = terrain ? k : 0;
+    terrain?.setRelief(relief);
+    for (const m of elevated) applyElevation(m);
+    if (trees) {
+      const off = trees.userData.off, a = trees.instanceMatrix.array;
+      for (let i = 0; i < off.length; i++) a[i * 16 + 13] = 0.1 + off[i] * relief;
+      trees.instanceMatrix.needsUpdate = true;
+    }
   }
 
   return {
     group,
-    layers: { buildings: buildingMesh, roads, land, water, trees, sport },
+    layers: { buildings: buildingMesh, roads: flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
+    terrain, heightAt, setRelief, get relief() { return relief; },
     buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setTreeDensity,
   };
 }

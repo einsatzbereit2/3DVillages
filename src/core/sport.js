@@ -69,7 +69,7 @@ export function sportGeoms(data) {
   const cyl = (rt, rb, h) => new THREE.CylinderGeometry(rt, rb, h, 12);
   (data.playDevices || []).forEach(([x, z, type, rot], i) => {
     const f = frameOf(x, z, -(rot * Math.PI) / 180, 1.5); // Geräte leicht überhöht, damit sie in der Miniatur lesbar bleiben
-    const dev = (g, v, ...a) => part(f, g, DEVICE, v, ...a);
+    const dev = (g, v, ...a) => { part(f, g, DEVICE, v, ...a); out[out.length - 1].at = [x, z]; };
     if (type === 0) { // Schaukel
       for (const ex of [-1.5, 1.5]) for (const ez of [-0.7, 0.7]) dev(box(0.2, 2.5, 0.2), 3, ex, 1.25, ez, ez > 0 ? -0.25 : 0.25, 0, 0);
       dev(box(3.3, 0.22, 0.22), 2, 0, 2.5, 0);

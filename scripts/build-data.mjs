@@ -9,6 +9,7 @@ import { loadRaster } from './lib/raster.mjs';
 import { fitRoof, minAreaAngle, frame } from './lib/roofs.mjs';
 import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
 import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
+import { validateScene } from './lib/scene-schema.mjs';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
 
 const place = loadPlace();
@@ -416,6 +417,37 @@ const [bx0, bz1] = P.project(cfg.bbox.south, cfg.bbox.west);
 const [bx1, bz0] = P.project(cfg.bbox.north, cfg.bbox.east);
 const bounds = { minX: r1(bx0), maxX: r1(bx1), minZ: r1(bz0), maxZ: r1(bz1) };
 
+// ---------- Geländenetz aus dem DTM (nackte Erde, ohne Gebäude/Bäume) ----------
+let terrainGrid = null;
+if (dtmR) {
+  const STEP = 8; // Meter je Zelle
+  const nx = Math.ceil((bounds.maxX - bounds.minX) / STEP) + 1, nz = Math.ceil((bounds.maxZ - bounds.minZ) / STEP) + 1;
+  const hv = new Float32Array(nx * nz).fill(NaN);
+  const off = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    let sum = 0, n = 0;
+    for (const [dx, dz] of off) {
+      const [E, N] = toENscene(bounds.minX + i * STEP + dx, bounds.minZ + j * STEP + dz);
+      const v = dtmR.at(E, N);
+      if (Number.isFinite(v)) { sum += v; n++; }
+    }
+    if (n) hv[j * nx + i] = sum / n;
+  }
+  const valid = [...hv].filter(Number.isFinite).sort((a, b) => a - b);
+  if (valid.length > hv.length * 0.5) {
+    const base = valid[Math.floor(valid.length * 0.05)]; // tiefste ~5 % werden auf 0 gekappt (Boden-Ebene)
+    for (let k = 0; k < hv.length; k++) if (!Number.isFinite(hv[k])) { // Lücken: nächster gültiger Wert in der Zeile, sonst Basis
+      let v = base;
+      for (let d = 1; d < 40; d++) { const l = hv[k - d], r = hv[k + d]; if (k - d >= 0 && Number.isFinite(l)) { v = l; break; } if (k + d < hv.length && Number.isFinite(r)) { v = r; break; } }
+      hv[k] = v;
+    }
+    const i16 = new Int16Array(hv.length);
+    for (let k = 0; k < hv.length; k++) i16[k] = Math.round((hv[k] - base) * 100);
+    terrainGrid = { x0: bounds.minX, z0: bounds.minZ, step: STEP, nx, nz, base: r1(base), data: Buffer.from(i16.buffer).toString('base64') };
+    console.log(`Geländenetz: ${nx}×${nz} Zellen à ${STEP} m, Basis ${r1(base)} m ü. A., ${(terrainGrid.data.length / 1024).toFixed(0)} KB`);
+  }
+}
+
 const scene = {
   v: 1,
   name: cfg.name,
@@ -425,7 +457,7 @@ const scene = {
   heights: heightsSource,
   buildings, roads, rails, waterways, land,
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
-  terrain, pitches, playDevices,
+  terrain, terrainGrid, pitches, playDevices,
   pois: poiDedup, lamps, places: placeDedup,
 };
 
@@ -472,6 +504,7 @@ const write = (rel, obj) => {
   fs.writeFileSync(rel, JSON.stringify(obj));
   return (fs.statSync(rel).size / 1024).toFixed(0) + ' KB';
 };
+{ const problems = validateScene(scene); if (problems.length) { console.error('scene.json ist ungültig:\n - ' + problems.join('\n - ')); process.exit(1); } }
 console.log('Gemeinde  scene.json     ', write(`${place.out}/gemeinde/data/scene.json`, scene));
 console.log('Feuerwehr scene.json     ', write(`${place.out}/feuerwehr/data/scene.json`, scene));
 console.log('Feuerwehr feuerwehr.json ', write(`${place.out}/feuerwehr/data/feuerwehr.json`, internal));

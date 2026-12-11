@@ -61,6 +61,21 @@ export function buildPois(data) {
   const labelOf = (p) => KINDS[p.k]?.label || p.k;
   return {
     layers,
+    /** Setzt Marker und Laternen auf die Geländehöhe (heightAt in m, ohne Überhöhung) × relief. */
+    elevate(heightAt, relief) {
+      for (const mesh of meshes) {
+        const a = mesh.instanceMatrix.array, list = mesh.userData.list;
+        list.forEach((p, i) => { a[i * 16 + 13] = 0.3 + heightAt(p.x, p.z) * relief; });
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+      if (lampPoles) {
+        lampOrder.forEach((src, i) => {
+          const [x, z] = lamps[src], y = 0.2 + heightAt(x, z) * relief;
+          lampPoles.instanceMatrix.array[i * 16 + 13] = y; lampHeads.instanceMatrix.array[i * 16 + 13] = y;
+        });
+        lampPoles.instanceMatrix.needsUpdate = lampHeads.instanceMatrix.needsUpdate = true;
+      }
+    },
     setNight(f) { if (headMat) headMat.emissiveIntensity = 2.2 * Math.min(Math.max(f, 0), 1); },
     setDensity(f) { if (lampPoles) lampPoles.count = lampHeads.count = Math.round(lamps.length * f); },
     pick(ray) {

@@ -77,3 +77,11 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Baumreihen (natural=tree_row): Bäume alle ~7 m, Höhe aus dem Laserscan.
 - Unbenannte Spielplätze/Sportfelder sind über die Suche auffindbar.
 - Offen: Spielgeräte-Position ist erfunden (nicht aus OSM), Parkplatz-Markierungen fehlen.
+
+## Etappe 4: Gelände und Stil Grau
+- Gelände aus dem **DTM** (nicht DSM: das DSM enthält Dächer und Kronen). Raster 8 m, relativ zum 5. Perzentil, Rand läuft auf 0 aus.
+- Überhöhung wählbar (Flach / 1× / 2× / 3×), Standard 2×; URL `?relief=`.
+- Gebäude auf dem tiefsten Punkt ihres Grundrisses, Bäume/Punkte/Sportobjekte auf Geländehöhe.
+- Flache Ebenen werden in eine Textur gebacken und auf das Netz gelegt. Grenze: Texturauflösung (siehe ARCHITEKTUR.md).
+- Neuer Stil „Grau“ (Architekturmodell) in beiden Varianten.
+- Dokumentation: `docs/ARCHITEKTUR.md`; Tests (`npm test`), Schema-Prüfung der `scene.json`, CI-Workflow.

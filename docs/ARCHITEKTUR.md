@@ -1,0 +1,108 @@
+# Architektur
+
+Ziel: ein Ortsmodell (3D, im Browser), das für beliebige Orte gebaut werden kann, in zwei strikt getrennten
+Ausgaben: **Gemeinde** (öffentlich) und **Feuerwehr** (intern). Dieses Dokument erklärt, wie das System
+aufgebaut ist, wo man was ändert und welche Regeln unbedingt gelten.
+
+## 1. Überblick
+
+```
+places/<ort>/place.json         Konfiguration eines Ortes (BBox, Titel, Höhen-URLs)
+data/<ort>/raw/                 Rohdaten (OSM, DTM/DSM)           – nicht im Repo
+data/<ort>/internal-src/        interne Quellen (hydranten.csv)   – nicht im Repo
+        │  npm run data   (scripts/build-data.mjs)
+        ▼
+data/<ort>/out/gemeinde/data/scene.json            öffentliche Szene
+data/<ort>/out/feuerwehr/data/{scene,feuerwehr}.json
+        │  npm run build:gemeinde | build:feuerwehr   (Vite)
+        ▼
+dist/<ort>/gemeinde     → darf ins Internet
+dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
+```
+
+`scene.json` ist der **Vertrag** zwischen Datenaufbereitung (Node) und Viewer (Browser). Seine Form wird mit
+`scripts/lib/scene-schema.mjs` geprüft (beim Bauen und in den Tests).
+
+## 2. Verzeichnisse
+
+| Pfad | Inhalt |
+|---|---|
+| `scripts/` | Datenaufbereitung (Node): OSM holen/importieren, Höhenmodell, `build-data.mjs`, `inventory.mjs`, `verify-public.mjs` |
+| `scripts/lib/` | Reine Hilfsfunktionen: Projektion (`geo`), LAEA (`laea`), Raster (`raster`), Dacherkennung (`roofs`), Baumerkennung (`trees`), Schema (`scene-schema`) |
+| `src/core/` | Viewer-Kern, gemeinsam für beide Varianten |
+| `src/gemeinde/`, `src/feuerwehr/` | Dünne Einstiegspunkte: Themes und Zusatzfunktionen der jeweiligen Variante |
+| `tests/` | Unit-Tests (`npm test`, ohne Zusatzpakete) |
+| `docs/` | Dokumentation und Entscheidungen |
+
+### Viewer-Module (`src/core/`)
+
+| Modul | Aufgabe |
+|---|---|
+| `app.js` | Renderer, Kamera, Licht/Sonne, Zeit, Qualität, Suche, Auswahl, Ebenenschalter – verdrahtet alle Module |
+| `world.js` | Baut aus `scene.json` die Geometrie (Flächen, Straßen, Gebäude, Bäume) und färbt sie über ein Theme |
+| `terrain.js` | Geländenetz aus `terrainGrid`, Höhenabfrage `heightAt`, „Backen“ der flachen Ebenen in eine Textur |
+| `roofs.js` | Dachgeometrie (Sattel/Walm/Pult) aus Grundriss + Parametern |
+| `sport.js` | Spielgeräte, Linien und Tore auf Sportfeldern |
+| `pois.js` | Haltestellen/Service-Marker, Laternen, Suche über Orte |
+| `themes.js` | Paletten, Himmel, Nebel, Licht je Stil |
+| `quality.js` | Qualitätsstufen und Bildraten-Überwachung |
+| `ui.js`, `style.css` | Oberfläche |
+
+## 3. Wichtige Konzepte
+
+**Koordinaten:** x = Ost, z = Süd, y = oben, Meter, Ursprung in der Mitte der BBox (äquirektangulär).
+
+**Themes statt fester Farben:** Jeder Vertex trägt eine Klasse (`cls`) und eine Variation (`var`). `world.setTheme()`
+färbt in Millisekunden um. Neue Klasse = ID in `world.js` (`C`), Farbe in `paletteColor()` und in jeder Theme-Palette.
+
+**Gelände:** Das Höhenraster (8 m, Int16 cm, base64, relativ zum 5. Perzentil) liegt in `scene.terrainGrid`.
+`heightAt(x, z)` liefert Meter **ohne** Überhöhung; jedes Objekt multipliziert selbst mit `relief`.
+Objekte mit Geländebezug haben ein Vertex-Attribut `off` (Gebäude, Sport) oder eine Instanz-Höhe (Bäume, Punkte).
+Gebäude stehen auf dem tiefsten Punkt ihres Grundrisses. Der Rand läuft über 150 m auf 0 aus.
+Flächen, Gewässer, Straßen werden von oben in eine Textur gerendert und auf das Netz gelegt
+(Auflösung je Qualitätsstufe, `quality.js → terrainTex`). Ohne `terrainGrid` bleibt die Welt eben.
+
+**Laserscan:** BEV-Höhenmodelle (CC BY 4.0). DTM = Gelände, DSM = Oberfläche; nDSM = DSM − DTM liefert Gebäude-,
+Dach- und Baumhöhen. Siehe `ENTSCHEIDUNGEN.md`.
+
+## 4. Sicherheit und Datenschutz (verbindliche Regeln)
+
+1. **Trennung:** Interne Daten (Hydranten, Feuerwehr-Layer) gelangen nie in den Gemeinde-Build.
+   `scripts/verify-public.mjs` läuft nach `build:gemeinde` und bricht ab, wenn „hydrant“, „feuerwehr.json“
+   oder „INTERN – Feuerwehr“ im öffentlichen Build auftauchen. CI führt das bei jedem Push aus.
+2. **Feuerwehr-Build** nicht ohne echten Zugriffsschutz veröffentlichen (lokal/USB, oder Server mit Basic Auth über
+   HTTPS / VPN / IP-Beschränkung). Ein versteckter Link reicht nicht. GitHub Pages ist ungeeignet (öffentlich).
+3. **Keine Fremdinhalte** in der öffentlichen Variante: keine Cookies, keine Tracker, keine externen Schriften/Skripte.
+   Es wird nichts im Browser gespeichert (Einstellungen nur über die URL).
+4. **Repo:** `data/*/raw|out|internal-src`, `*.pbf`, `*.osm`, `*.geojson` stehen in `.gitignore`. Keine Zugangsdaten
+   ins Repo.
+5. **Quellenangaben:** OSM (ODbL) und BEV (CC BY 4.0) werden im Viewer angezeigt. Der Hinweis „künstlerische
+   Darstellung, kein amtlicher Plan“ bleibt erhalten.
+6. **Eingaben:** Texte aus OSM werden im Viewer nur als Text (nie als HTML) eingefügt (`esc()` in `ui.js`).
+
+## 5. Erweitern – Rezepte
+
+- **Neuer Ort:** `places/<id>/place.json` anlegen, `npm run fetch -- --place=<id>`, `npm run heights -- --place=<id>`,
+  `npm run data -- --place=<id>`, `PLACE=<id> npm run build`. Kein Code ändern.
+- **Neuer Stil:** Palette in `themes.js` ergänzen (Vorlage: `grau`), in `src/*/main.js` in `themes: [...]` eintragen.
+  Interne Stile nur in `src/feuerwehr/main.js` importieren.
+- **Neue Punktart (POI):** in `scripts/build-data.mjs` (`POI_KIND`) und `src/core/pois.js` (`KINDS`) eintragen.
+- **Neue Fläche (Landnutzung):** `landKind()` in `build-data.mjs`; Klasse/Farbe in `world.js` und `themes.js`.
+- **Neue Ebene (Schalter):** Mesh in `world.js` erzeugen, in `layers` zurückgeben, Eintrag in `layerDefs` (`app.js`).
+- **Neues Datenfeld in `scene.json`:** Schreiben in `build-data.mjs`, Prüfung in `scene-schema.mjs`, Test in `tests/`.
+
+## 6. Skalierung und Leistung
+
+- Gleichartige Objekte werden zu wenigen Meshes verschmolzen oder instanziert (Bäume, Laternen, Marker).
+- Qualitätsstufen steuern Pixeldichte, Schatten, Nachbearbeitung, Baumanteil und Geländetextur; „Auto“ schaltet nur
+  herunter.
+- Größenordnung heute (Leopoldsdorf, 3,3 × 3,7 km): ~5300 Gebäude, ~17 000 Bäume, `scene.json` ≈ 2 MB.
+  Für größere Orte: Gebiet in Kacheln teilen (Daten je Kachel laden) – noch nicht umgesetzt.
+- Bekannte Grenze: Die Geländetextur hat 1–1,5 m je Pixel; bei sehr naher Ansicht wirken Kanten weich.
+  Abhilfe wäre gekachelte Texturen oder Texturen nur um den Kamerafokus.
+
+## 7. Tests und CI
+
+`npm test` prüft Dacherkennung, Projektion, Geländeformeln und das Szenen-Schema. `.github/workflows/ci.yml`
+führt Tests, Demo-Daten, beide Builds und `verify-public` bei jedem Push aus (nur Demo-Daten).
+Nicht automatisch testbar: echte BEV-/OSM-Daten und GPU-Darstellung – das bleibt eine Sichtprüfung (siehe Etappen).
