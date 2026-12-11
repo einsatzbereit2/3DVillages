@@ -2,7 +2,7 @@
 // Diese Datei und data/feuerwehr.json gehören NIE in den öffentlichen Build.
 import * as THREE from 'three';
 import { createApp } from '../core/app.js';
-import { einsatz, spielzeug, realistisch, grau } from '../core/themes.js';
+import { einsatz, spielzeug, realistisch, grau, foto } from '../core/themes.js';
 import de from './locales/de.json' with { type: 'json' };
 import en from './locales/en.json' with { type: 'json' };
 
@@ -12,7 +12,7 @@ const app = await createApp({
   mode: 'feuerwehr',
   title: __PLACE__.title,
   subtitle: __PLACE__.subtitle,
-  themes: [einsatz, spielzeug, realistisch, grau],
+  themes: [einsatz, spielzeug, realistisch, foto, grau],
   defaultTheme: __PLACE__.theme,
   ui: __PLACE__.ui,
   messages: { de, en }, // Feuerwehr-Texte: nur in dieser Variante gebündelt

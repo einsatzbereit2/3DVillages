@@ -69,6 +69,32 @@ export function createTerrain(tg, bounds) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  // Feines Bodenrauschen (Stil „Foto“): Rasen- und Ackertönung ohne Bilddaten, rein berechnet.
+  // Oktaven blenden mit der Pixelgröße aus, damit in der Ferne nichts flimmert.
+  const detail = { value: 0 };
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uDetail = detail;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vWp; uniform float uDetail;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+if (uDetail > 0.0) {
+  float fw = length(fwidth(vWp.xz));
+  float n = 0.0, a = 0.5, s = 0.02;
+  for (int o = 0; o < 4; o++) { // Perioden ca. 50 m, 12 m, 3 m, 0.8 m
+    float fade = clamp(1.0 - fw * s * 3.0, 0.0, 1.0);
+    n += (vnoise(vWp.xz * s) - 0.5) * a * fade; s *= 4.0; a *= 0.8;
+  }
+  diffuseColor.rgb *= 1.0 + uDetail * n * 0.45;
+}`);
+  };
+  material.customProgramCacheKey = () => 'terrain-detail';
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false;
 
@@ -127,5 +153,5 @@ export function createTerrain(tg, bounds) {
     dirty = false;
   }
 
-  return { mesh, heightAt, setRelief, get relief() { return relief; }, setFlatLayers, invalidate, sync, grid: { nx, nz, step } };
+  return { mesh, heightAt, setRelief, setDetail(v) { detail.value = v; }, get relief() { return relief; }, setFlatLayers, invalidate, sync, grid: { nx, nz, step } };
 }

@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import './style.css';
 import { buildWorld } from './world.js';
 import { sunPosition, sunVector } from './sun.js';
@@ -205,6 +206,7 @@ export async function createApp(opts) {
   function applyTheme(next) {
     if (next) theme = next;
     world.setTheme(theme);
+    world.terrain?.setDetail(theme.detail || 0);
     showLegend();
     renderer.toneMappingExposure = theme.light.exposure;
     scene.fog.near = theme.fog[0]; scene.fog.far = theme.fog[1];
@@ -214,10 +216,12 @@ export async function createApp(opts) {
     moon.color.set(theme.light.moon_color);
     applyTilt();
     applyTime();
+    if (composer && wantAO() !== appliedAO) setupComposer(appliedSamples); // AO nur im Stil „Foto“ und in der Stufe „Hoch“
   }
 
   // ---------- Nachbearbeitung ----------
-  let composer = null, tiltH = null, tiltV = null;
+  let composer = null, tiltH = null, tiltV = null, appliedAO = false;
+  const wantAO = () => !!(theme.ao && LEVELS[level]?.ao);
   const size = new THREE.Vector2();
   function setupComposer(samples) {
     composer?.dispose();
@@ -225,6 +229,14 @@ export async function createApp(opts) {
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
+    appliedAO = wantAO();
+    if (appliedAO) {
+      const ao = new GTAOPass(scene, camera, size.x, size.y);
+      ao.output = GTAOPass.OUTPUT.Default;
+      ao.updateGtaoMaterial({ radius: 4, distanceExponent: 1.5, thickness: 6, scale: 1.2, samples: 12 });
+      ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
+      composer.addPass(ao);
+    }
     tiltH = new ShaderPass(TiltShiftShader); tiltV = new ShaderPass(TiltShiftShader);
     tiltH.uniforms.dir.value = new THREE.Vector2(1, 0); tiltV.uniforms.dir.value = new THREE.Vector2(0, 1);
     tiltH.uniforms.resolution.value = new THREE.Vector2(size.x, size.y);
@@ -263,7 +275,7 @@ export async function createApp(opts) {
     }
     if (wasOn !== renderer.shadowMap.enabled) scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
     // Nachbearbeitung (Miniatur-Unschärfe, geglättete Kanten)
-    if (q.post && appliedSamples !== q.msaa) { setupComposer(q.msaa); appliedSamples = q.msaa; }
+    if (q.post && (appliedSamples !== q.msaa || appliedAO !== wantAO())) { setupComposer(q.msaa); appliedSamples = q.msaa; }
     if (!q.post) appliedSamples = -1;
     world.setTreeDensity(q.trees);
     pois?.setDensity(q.trees);

@@ -117,4 +117,32 @@ export const grau = {
   light: light({ hemiDay: 1.8, sun: 4.0, hemiSky: '#f4f5f6', hemiGround: '#bdbdb8', sunDay: '#fff8ee' }),
 };
 
-export const ALL_THEMES = { spielzeug, realistisch, grau, einsatz };
+// Foto: so nah an einem Luftbild, wie es ohne Bilddaten geht – natürliche Farbvielfalt, Bodenrauschen,
+// weiche Verschattung (Ambient Occlusion, nur in der Stufe „Hoch“), keine Miniatur-Unschärfe.
+export const foto = {
+  ...realistisch,
+  id: 'foto',
+  label: 'Foto',
+  palette: {
+    ...realistisch.palette,
+    ground: '#b9b08f', field: '#c9c28a', green: '#8fae62', wood: '#4f7a3f', golf: '#6f9f4a', fairway: '#8dbd5e', tee: '#98c668', ggreen: '#a8d374',
+    water: '#5f8794', stream: '#6f98a3',
+    roads: ['#6f6f70', '#7c7c7c', '#8a8985', '#b4a98f'],
+    treeTrunk: '#5e4a36', treeCrown: '#5c8a45',
+    walls: [
+      ['#efe6d2', '#e6d9bd', '#f3efe4', '#dcc9a6', '#e9ddd0', '#d9d2c4', '#f0dfc2', '#e4cdb5'],
+      ['#cfcac0', '#bdb8ad', '#d9d5cb', '#a9a49a', '#c7c2b6', '#b6b1a4'],
+      ['#f3eee2', '#ebe3d0', '#f7f3ea', '#e2d8c0', '#efe8d8', '#e8dfca'],
+      ['#c5bfb2', '#b5afa2', '#cdc7ba', '#a8a295', '#bdb7aa', '#c0baad'],
+    ],
+    roofs: ['#b4553a', '#a24a34', '#8f4636', '#bf6444', '#7d5448', '#98543f', '#6e4a42', '#a85f48'],
+  },
+  sky: { day: '#c9dcec', night: '#0d1220', dusk: '#e8b08a' },
+  fog: [2200, 6800],
+  tilt: 0,
+  detail: 1,
+  ao: true,
+  light: light({ hemiDay: 1.5, hemiNight: 0.6, sun: 4.8, exposure: 0.95, hemiSky: '#dbe7f4', hemiGround: '#8c8670', sunDay: '#fff0d8' }),
+};
+
+export const ALL_THEMES = { spielzeug, realistisch, grau, einsatz, foto };

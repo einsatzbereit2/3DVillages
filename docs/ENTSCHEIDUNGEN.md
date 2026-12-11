@@ -162,3 +162,10 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 
 ## Etappe 18: Golfplatz
 - Rough (Platzfläche), Fairway, Abschlag und Grün haben eigene Klassen (55–57) und Farben je Stil, in Stufen von dunkel nach hell. Auf jedem Grün steht eine Fahne (`golfFlags` in der Szene, Mittelpunkt des Grüns, wie Spielgeräte leicht überhöht).
+
+## Etappe 19: Stil „Foto“
+- Neuer Stil auf Basis „Realistisch“ mit natürlicheren Farben, mehr Variation bei Wänden und Dächern, ohne Miniatur-Unschärfe und mit eigenem Licht und Dunst.
+- Kein Bildmaterial von außen (öffentliche Variante lädt nichts Fremdes): Realismus kommt aus berechnetem Bodenrauschen (Shader im Geländematerial, Oktaven blenden mit der Entfernung aus) und Ambient Occlusion (GTAO).
+- AO nur im Stil „Foto“ und in der Qualitätsstufe „Hoch“ (rendert die Szene zusätzlich für Tiefe und Normalen). Die Auto-Qualität schaltet bei zu niedriger Bildrate herunter und damit AO ab.
+- Bodenrauschen wirkt nur mit Geländenetz (echte Daten); ohne Geländenetz (Demo) bleibt der Boden glatt.
+- Offen: AO im Browser mit echter GPU prüfen (im Test nur Software-Rendering); Wasseroberfläche und Himmel mit Wolken wären die nächsten Schritte.
