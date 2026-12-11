@@ -199,7 +199,7 @@ Ergänzung Notfall-Ebene („Notfall & Gesundheit“): Ärzte (`amenity=doctors`
 - Neue Art ergänzen: Eintrag in `POI_KIND` (build-data), `KINDS` (pois.js), Glyphe (symbols.js), Übersetzungen `poi.<art>` und `layer.<ebene>`; der Test `Symbole: jede POI-Art …` prüft das.
 
 ## 15. Nutzung (Wohn-/Gewerbe-/Industriegebiet) und Golfplatz
-- Land-Arten `resi`, `comm`, `indus` (aus `landuse=residential|commercial,retail|industrial`) haben eigene Klassen (50–52) und Palettenfarben je Stil. Die Ebene „Nutzung“ (Seitenleiste, Standard aus) färbt sie ein; ausgeschaltet sehen sie wie bisher einheitlich städtisch aus (`pal.urban`). `world.setZoning(on)` färbt um und lässt die Geländetextur neu backen.
+- Land-Arten `resi`, `comm`, `indus` (aus `landuse=residential|commercial,retail|industrial`) haben eigene Klassen (50–52) und Palettenfarben je Stil. Die Ebene „Nutzung“ (Seitenleiste, seit Etappe 17 Standard an) färbt sie ein; ausgeschaltet sehen sie wie bisher einheitlich städtisch aus (`pal.urban`). `world.setZoning(on)` färbt um und lässt die Geländetextur neu backen.
 - Die Legende (`ui.legend.show`) erscheint unter den Ebenen, solange „Nutzung“ an ist; Farben kommen aus dem aktuellen Stil.
 - **Golfplatz:** `leisure=golf_course` und `golf=fairway|green|tee` → Art `golf` (frisches Grün), `golf=bunker` → Sandfarbe, `golf=rough` → Wiese. `fetch-osm` lädt `golf_course` und `golf=*` mit.
 - Hinweis zur Datenlage: OSM-Wohnflächen sind oft lückenhaft; ein Färbemodus für Gebäude nach Nutzung wäre die vollständigere Ergänzung (offen).

@@ -379,7 +379,10 @@ export async function createApp(opts) {
     ['land', 'more', ['nature']], ['sport', 'more', ['leisure']],
   ];
   for (const [id, group, topics] of layerDefs) if (world.layers[id]) ui.addLayer(id, t(`layer.${id}`), true, (on) => (world.layers[id].visible = on), { group, topics });
-  ui.addLayer('zoning', t('layer.zoning'), false, (on) => { world.setZoning(on); showLegend(); }, { group: 'more', topics: ['nature'] });
+  // Standard an: färbt nur Vertexfarben um und backt die Geländetextur einmal neu, danach keine Laufzeitkosten
+  world.setZoning(true);
+  ui.addLayer('zoning', t('layer.zoning'), true, (on) => { world.setZoning(on); showLegend(); }, { group: 'more', topics: ['nature'] });
+  showLegend();
   ui.addLayer('tilt', t('layer.tilt'), true, (on) => { tilt.on = on; applyTilt(); }, { group: 'more', section: 'effects' });
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------

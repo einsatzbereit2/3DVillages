@@ -158,3 +158,4 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 16: Deponie und Kleingärten
 - Beide werden mit der Ebene „Nutzung“ eingefärbt (Deponie graubraun, Kleingärten helles Gartengrün) und stehen in der Legende. Ohne die Ebene sehen sie aus wie bisher.
 - Bewusst ohne Parzellenmuster und ohne Namen; Gebietsnamen (Firmen) folgen erst, wenn die Gemeinde zustimmt.
+- „Nutzung“ ist jetzt standardmäßig an (Rückmeldung: wirkt deutlich besser). Kosten: nur Neufärben der Vertexfarben und ein Neubacken der Geländetextur beim Umschalten, keine Laufzeitkosten pro Bild.
