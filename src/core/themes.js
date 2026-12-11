@@ -142,6 +142,8 @@ export const foto = {
   tilt: 0,
   detail: 1,
   ao: true,
+  water: true, // Glanz und Wellen auf Wasserflächen
+  clouds: true, // Himmelskuppel mit Wolken
   light: light({ hemiDay: 1.5, hemiNight: 0.6, sun: 4.8, exposure: 0.95, hemiSky: '#dbe7f4', hemiGround: '#8c8670', sunDay: '#fff0d8' }),
 };
 

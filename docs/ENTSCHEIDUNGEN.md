@@ -169,3 +169,10 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - AO nur im Stil „Foto“ und in der Qualitätsstufe „Hoch“ (rendert die Szene zusätzlich für Tiefe und Normalen). Die Auto-Qualität schaltet bei zu niedriger Bildrate herunter und damit AO ab.
 - Bodenrauschen wirkt nur mit Geländenetz (echte Daten); ohne Geländenetz (Demo) bleibt der Boden glatt.
 - Offen: AO im Browser mit echter GPU prüfen (im Test nur Software-Rendering); Wasseroberfläche und Himmel mit Wolken wären die nächsten Schritte.
+
+## Etappe 20: Wasser und Himmel im Stil „Foto“
+- Himmelskuppel (`src/core/sky.js`): Verlauf Horizont → Zenit, Sonnenschein, ziehende Wolken (Rauschen im Shader). Farben folgen Tageszeit und Datum; die Kuppel folgt der Kamera. Wolken bewegen sich nicht bei `prefers-reduced-motion`.
+- Wasserglanz im Geländeshader: Wasser wird in der gebackenen Textur an der Palettenfarbe erkannt (kein zusätzlicher Datensatz), dann Himmelsspiegelung nach Fresnel, kleine Wellen (nur nah) und Sonnenglanz. Wirkt nur mit Geländenetz.
+- Schalter im Theme: `water`, `clouds`. Nur „Foto“ nutzt sie; die anderen Stile bleiben unverändert.
+- Die AO-Passage blendet die Himmelskuppel aus, sonst würde sie als Fläche in Tiefe und Normalen landen.
+- Offen: Sonnenglanz auf Wasser und Wolken wurden nur mit Software-Rendering geprüft; Wolkendichte nach Geschmack einstellbar machen (Wetter?).

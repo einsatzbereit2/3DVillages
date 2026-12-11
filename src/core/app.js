@@ -5,6 +5,7 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createSkyDome } from './sky.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import './style.css';
@@ -112,6 +113,9 @@ export async function createApp(opts) {
   const camera = new THREE.PerspectiveCamera(30, 1, 5, 30000); // kleines FOV = Miniatureffekt
   const world = buildWorld(data, theme);
   scene.add(world.group);
+  const skyDome = createSkyDome();
+  scene.add(skyDome.mesh);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Startpunkt: Mitte der Bebauung
   let sx = 0, sz = 0;
@@ -180,6 +184,8 @@ export async function createApp(opts) {
     const sky = SKY_NIGHT.clone().lerp(SKY_DAY, day).lerp(SKY_DUSK, dusk * 0.45);
     scene.background.copy(sky);
     scene.fog.color.copy(sky);
+    skyDome.setSky(sky, sunDirTmp, day);
+    world.terrain?.setSky(sky, sunDirTmp, day);
     pois?.setNight(1 - day);
     const m = Math.floor(time.minutes);
     ui.time.slider.value = m;
@@ -207,6 +213,8 @@ export async function createApp(opts) {
     if (next) theme = next;
     world.setTheme(theme);
     world.terrain?.setDetail(theme.detail || 0);
+    world.terrain?.setWater(theme.water ? [theme.palette.water, theme.palette.stream] : null);
+    skyDome.mesh.visible = !!theme.clouds;
     showLegend();
     renderer.toneMappingExposure = theme.light.exposure;
     scene.fog.near = theme.fog[0]; scene.fog.far = theme.fog[1];
@@ -233,6 +241,8 @@ export async function createApp(opts) {
     if (appliedAO) {
       const ao = new GTAOPass(scene, camera, size.x, size.y);
       ao.output = GTAOPass.OUTPUT.Default;
+      const aoRender = ao.render.bind(ao); // Himmelskuppel nicht in die Tiefen-/Normalenpassage geben
+      ao.render = (...args) => { const v = skyDome.mesh.visible; skyDome.mesh.visible = false; aoRender(...args); skyDome.mesh.visible = v; };
       ao.updateGtaoMaterial({ radius: 4, distanceExponent: 1.5, thickness: 6, scale: 1.2, samples: 12 });
       ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       composer.addPass(ao);
@@ -444,6 +454,8 @@ export async function createApp(opts) {
     camera.near = Math.min(Math.max(dist * 0.03, 1), 200);
     camera.far = dist * 14 + 6000;
     camera.updateProjectionMatrix();
+    const clockSec = reducedMotion ? 0 : now / 1000;
+    skyDome.setTime(clockSec); skyDome.follow(camera); world.terrain?.setTime(clockSec);
     // Sonne + Schattenfenster folgen dem Kamerafokus
     sunDirTmp.copy(sun.position).sub(sun.target.position).normalize();
     sun.target.position.copy(controls.target);

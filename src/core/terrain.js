@@ -72,19 +72,24 @@ export function createTerrain(tg, bounds) {
   // Feines Bodenrauschen (Stil „Foto“): Rasen- und Ackertönung ohne Bilddaten, rein berechnet.
   // Oktaven blenden mit der Pixelgröße aus, damit in der Ferne nichts flimmert.
   const detail = { value: 0 };
+  const wu = { uWaterOn: { value: 0 }, uWater0: { value: new THREE.Color() }, uWater1: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uTime: { value: 0 } };
   material.onBeforeCompile = (sh) => {
-    sh.uniforms.uDetail = detail;
+    sh.uniforms.uDetail = detail; Object.assign(sh.uniforms, wu);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec3 vWp; uniform float uDetail;
+varying vec3 vWp; uniform float uDetail, uWaterOn, uDay, uTime; uniform vec3 uWater0, uWater1, uSky, uZen, uSunDir; float gWater = 0.0;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-if (uDetail > 0.0) {
+if (uWaterOn > 0.5) { // Wasser aus der gebackenen Textur an der Palettenfarbe erkennen
+  float dw = min(distance(diffuseColor.rgb, uWater0), distance(diffuseColor.rgb, uWater1));
+  gWater = 1.0 - smoothstep(0.03, 0.09, dw);
+}
+if (uDetail > 0.0 && gWater < 0.5) {
   float fw = length(fwidth(vWp.xz));
   float n = 0.0, a = 0.5, s = 0.02;
   for (int o = 0; o < 4; o++) { // Perioden ca. 50 m, 12 m, 3 m, 0.8 m
@@ -92,7 +97,24 @@ if (uDetail > 0.0) {
     n += (vnoise(vWp.xz * s) - 0.5) * a * fade; s *= 4.0; a *= 0.8;
   }
   diffuseColor.rgb *= 1.0 + uDetail * n * 0.45;
-}`);
+}`)
+      .replace('#include <opaque_fragment>', `
+if (gWater > 0.0) { // Himmelsspiegelung (Fresnel), kleine Wellen, Sonnenglanz
+  vec3 V = normalize(cameraPosition - vWp);
+  float dist = distance(cameraPosition, vWp);
+  float amp = 0.035 * (1.0 - smoothstep(400.0, 3000.0, dist));
+  vec2 q = vWp.xz;
+  vec2 g = vec2(sin(q.x * 0.9 + uTime * 1.3) + 0.7 * sin(q.x * 0.37 - q.y * 0.5 + uTime * 0.9) + 0.4 * sin(q.y * 1.7 + q.x * 0.6 - uTime * 1.7),
+                cos(q.y * 0.8 - uTime * 1.1) + 0.7 * cos(q.y * 0.31 + q.x * 0.45 + uTime * 0.8) + 0.4 * cos(q.x * 1.9 - q.y * 0.7 + uTime * 1.5)) * amp;
+  vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
+  vec3 R = reflect(-V, N);
+  float fr = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  vec3 skyCol = mix(uSky, uZen, clamp(R.y, 0.0, 1.0));
+  float spec = pow(max(dot(R, uSunDir), 0.0), 350.0) * 5.0 * uDay;
+  vec3 wcol = mix(outgoingLight * 0.8, skyCol, clamp(fr + 0.1, 0.0, 1.0)) + spec * vec3(1.0, 0.93, 0.8);
+  outgoingLight = mix(outgoingLight, wcol, gWater);
+}
+#include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => 'terrain-detail';
   const mesh = new THREE.Mesh(geo, material);
@@ -153,5 +175,9 @@ if (uDetail > 0.0) {
     dirty = false;
   }
 
-  return { mesh, heightAt, setRelief, setDetail(v) { detail.value = v; }, get relief() { return relief; }, setFlatLayers, invalidate, sync, grid: { nx, nz, step } };
+  return { mesh, heightAt, setRelief, setDetail(v) { detail.value = v; },
+    /** Wasserglanz: Farben der Wasserflächen im Theme (oder null = aus) */
+    setWater(colors) { wu.uWaterOn.value = colors ? 1 : 0; if (colors) { wu.uWater0.value.set(colors[0]); wu.uWater1.value.set(colors[1] || colors[0]); } },
+    setSky(horizon, sunDir, day) { wu.uSky.value.copy(horizon); wu.uZen.value.copy(horizon).multiply(new THREE.Color(0.55, 0.72, 1.0)).lerp(horizon, 1 - day); wu.uSunDir.value.copy(sunDir); wu.uDay.value = day; },
+    setTime(sec) { wu.uTime.value = sec; }, get relief() { return relief; }, setFlatLayers, invalidate, sync, grid: { nx, nz, step } };
 }
