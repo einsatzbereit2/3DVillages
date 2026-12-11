@@ -145,3 +145,27 @@ test('pois.example.json ist gültig (Vorlage bleibt aktuell)', async () => {
   const r = parseCustomPois(ex, { kinds: Object.keys(KINDS), bbox: place.bbox, project: () => [0, 0] });
   assert.deepEqual(r.problems, []);
 });
+
+test('Ebenen-Register: Themen schalten gemeinsam, Zustand stimmt', async () => {
+  const { createLayerRegistry, TOPICS } = await import('../src/core/layers.js');
+  const r = createLayerRegistry(); const seen = {};
+  const reg = (id, topics, on = true) => r.register({ id, label: id, topics, on, apply: (v) => (seen[id] = v) });
+  reg('stops', ['transit']); reg('roads', ['transit', 'infra']); reg('lamps', ['infra'], false);
+  assert.equal(r.topicState('transit'), 'on'); assert.equal(r.topicState('infra'), 'mixed'); assert.equal(r.topicState('safety'), 'none');
+  r.toggleTopic('infra'); // gemischt → alles an
+  assert.equal(r.topicState('infra'), 'on'); assert.equal(seen.lamps, true);
+  r.toggleTopic('infra'); // alles an → alles aus
+  assert.equal(r.topicState('infra'), 'off'); assert.equal(seen.roads, false); assert.equal(r.topicState('transit'), 'mixed');
+  let n = 0; r.onChange(() => n++); r.set('stops', false); r.set('stops', false); assert.equal(n, 1); // keine Meldung ohne Änderung
+  assert.throws(() => reg('x', ['gibtsnicht'])); assert.throws(() => reg('stops', []));
+  assert.ok(TOPICS.length >= 5);
+});
+
+test('Themen-Beschriftungen in beiden Sprachen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { TOPICS } = await import('../src/core/layers.js');
+  for (const l of ['de', 'en']) {
+    const d = JSON.parse(readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url)));
+    for (const k of [...TOPICS.map((x) => `topic.${x}`), 'topic.effects', 'ui.topics', 'ui.moreLayers']) assert.ok(d[k], `${l}: ${k}`);
+  }
+});

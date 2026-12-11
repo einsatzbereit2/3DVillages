@@ -14,6 +14,8 @@ export const KINDS = {
   charge: { color: 0x2fb5a0, layer: 'service' },
 };
 const LAYERS = ['stops', 'service', 'recycling'];
+// Ebenen-Zuordnung: group main/more und Themen (siehe layers.js)
+const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, service: { group: 'main', topics: ['safety'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
 const DEFAULT_OFF = new Set(['recycling']); // viele Punkte, wenig Nutzen → nur auf Wunsch // Beschriftung: layer.<id> in src/locales
 
 function colored(g, hex) {
@@ -51,7 +53,7 @@ export function buildPois(data, i18n) {
     group.add(mesh);
     if (symbolSet) { const sl = symbolSet.addLayer(list, (k) => KINDS[k]); group.add(sl.group); symLayers.push(sl); }
     group.visible = !DEFAULT_OFF.has(layerId);
-    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: group, on: group.visible });
+    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: group, on: group.visible, ...LAYER_META[layerId] });
     meshes.push(mesh);
   }
 
@@ -66,7 +68,7 @@ export function buildPois(data, i18n) {
     lampOrder.forEach((src, i) => { const [x, z] = lamps[src]; m4.makeTranslation(x, 0.2, z); lampPoles.setMatrixAt(i, m4); lampHeads.setMatrixAt(i, m4); });
     lampPoles.frustumCulled = lampHeads.frustumCulled = false;
     const g = new THREE.Group(); g.add(lampPoles, lampHeads);
-    layers.push({ id: 'lamps', label: `${t('layer.lamps')} (${lamps.length})`, obj: g });
+    layers.push({ id: 'lamps', label: `${t('layer.lamps')} (${lamps.length})`, obj: g, ...LAYER_META.lamps });
   }
 
   const labelOf = (p) => (KINDS[p.k] ? t(`poi.${p.k}`) : p.k);

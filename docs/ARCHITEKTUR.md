@@ -171,3 +171,14 @@ Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 - Eigene Punkte haben Vorrang vor OSM-Punkten gleicher Art im Umkreis von 15 m.
 - **Die Datei ist öffentlich** (landet in der Gemeinde-Variante und im Repository). Interne Daten gehören in `data/<id>/internal-src/` (Feuerwehr), nicht hierher.
 - Neue Art ergänzen: Glyph in `symbols.js`, Eintrag in `KINDS`, Übersetzung `poi.<art>` in beiden Sprachdateien.
+
+## 12. Ebenen, Themen und Panels
+
+- **Register** (`src/core/layers.js`): einzige Quelle für „welche Ebene gibt es, ist sie an, zu welchem Thema gehört sie“. Chips, Checkboxen und Themen-Leiste lesen nur von hier (alles bleibt synchron). Mit Tests.
+- **Ebene anmelden:** `ui.addLayer(id, label, anAnfang, apply, { group, topics, section })` bzw. `app.addLayer(id, label, obj, an, opts)` für Zusatzebenen (Feuerwehr).
+  - `group: 'main'` → Schnellauswahl (Chips) im Hauptpanel; `'more'` → Seitenleiste „Weitere Ebenen“.
+  - `topics` → Themen `transit`, `infra`, `safety`, `nature`, `leisure` (Liste `TOPICS`). Beschriftung `topic.<id>` in beiden Wörterbüchern.
+  - `section` → Überschrift in „Weitere Ebenen“ (Standard: erstes Thema, sonst „Effekte“).
+- **Thema anklicken** (Symbolleiste oben rechts oder in „Weitere Ebenen“): sind alle seine Ebenen an → alle aus, sonst alle an. Zustand `on`/`mixed`/`off` zeigt der Knopf.
+- **Hauptpanel:** oben Chips der wichtigsten Ebenen (Gebäude, Straßen & Gleise, Bäume, Gewässer, Haltestellen, Service & Notfall), unten die Darstellung als 2-Spalten-Raster. **„Weitere Ebenen“** öffnet daneben ein zweites Panel (Handy: eine Schublade, es ist immer nur eine offen).
+- **Feuerwehr-Ebenen** melden sich nur in der internen Variante an; der öffentliche Build enthält ihre Namen nicht (`verify-public`).

@@ -117,3 +117,9 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Eine einfache JSON-Datei je Ort statt Editor oder Datenbank: versionierbar, prüfbar, ohne Server.
 - Strikte Validierung mit Abbruch; Kategorie-Farbe kann je Punkt überschrieben werden.
 - Bewusst öffentlich; interne Daten bleiben getrennt.
+
+## Etappe 9: Ebenen-Register, Themen, zweites Panel
+- Wichtigste Ebenen als Chips im Hauptpanel, Rest in „Weitere Ebenen“; Darstellung kompakt unten.
+- Themen (ÖV, Infrastruktur, Sicherheit, Natur, Freizeit) schalten mehrere Ebenen gemeinsam. Eine Ebene kann zu mehreren Themen gehören (Straßen: ÖV und Infrastruktur).
+- Zuordnung steht beim Anmelden der Ebene, nicht in der Oberfläche → neue Ebenen sortieren sich selbst ein.
+- Noch offen: Gruppen/Themen je Gemeinde in `place.json` überschreibbar machen; Handy-Panel als Bottom Sheet statt Schublade.

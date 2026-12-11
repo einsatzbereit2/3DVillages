@@ -17,6 +17,17 @@ ICON.eyeOff = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true
  * @param opts.embed    true: reduzierte Kopfleiste (Einbettung in andere Seiten)
  * @param opts.uiMode   'auto' | 'light' | 'dark'
  */
+import { createLayerRegistry, TOPICS } from './layers.js';
+
+const TOPIC_ICON = {
+  transit: '<rect x="5" y="4" width="14" height="13" rx="2"/><path d="M5 11h14M8 20v-3M16 20v-3"/><circle cx="9" cy="14" r=".7"/><circle cx="15" cy="14" r=".7"/>',
+  infra: '<path d="M9 3L5 21M15 3l4 18M12 4v3M12 10v4M12 17v3"/>',
+  safety: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8v6M9 11h6"/>',
+  nature: '<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/>',
+  leisure: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',
+};
+const topicSvg = (id, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOPIC_ICON[id]}</svg>`;
+
 export function buildUI(root, { mode, title, subtitle, themes = [], theme, quality = 'auto', levels = [], reliefs = [], relief, poiModes = [], poiMode, t, languages = [], lang, uiMode = 'auto', sidebar = 'open', embed = false }) {
   const intern = mode === 'feuerwehr';
   document.body.classList.toggle('intern', intern);
@@ -38,8 +49,10 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
         <button class="iconbtn uimode" type="button"></button>
       </div>
     </header>
+    <nav class="topics card" aria-label="${esc(t('ui.topics'))}"></nav>
     <aside id="sidebar" class="sidebar card">
-      <h4>${esc(t('ui.layers'))}</h4><div class="layer-list"></div>
+      <h4>${esc(t('ui.layers'))}</h4><div class="chips" role="group" aria-label="${esc(t('ui.layers'))}"></div>
+      <button class="more-open" type="button" aria-expanded="false" aria-controls="more">${esc(t('ui.moreLayers'))} <span aria-hidden="true">›</span></button>
       <h4 class="look-h">${esc(t('ui.display'))}</h4>
       <div class="look">
         ${themes.length > 1 ? sel('sel-theme', t('ui.style'), themes, theme) : ''}
@@ -48,6 +61,11 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
         ${poiModes.length ? sel('sel-poi', t('ui.poi'), poiModes, poiMode) : ''}
         <small class="qinfo"></small>
       </div>
+    </aside>
+    <aside id="more" class="more card" aria-label="${esc(t('ui.moreLayers'))}">
+      <div class="more-head"><h4>${esc(t('ui.moreLayers'))}</h4><button class="close" type="button" aria-label="${esc(t('ui.close'))}">×</button></div>
+      <div class="more-topics"></div>
+      <div class="more-body"></div>
     </aside>
     <section class="info card" hidden>
       <button class="close" aria-label="${esc(t('ui.close'))}">×</button>
@@ -89,7 +107,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
   // ---- Seitenleiste ----
   const menuBtn = q('.menu');
   function setSidebar(open) { el.classList.toggle('sb-closed', !open); menuBtn.setAttribute('aria-expanded', String(open)); }
-  menuBtn.addEventListener('click', () => setSidebar(el.classList.contains('sb-closed')));
+  menuBtn.addEventListener('click', () => { const open = el.classList.contains('sb-closed'); setSidebar(open); if (open && matchMedia('(max-width: 720px)').matches) el.classList.remove('more-open'); });
 
   // ---- Hell/Dunkel ----
   const modeBtn = q('.uimode');
@@ -121,6 +139,59 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
     if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(input|select|textarea)$/i.test(e.target.tagName)) setMenusHidden(!el.classList.contains('ui-hidden'));
   });
 
+  // ---- Ebenen und Themen (Zustand im Register, hier nur Darstellung) ----
+  const registry = createLayerRegistry();
+  const chipsEl = q('.chips'), moreBody = q('.more-body'), moreTopics = q('.more-topics'), topicsBar = q('.topics'), moreBtn = q('.more-open'), moreEl = q('#more');
+  const isMobile = () => matchMedia('(max-width: 720px)').matches;
+  function setMore(open) {
+    el.classList.toggle('more-open', open); moreBtn.setAttribute('aria-expanded', String(open));
+    if (open && isMobile()) setSidebar(false); // auf dem Handy immer nur eine Schublade
+  }
+  moreBtn.addEventListener('click', () => setMore(!el.classList.contains('more-open')));
+  q('.more .close').addEventListener('click', () => setMore(false));
+  function topicButton(tp, withLabel) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = withLabel ? 'topic wide' : 'topic'; b.dataset.topic = tp;
+    const name = t(`topic.${tp}`);
+    b.innerHTML = topicSvg(tp) + (withLabel ? `<span>${esc(name)}</span>` : '');
+    b.title = name; b.setAttribute('aria-label', name);
+    b.addEventListener('click', () => registry.toggleTopic(tp));
+    return b;
+  }
+  function renderStructure() { // wird bei neuen Ebenen aufgerufen (selten: nur beim Aufbau)
+    const all = registry.all();
+    chipsEl.innerHTML = ''; moreBody.innerHTML = ''; topicsBar.innerHTML = ''; moreTopics.innerHTML = '';
+    for (const tp of TOPICS) if (registry.ofTopic(tp).length) { topicsBar.appendChild(topicButton(tp, false)); moreTopics.appendChild(topicButton(tp, true)); }
+    topicsBar.hidden = !topicsBar.children.length;
+    for (const l of all.filter((x) => x.group === 'main')) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.dataset.layer = l.id; b.textContent = l.label;
+      b.addEventListener('click', () => registry.toggle(l.id));
+      chipsEl.appendChild(b);
+    }
+    const order = [...TOPICS, 'effects'];
+    const sections = [...new Set(all.filter((x) => x.group === 'more').map((x) => x.section))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    for (const s of sections) {
+      const h = document.createElement('h5'); h.textContent = t(`topic.${s}`); moreBody.appendChild(h);
+      for (const l of all.filter((x) => x.group === 'more' && x.section === s)) {
+        const lab = document.createElement('label');
+        lab.innerHTML = `<input type="checkbox" data-layer="${esc(l.id)}"> ${esc(l.label)}`;
+        lab.querySelector('input').addEventListener('change', (e) => registry.set(l.id, e.target.checked));
+        moreBody.appendChild(lab);
+      }
+    }
+    moreBtn.hidden = !sections.length;
+    syncState();
+  }
+  function syncState() {
+    for (const b of chipsEl.children) b.setAttribute('aria-pressed', String(registry.get(b.dataset.layer).on));
+    for (const i of moreBody.querySelectorAll('input')) i.checked = registry.get(i.dataset.layer).on;
+    for (const b of el.querySelectorAll('.topic')) { const st = registry.topicState(b.dataset.topic); b.dataset.state = st; b.setAttribute('aria-pressed', st === 'on' ? 'true' : st === 'mixed' ? 'mixed' : 'false'); }
+  }
+  let pending = false; // mehrere Anmeldungen hintereinander → einmal neu zeichnen
+  let structureDirty = true;
+  registry.onChange(() => { if (pending) return; pending = true; queueMicrotask(() => { pending = false; if (structureDirty) { structureDirty = false; renderStructure(); } else syncState(); }); });
+
   const selLang = el.querySelectorAll('.seg button'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), selPoi = q('.sel-poi'), qinfo = q('.qinfo');
 
   return {
@@ -149,12 +220,13 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
     },
     onSearch(fn) { searchCb = fn; },
     onPick(fn) { pickCb = fn; },
-    addLayer(id, label, checked, cb) {
-      const l = document.createElement('label');
-      l.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''}> ${esc(label)}`;
-      l.querySelector('input').addEventListener('change', (e) => cb(e.target.checked));
-      q('.layer-list').appendChild(l);
+    /** Ebene anmelden. opts: { group: 'main'|'more', topics: [...], section } (siehe layers.js) */
+    addLayer(id, label, checked, cb, opts = {}) {
+      structureDirty = true;
+      registry.register({ id, label, on: checked, apply: cb, ...opts });
     },
+    layers: registry,
+    more: { set: setMore },
     showInfo({ title, sub, rows = [], links = [] }) {
       q('.info h3').textContent = title;
       q('.info .sub').textContent = sub || '';

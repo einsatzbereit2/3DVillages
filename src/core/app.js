@@ -365,9 +365,13 @@ export async function createApp(opts) {
   }
 
   // ---------- Ebenen-Schalter ----------
-  const layerDefs = ['buildings', 'roads', 'land', 'water', 'trees', 'sport'].map((id) => [id, t(`layer.${id}`)]);
-  for (const [id, label] of layerDefs) if (world.layers[id]) ui.addLayer(id, label, true, (on) => (world.layers[id].visible = on));
-  ui.addLayer('tilt', t('layer.tilt'), true, (on) => { tilt.on = on; applyTilt(); });
+  // group: main = Schnellauswahl im Hauptpanel, more = „Weitere Ebenen“; topics: siehe layers.js
+  const layerDefs = [
+    ['buildings', 'main', []], ['roads', 'main', ['transit', 'infra']], ['trees', 'main', ['nature']], ['water', 'main', ['nature']],
+    ['land', 'more', ['nature']], ['sport', 'more', ['leisure']],
+  ];
+  for (const [id, group, topics] of layerDefs) if (world.layers[id]) ui.addLayer(id, t(`layer.${id}`), true, (on) => (world.layers[id].visible = on), { group, topics });
+  ui.addLayer('tilt', t('layer.tilt'), true, (on) => { tilt.on = on; applyTilt(); }, { group: 'more', section: 'effects' });
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------
   pois = buildPois(data, i18n);
@@ -378,7 +382,7 @@ export async function createApp(opts) {
   }
   applyRelief();
   ui.look.showRelief(!!world.terrain);
-  for (const l of pois.layers) { scene.add(l.obj); ui.addLayer(l.id, l.label, l.on ?? true, (on) => (l.obj.visible = on)); }
+  for (const l of pois.layers) { scene.add(l.obj); ui.addLayer(l.id, l.label, l.on ?? true, (on) => (l.obj.visible = on), { group: l.group, topics: l.topics }); }
   pickers.push((ray) => {
     const h = pois.pick(ray);
     return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } };
@@ -451,6 +455,7 @@ export async function createApp(opts) {
     addPicker: (fn) => pickers.push(fn),
     addSearch: (fn) => extraSearch.push(fn),
     flyTo, clearSelection,
-    addLayer(id, label, obj, checked = true) { scene.add(obj); obj.visible = checked; ui.addLayer(id, label, checked, (on) => (obj.visible = on)); },
+    /** Zusatzebene (z. B. Feuerwehr). opts: { group, topics, section } */
+    addLayer(id, label, obj, checked = true, opts = { group: 'more' }) { scene.add(obj); ui.addLayer(id, label, checked, (on) => (obj.visible = on), opts); },
   };
 }

@@ -36,7 +36,7 @@ if (hydrants.length) {
   hydrants.forEach((h, i) => { m.makeTranslation(h.x, 0.5, h.z); inst.setMatrixAt(i, m); });
   inst.castShadow = true;
   inst.frustumCulled = false;
-  app.addLayer('hydranten', `${t('fw.hydrants')} (${hydrants.length})`, inst, true);
+  app.addLayer('hydranten', `${t('fw.hydrants')} (${hydrants.length})`, inst, true, { group: 'main', topics: ['safety'] });
 
   app.addPicker((ray) => {
     if (!inst.visible) return null;
@@ -62,7 +62,7 @@ if (hydrants.length) {
   hydrants.forEach((h, i) => { m.makeTranslation(h.x, 0.9, h.z); cover.setMatrixAt(i, m); });
   cover.frustumCulled = false;
   cover.renderOrder = 2;
-  app.addLayer('abdeckung', t('fw.coverage'), cover, false);
+  app.addLayer('abdeckung', t('fw.coverage'), cover, false, { group: 'more', section: 'safety' });
 }
 
 // ---------- Feuerwehrhäuser ----------
@@ -76,7 +76,7 @@ if (fw.stations.length) {
     ball.position.set(s.x, 68, s.z);
     group.add(cone, ball);
   }
-  app.addLayer('wache', t('fw.station'), group, true);
+  app.addLayer('wache', t('fw.station'), group, true, { group: 'more', topics: ['safety'] });
 
   app.addSearch((terms) => {
     const key = t('fw.stationSearch').toLowerCase();

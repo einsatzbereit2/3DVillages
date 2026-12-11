@@ -163,5 +163,13 @@
  "ui.north": "Reset to north",
  "ui.hideMenus": "Hide menus",
  "ui.showMenus": "Show menus",
- "layer.recycling": "Recycling & waste"
+ "layer.recycling": "Recycling & waste",
+ "ui.topics": "Topics",
+ "ui.moreLayers": "More layers",
+ "topic.transit": "Public transport",
+ "topic.infra": "Infrastructure",
+ "topic.safety": "Public safety",
+ "topic.nature": "Nature & land",
+ "topic.leisure": "Sport & leisure",
+ "topic.effects": "Effects"
 }

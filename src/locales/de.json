@@ -163,5 +163,13 @@
  "ui.north": "Nach Norden ausrichten",
  "ui.hideMenus": "Menüs ausblenden",
  "ui.showMenus": "Menüs einblenden",
- "layer.recycling": "Müll & Altstoffe"
+ "layer.recycling": "Müll & Altstoffe",
+ "ui.topics": "Themen",
+ "ui.moreLayers": "Weitere Ebenen",
+ "topic.transit": "Öffentlicher Verkehr",
+ "topic.infra": "Infrastruktur",
+ "topic.safety": "Sicherheit & Notfall",
+ "topic.nature": "Natur & Flächen",
+ "topic.leisure": "Sport & Freizeit",
+ "topic.effects": "Effekte"
 }
