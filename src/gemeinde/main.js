@@ -1,7 +1,7 @@
 // Öffentliche Variante für die Gemeindewebseite. Enthält ausschließlich öffentliche Kartendaten.
 // Ort, Titel und Standard-Stil kommen aus places/<ort>/place.json (siehe vite.config.js).
 import { createApp } from '../core/app.js';
-import { spielzeug, realistisch } from '../core/themes.js';
+import { spielzeug, realistisch, grau } from '../core/themes.js';
 
 createApp({
   container: document.getElementById('app'),
@@ -9,6 +9,6 @@ createApp({
   mode: 'gemeinde',
   title: __PLACE__.title,
   subtitle: __PLACE__.subtitle,
-  themes: [spielzeug, realistisch],
+  themes: [spielzeug, realistisch, grau],
   defaultTheme: __PLACE__.theme,
 });

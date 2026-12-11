@@ -90,4 +90,31 @@ export const einsatz = {
   light: light({ hemiDay: 2.1, sun: 4.0, hemiSky: '#ffffff', hemiGround: '#d0d0cc', sunDay: '#fffaf0', sunWarm: '#ffc08a' }),
 };
 
-export const ALL_THEMES = { spielzeug, realistisch, einsatz };
+// Grau: einfarbiges Architekturmodell (Gips/Ton) – Form und Schatten statt Farbe
+export const grau = {
+  id: 'grau',
+  label: 'Grau (Architekturmodell)',
+  palette: {
+    ground: '#c9c9c7', field: '#d2d2d0', urban: '#c4c4c2', green: '#cbcbc8', wood: '#b4b5b2', pitch: '#c1c2bf',
+    cemetery: '#bebfbc', playground: '#cfcfcb',
+    parking: '#b6b6b4', court: '#bdbdba', mark: '#f2f2f0', devices: ['#e6e6e3', '#d8d8d5', '#cdcdca', '#dfdfdc', '#c4c4c1'],
+    water: '#a9adb0', stream: '#a0a5a9',
+    roads: ['#e9e9e7', '#e1e1df', '#d8d8d6', '#cfcfcd'],
+    rail: '#8f8f8d',
+    walls: [
+      ['#f0f0ee', '#eaeae8', '#f4f4f2', '#e5e5e3', '#eeeeec', '#e8e8e6'],
+      ['#e2e2e0', '#dcdcda', '#e7e7e5', '#d6d6d4', '#e0e0de', '#d9d9d7'],
+      ['#f6f6f4', '#f1f1ef', '#fafaf8', '#ececea', '#f4f4f2', '#efefed'],
+      ['#d6d6d4', '#d0d0ce', '#dbdbd9', '#cacac8', '#d4d4d2', '#cdcdcb'],
+    ],
+    roofs: ['#9d9d9b', '#92928f', '#a6a6a4', '#8a8a88', '#989896', '#aaaaa8'],
+    roofsGray: ['#8f8f8d', '#858583', '#999997', '#7e7e7c'],
+    treeTrunk: '#8b8b88', treeCrown: '#b8b9b5',
+  },
+  sky: { day: '#e4e6e8', night: '#0f1218', dusk: '#cfc7c0' },
+  fog: [3200, 9000],
+  tilt: 0.3,
+  light: light({ hemiDay: 1.8, sun: 4.0, hemiSky: '#f4f5f6', hemiGround: '#bdbdb8', sunDay: '#fff8ee' }),
+};
+
+export const ALL_THEMES = { spielzeug, realistisch, grau, einsatz };

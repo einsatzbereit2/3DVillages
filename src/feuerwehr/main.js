@@ -2,7 +2,7 @@
 // Diese Datei und data/feuerwehr.json gehören NIE in den öffentlichen Build.
 import * as THREE from 'three';
 import { createApp } from '../core/app.js';
-import { einsatz, spielzeug, realistisch } from '../core/themes.js';
+import { einsatz, spielzeug, realistisch, grau } from '../core/themes.js';
 
 const app = await createApp({
   container: document.getElementById('app'),
@@ -10,7 +10,7 @@ const app = await createApp({
   mode: 'feuerwehr',
   title: __PLACE__.title,
   subtitle: __PLACE__.subtitle,
-  themes: [einsatz, spielzeug, realistisch],
+  themes: [einsatz, spielzeug, realistisch, grau],
   defaultTheme: __PLACE__.theme,
   extraSourcesHtml: `<p><b>Interne Ebenen:</b> Hydranten und Löschwasserstellen stammen aus OpenStreetMap und, falls vorhanden,
   aus dem Hydrantenplan der Gemeinde/Feuerwehr (<code>data/&lt;ort&gt;/internal-src/hydranten.csv</code>). Die Daten können unvollständig oder veraltet sein;
