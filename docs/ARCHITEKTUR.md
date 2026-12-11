@@ -183,3 +183,9 @@ Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 - **Anordnung auf der Karte:** links oben die wichtigsten Ebenen untereinander (`.layers`), links unten „Darstellung“ (Stil, Qualität, Gelände, Punkte; ab 1000 px Breite offen, sonst hinter einem Knopf), rechts Nordpfeil, Auge (blendet alle Menüs aus) und die Themen-Leiste.
 - **Hamburger-Menü:** schiebt eine Seitenleiste von links über die volle Höhe herein (`.drawer`, nur Verschieben, kein Ein-/Ausblenden des Layouts). Inhalt: Themen und „Weitere Ebenen“ nach Abschnitten. Schließen: ×, Klick daneben (Abdunklung) oder Esc. Geschlossen ist sie `inert` (nicht per Tab erreichbar). `place.json` → `ui.sidebar` (`open`/`closed`, Standard geschlossen) und `?sidebar=` steuern den Anfangszustand.
 - **Feuerwehr-Ebenen** melden sich nur in der internen Variante an; der öffentliche Build enthält ihre Namen nicht (`verify-public`).
+
+## 13. Notfall-Ebene (öffentlich)
+- Arten (`KINDS` in `pois.js`, Glyphen in `symbols.js`): `fire` (Feuerwehr), `police`, `ambulance` (Rettungsstation), `siren`, `sos` (Notrufsäule), dazu `defi`. Alle in der Ebene „Notfall“ (Thema Sicherheit, Hauptpanel).
+- Quelle in OSM: `amenity=fire_station|police`, `emergency=ambulance_station|siren|phone|defibrillator` (`POI_KIND` in `build-data.mjs`).
+- Einrichtungen sind in OSM oft Gebäude: `build-data` ermittelt die Dachhöhe (`h`) des Gebäudes, in dem der Punkt liegt, und das Symbol schwebt darüber. Gebäude und Gelände derselben Einrichtung werden auf 60 m zusammengefasst.
+- Nur öffentlich Bekanntes gehört hierher. Löschwasser (Hydranten, Behälter, Saugstellen) bleibt in der Feuerwehr-Variante.

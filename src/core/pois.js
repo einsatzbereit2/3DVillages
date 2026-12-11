@@ -8,6 +8,11 @@ export const KINDS = {
   bus: { color: 0xf2c200, layer: 'stops' },
   rail: { color: 0xd43a2f, layer: 'stops' },
   defi: { color: 0x2fa35a, layer: 'emergency', pulse: true }, // Herzschlag-Animation
+  fire: { color: 0xd32f2f, layer: 'emergency' },
+  police: { color: 0x1e4fb8, layer: 'emergency' },
+  ambulance: { color: 0xef6c00, layer: 'emergency' },
+  siren: { color: 0x8e24aa, layer: 'emergency' },
+  sos: { color: 0x546e7a, layer: 'emergency' },
   recycling: { color: 0x3a7bd5, layer: 'recycling' },
   water: { color: 0x3aa6c8, layer: 'service' },
   wc: { color: 0x8a6fd0, layer: 'service' },

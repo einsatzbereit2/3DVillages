@@ -369,12 +369,30 @@ const POI_KIND = [
   ['defi', 'Defibrillator', (t) => t.emergency === 'defibrillator'],
   ['recycling', 'Altstoffsammlung', (t) => t.amenity === 'recycling'],
   ['water', 'Trinkwasser', (t) => t.amenity === 'drinking_water'],
+  ['fire', 'Feuerwehr', (t) => t.amenity === 'fire_station'],
+  ['police', 'Polizei', (t) => t.amenity === 'police'],
+  ['ambulance', 'Rettungsstation', (t) => t.emergency === 'ambulance_station'],
+  ['siren', 'Sirene', (t) => t.emergency === 'siren'],
+  ['sos', 'Notrufsäule', (t) => t.emergency === 'phone'],
   ['wc', 'WC', (t) => t.amenity === 'toilets'],
   ['charge', 'Ladestation', (t) => t.amenity === 'charging_station'],
 ];
 // Orte: Schlüssel (Übersetzung: place.<schlüssel>)
 const PLACE_KEYS = new Set(['restaurant', 'cafe', 'fast_food', 'pub', 'bar', 'pharmacy', 'bank', 'post_office', 'doctors', 'dentist', 'clinic', 'kindergarten', 'school', 'library', 'community_centre', 'townhall', 'place_of_worship', 'fuel', 'police', 'fire_station', 'hotel', 'museum', 'supermarket', 'bakery', 'butcher', 'hairdresser', 'convenience']);
 const pois = [], lamps = [], places = [];
+// Höhe (m) des Gebäudes, in dem ein Punkt liegt: schwebende Symbole sitzen dann über dem Dach
+function roofHeightAt(x, z) {
+  let best = 0;
+  for (const b of buildings) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < b.p.length; i += 2) { minX = Math.min(minX, b.p[i]); maxX = Math.max(maxX, b.p[i]); minZ = Math.min(minZ, b.p[i + 1]); maxZ = Math.max(maxZ, b.p[i + 1]); }
+    if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+    const ring = []; for (let i = 0; i < b.p.length; i += 2) ring.push([b.p[i], b.p[i + 1]]);
+    if (pointInPoly(x, z, ring)) best = Math.max(best, b.h + (b.rr || 0));
+  }
+  return best;
+}
+const ROOF_KINDS = new Set(['fire', 'police', 'ambulance']); // Punkte, die meist ein Gebäude sind
 const centerOf = (el) => {
   if (el.type === 'node') return P.project(el.lat, el.lon);
   if (el.geometry) return centroid(proj(el.geometry));
@@ -392,7 +410,8 @@ for (const el of raw.elements) {
   const poi = POI_KIND.find(([, , test]) => test(t));
   if (poi && el.type !== 'relation') {
     const c = centerOf(el); if (!c) continue;
-    pois.push({ k: poi[0], x: r1(c[0]), z: r1(c[1]), n: t.name || undefined, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, note: t.description || t.operator || t.network || t.ref || undefined, lines: t.route_ref || undefined });
+    const roof = ROOF_KINDS.has(poi[0]) ? roofHeightAt(c[0], c[1]) : 0;
+    pois.push({ k: poi[0], x: r1(c[0]), z: r1(c[1]), h: roof > 0 ? r1(roof) : undefined, n: t.name || undefined, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, note: t.description || t.operator || t.network || t.ref || undefined, lines: t.route_ref || undefined });
     continue;
   }
   const AREA_KEYS = new Set(['pitch', 'sports_centre', 'park', 'playground', 'garden']);
@@ -413,7 +432,9 @@ if (fs.existsSync(customFile)) {
 }
 // Haltestellen, die in OSM doppelt (Punkt + Bahnsteig) vorkommen, zusammenfassen (15 m)
 const poiDedup = [];
-for (const p of pois) if (!poiDedup.some((q) => q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < 15)) poiDedup.push(p);
+// Einrichtungen (Feuerwehr, Polizei, Rettung) stehen in OSM oft als Gebäude und als Gelände: größerer Umkreis, Gebäude (mit Höhe) zuerst
+const DEDUP_R = { fire: 60, police: 60, ambulance: 60 };
+for (const p of [...pois].sort((a, b) => (b.h ? 1 : 0) - (a.h ? 1 : 0))) if (!poiDedup.some((q) => q.k === p.k && Math.hypot(q.x - p.x, q.z - p.z) < (DEDUP_R[p.k] || 15))) poiDedup.push(p);
 const placeDedup = [];
 for (const p of places) if (!placeDedup.some((q) => q.n === p.n && Math.hypot(q.x - p.x, q.z - p.z) < 40)) placeDedup.push(p);
 // Unbenannte Spielplätze und Sportfelder auffindbar machen (wenn kein benannter Ort in der Nähe ist)

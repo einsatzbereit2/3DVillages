@@ -14,7 +14,7 @@ export function validateScene(s) {
   }
   for (const k of ['roads', 'rails', 'waterways', 'trees', 'lamps', 'pois', 'places']) arr(k);
   need(s.land && typeof s.land === 'object', 'land fehlt');
-  for (const p of s.pois || []) if (!(Number.isFinite(p.x) && Number.isFinite(p.z) && typeof p.k === 'string') || (p.c !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.c))) { err.push('pois: ungültiger Eintrag'); break; }
+  for (const p of s.pois || []) if (!(Number.isFinite(p.x) && Number.isFinite(p.z) && typeof p.k === 'string') || (p.c !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.c)) || (p.h !== undefined && !(p.h >= 0))) { err.push('pois: ungültiger Eintrag'); break; }
   for (const t of s.trees || []) if (!(t.length >= 2 && Number.isFinite(t[0]) && Number.isFinite(t[1]))) { err.push('trees: ungültiger Eintrag'); break; }
   const tg = s.terrainGrid;
   if (tg) {

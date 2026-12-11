@@ -21,6 +21,7 @@ const USED = new Set([
   'leisure=park', 'leisure=garden', 'leisure=nature_reserve', 'leisure=pitch', 'leisure=sports_centre', 'leisure=playground',
   'amenity=recycling', 'amenity=drinking_water', 'amenity=toilets', 'amenity=charging_station', 'amenity=grave_yard',
   'emergency=defibrillator', 'emergency=fire_hydrant', 'amenity=fire_station', 'highway=street_lamp', 'highway=bus_stop',
+  'amenity=police', 'emergency=ambulance_station', 'emergency=siren', 'emergency=phone', 'natural=tree_row', 'amenity=parking',
 ]);
 const SEARCH_ONLY = new Set(['restaurant', 'cafe', 'fast_food', 'pub', 'bar', 'pharmacy', 'bank', 'post_office', 'doctors', 'dentist', 'clinic', 'kindergarten', 'school', 'library', 'community_centre', 'townhall', 'place_of_worship', 'fuel', 'police', 'hotel', 'museum']);
 

@@ -132,3 +132,8 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - „Service & Notfall“ getrennt: **Notfall** (Defibrillatoren; Hauptpanel, Thema Sicherheit) und **Service** (Trinkwasser, WC, Ladestationen; „Weitere Ebenen“, Thema Infrastruktur).
 - Straßen & Gleise gehören zu keinem Thema mehr: ein Themenklick darf die Straßen nicht ausblenden.
 - Müll & Altstoffe bleibt standardmäßig aus.
+
+## Etappe 12: Notfall-Ebene
+- Feuerwehr, Polizei, Rettung, Sirenen und Notrufsäulen aus OSM als schwebende Symbole über den Gebäuden; öffentlich.
+- Hydranten und Löschwasser bleiben intern.
+- Offen: Einrichtungen (Apotheke, Arzt, Schule …), Sehenswürdigkeiten, Strom.

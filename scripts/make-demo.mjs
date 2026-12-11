@@ -86,6 +86,10 @@ for (let x = -480; x <= 480; x += 24) { node(x, -6, { natural: 'tree' }); node(x
 for (const z of [0, -120, 120]) for (let x = -440; x <= 440; x += 110) node(x + rr(-8, 8), z + 4, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'underground', 'fire_hydrant:diameter': '100' });
 for (const x of [-300, 0, 300]) for (const z of [-200, 200]) node(x + 4, z, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'pillar', 'fire_hydrant:diameter': '80' });
 node(-165, 30, { amenity: 'fire_station', name: 'Feuerwehr (Demo)' });
+way(rect(120, 60, 22, 14), { building: 'yes', amenity: 'police', name: 'Polizei (Demo)', 'building:levels': '2' });
+node(-60, 70, { emergency: 'ambulance_station', name: 'Rettung (Demo)' });
+node(40, 90, { emergency: 'siren' });
+node(-300, 8, { emergency: 'phone' });
 
 // Friedhof, Spielplatz, Haltestellen, Laternen, Service-Punkte, ein Geschäft
 way(rect(-90, 300, 120, 70), { landuse: 'cemetery', name: 'Friedhof (Demo)' });

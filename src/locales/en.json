@@ -172,5 +172,10 @@
  "topic.nature": "Nature & land",
  "topic.leisure": "Sport & leisure",
  "topic.effects": "Effects",
- "layer.emergency": "Emergency"
+ "layer.emergency": "Emergency",
+ "poi.fire": "Fire station",
+ "poi.police": "Police",
+ "poi.ambulance": "Ambulance station",
+ "poi.siren": "Siren",
+ "poi.sos": "Emergency phone"
 }

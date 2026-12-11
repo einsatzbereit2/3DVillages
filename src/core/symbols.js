@@ -51,6 +51,26 @@ const GLYPHS = {
       c.beginPath(); c.roundRect(x - 1.7, 15, 1.4, 4.6, 0.5); c.roundRect(x + 0.3, 15, 1.4, 4.6, 0.5); c.fill();
     }
   },
+  fire(c, cut) {
+    c.fill(new Path2D('M12.4 3.200c.6 3.4 4.8 5.2 4.8 9.600A5.2 5.2 0 0 1 12 18a5.2 5.2 0 0 1-5.2-5.200c0-2.2 1.1-3.7 2.4-5 .1 1.6.8 2.6 1.7 3.100C10.7 8.6 11 5.6 12.4 3.200z'));
+    cut(() => c.fill(new Path2D('M12 17.300a2.3 2.3 0 0 1-2.3-2.300c0-1.4 1.1-2.2 1.9-3.2.2.9.7 1.3 1.1 1.6.5-.5.7-1.1.7-1.8 1 .8 1.7 1.8 1.7 3.100A2.3 2.3 0 0 1 12 17.300z')));
+  },
+  police(c, cut) {
+    c.fill(new Path2D('M12 3.500l6.5 2.400v5.200c0 4.3-2.8 7.1-6.5 9.1-3.7-2-6.5-4.8-6.5-9.100V5.900z'));
+    cut(() => { c.beginPath(); c.moveTo(12, 7.2); c.lineTo(13.1, 10.2); c.lineTo(16.3, 10.3); c.lineTo(13.8, 12.2); c.lineTo(14.7, 15.3); c.lineTo(12, 13.5); c.lineTo(9.3, 15.3); c.lineTo(10.2, 12.2); c.lineTo(7.7, 10.3); c.lineTo(10.9, 10.2); c.closePath(); c.fill(); });
+  },
+  ambulance(c) {
+    c.beginPath(); c.roundRect(9.8, 4.5, 4.4, 15, 1.2); c.roundRect(4.5, 9.8, 15, 4.4, 1.2); c.fill();
+  },
+  siren(c) {
+    c.beginPath(); c.moveTo(5.5, 9.8); c.lineTo(9.2, 9.8); c.lineTo(13.8, 6); c.lineTo(13.8, 18); c.lineTo(9.2, 14.2); c.lineTo(5.5, 14.2); c.closePath(); c.fill();
+    c.lineWidth = 1.7; c.lineCap = 'round';
+    c.beginPath(); c.arc(13.8, 12, 3.6, -0.9, 0.9); c.stroke();
+    c.beginPath(); c.arc(13.8, 12, 6.6, -0.9, 0.9); c.stroke();
+  },
+  sos(c) {
+    c.font = 'bold 8.600px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SOS', 12, 12.4);
+  },
   charge(c, cut) {
     c.beginPath(); c.moveTo(13.4, 4.4); c.lineTo(7.2, 13.2); c.lineTo(11.2, 13.2); c.lineTo(10.2, 19.6); c.lineTo(16.8, 10.4); c.lineTo(12.6, 10.4); c.closePath(); c.fill();
   },
@@ -143,7 +163,7 @@ export function createSymbolSet({ sizeM = 9, minPx = 24, maxPx = 56, lift = 14 }
       const st = styleOf(p.k);
       col.set(p.c || st.color);
       tint.set([col.r, col.g, col.b], i * 3);
-      pos.set([p.x, 0.3, p.z], i * 3);
+      pos.set([p.x, 0.3 + (p.h || 0), p.z], i * 3);
       info.set([Math.max(GLYPH_IDS.indexOf(p.k), 0), (i * 2.399) % 6.283, st.pulse ? 1 : 0], i * 3);
     });
     const geo = new THREE.InstancedBufferGeometry();
@@ -168,7 +188,7 @@ export function createSymbolSet({ sizeM = 9, minPx = 24, maxPx = 56, lift = 14 }
   function elevate(heightAt, relief) {
     for (const l of layers) {
       l.list.forEach((p, i) => {
-        const y = 0.3 + heightAt(p.x, p.z) * relief;
+        const y = 0.3 + heightAt(p.x, p.z) * relief + (p.h || 0); // p.h: Dachhöhe, wenn der Punkt ein Gebäude ist
         l.iPos.setY(i, y);
         m4.compose(tv.set(p.x, y, p.z), q0, sc.set(1, uniforms.uLift.value, 1)); l.stems.setMatrixAt(i, m4);
       });
