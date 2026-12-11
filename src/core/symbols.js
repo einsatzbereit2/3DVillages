@@ -78,6 +78,44 @@ const GLYPHS = {
     cut(() => { c.beginPath(); c.rect(-0.7, -3.6, 1.4, 7.2); c.fill(); });
     c.restore();
   },
+  restaurant(c) {
+    c.lineWidth = 1.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(6.5, 5); c.lineTo(6.5, 10); c.moveTo(10.5, 5); c.lineTo(10.5, 10); c.moveTo(8.5, 5); c.lineTo(8.5, 19.5); c.moveTo(6.5, 10); c.quadraticCurveTo(8.5, 12.5, 10.5, 10); c.stroke();
+    c.beginPath(); c.moveTo(15.5, 19.5); c.lineTo(15.5, 5); c.quadraticCurveTo(18.8, 7, 18.5, 12.5); c.lineTo(15.5, 13); c.closePath(); c.fill();
+  },
+  cafe(c) {
+    c.beginPath(); c.moveTo(6, 9); c.lineTo(15, 9); c.lineTo(14, 16); c.quadraticCurveTo(13.7, 18, 12, 18); c.lineTo(9, 18); c.quadraticCurveTo(7.3, 18, 7, 16); c.closePath(); c.fill();
+    c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath(); c.arc(15.5, 12, 2.2, -1.4, 1.4); c.stroke();
+    c.beginPath(); c.roundRect(5, 19, 11, 1.4, 0.7); c.fill();
+    c.beginPath(); c.moveTo(9.5, 4.5); c.quadraticCurveTo(8.5, 6, 9.5, 7.5); c.moveTo(12, 4.5); c.quadraticCurveTo(11, 6, 12, 7.5); c.stroke();
+  },
+  pub(c, cut) {
+    c.beginPath(); c.roundRect(6, 8, 9, 11.5, 1.5); c.fill();
+    c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath(); c.arc(15.5, 13, 2.6, -1.3, 1.3); c.stroke();
+    c.beginPath(); c.arc(8.5, 7.4, 2, 0, 7); c.arc(11, 6.5, 2.3, 0, 7); c.arc(13.3, 7.4, 2, 0, 7); c.fill();
+    cut(() => { c.fillRect(8.2, 11, 1.2, 6.5); c.fillRect(11.4, 11, 1.2, 6.5); });
+  },
+  museum(c) {
+    c.beginPath(); c.moveTo(12, 4.5); c.lineTo(20, 9); c.lineTo(4, 9); c.closePath(); c.fill();
+    c.fillRect(5.5, 10.5, 2.2, 6.5); c.fillRect(10.9, 10.5, 2.2, 6.5); c.fillRect(16.3, 10.5, 2.2, 6.5); c.fillRect(4, 18, 16, 2);
+  },
+  sight(c) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3.8 : 8.4; c.lineTo(12 + r * Math.cos(a), 12.6 + r * Math.sin(a)); }
+    c.closePath(); c.fill();
+  },
+  memorial(c) {
+    c.beginPath(); c.roundRect(10.6, 4, 2.8, 16, 0.6); c.roundRect(7, 8, 10, 2.8, 0.6); c.fill();
+  },
+  picnic(c) {
+    c.fillRect(5, 10, 14, 2);
+    c.beginPath(); c.moveTo(8, 12); c.lineTo(5.8, 19); c.lineTo(7.7, 19); c.lineTo(10, 12); c.closePath(); c.moveTo(16, 12); c.lineTo(18.2, 19); c.lineTo(16.3, 19); c.lineTo(14, 12); c.closePath(); c.fill();
+    c.fillRect(3.5, 14.5, 5, 1.3); c.fillRect(15.5, 14.5, 5, 1.3);
+  },
+  park(c) {
+    c.beginPath(); c.arc(12, 10, 5.6, 0, 7); c.fill(); c.fillRect(11, 13, 2, 7); c.fillRect(8, 19, 8, 1.4);
+  },
   siren(c) {
     c.beginPath(); c.moveTo(5.5, 9.8); c.lineTo(9.2, 9.8); c.lineTo(13.8, 6); c.lineTo(13.8, 18); c.lineTo(9.2, 14.2); c.lineTo(5.5, 14.2); c.closePath(); c.fill();
     c.lineWidth = 1.7; c.lineCap = 'round';

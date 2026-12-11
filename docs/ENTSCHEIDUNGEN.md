@@ -140,3 +140,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 
 ## Etappe 13: Gesundheit in der Notfall-Ebene
 - Ärzte, Zahnärzte, Apotheken und Trinkwasser kommen in die Ebene „Notfall & Gesundheit“; Toiletten bleiben unter „Service“, weil sie kein Notfallthema sind.
+
+## Etappe 14: Thema „Unterwegs“
+- Orte für Spaziergänge und Ausflüge (Lokale, Sehenswürdigkeiten, Rast, Parks, WC) als eigenes Thema, getrennt von Sicherheit und Gesundheit.
+- Rast & Parks standardmäßig aus, damit die Karte ruhig bleibt.

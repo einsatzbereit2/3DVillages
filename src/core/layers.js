@@ -6,7 +6,7 @@
 //   topics  Themen, zu denen die Ebene gehört (ein Klick auf das Thema schaltet alle seine Ebenen gemeinsam)
 //   section Überschrift in „Weitere Ebenen“ (Standard: erstes Thema, sonst 'effects')
 // Themen-Kennungen: siehe TOPICS; Beschriftung in den Wörterbüchern unter topic.<id>.
-export const TOPICS = ['transit', 'infra', 'safety', 'nature', 'leisure'];
+export const TOPICS = ['transit', 'infra', 'safety', 'around', 'nature', 'leisure'];
 
 export function createLayerRegistry() {
   const layers = new Map();

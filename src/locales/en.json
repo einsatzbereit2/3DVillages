@@ -180,5 +180,17 @@
  "poi.sos": "Emergency phone",
  "poi.doctor": "Doctor",
  "poi.dentist": "Dentist",
- "poi.pharmacy": "Pharmacy"
+ "poi.pharmacy": "Pharmacy",
+ "topic.around": "Out & about",
+ "layer.food": "Food & drink",
+ "layer.sights": "Sights",
+ "layer.rest": "Rest & parks",
+ "poi.restaurant": "Restaurant",
+ "poi.cafe": "Café",
+ "poi.pub": "Pub / bar",
+ "poi.museum": "Museum",
+ "poi.sight": "Sight",
+ "poi.memorial": "Memorial / wayside cross",
+ "poi.picnic": "Picnic site",
+ "poi.park": "Park"
 }

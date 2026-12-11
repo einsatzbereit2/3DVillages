@@ -111,6 +111,11 @@ test('Symbole: jede POI-Art hat eine Glyphe und eine Farbe', async () => {
   for (const [k, v] of Object.entries(KINDS)) {
     assert.ok(GLYPH_IDS.includes(k), `Glyphe fehlt für ${k}`);
     assert.ok(Number.isInteger(v.color), `Farbe fehlt für ${k}`);
+    for (const l of ['de', 'en']) {
+      const { readFileSync } = await import('node:fs');
+      const d = JSON.parse(readFileSync(new URL(`../src/locales/${l}.json`, import.meta.url)));
+      assert.ok(d[`poi.${k}`], `${l}: poi.${k} fehlt`); assert.ok(d[`layer.${v.layer}`], `${l}: layer.${v.layer} fehlt`);
+    }
   }
 });
 

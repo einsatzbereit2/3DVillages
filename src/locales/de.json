@@ -180,5 +180,17 @@
  "poi.sos": "Notrufsäule",
  "poi.doctor": "Arzt",
  "poi.dentist": "Zahnarzt",
- "poi.pharmacy": "Apotheke"
+ "poi.pharmacy": "Apotheke",
+ "topic.around": "Unterwegs",
+ "layer.food": "Lokale",
+ "layer.sights": "Sehenswürdigkeiten",
+ "layer.rest": "Rast & Parks",
+ "poi.restaurant": "Restaurant",
+ "poi.cafe": "Café",
+ "poi.pub": "Gasthaus / Bar",
+ "poi.museum": "Museum",
+ "poi.sight": "Sehenswürdigkeit",
+ "poi.memorial": "Denkmal / Wegkreuz",
+ "poi.picnic": "Rastplatz",
+ "poi.park": "Park"
 }

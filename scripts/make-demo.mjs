@@ -87,6 +87,11 @@ for (const z of [0, -120, 120]) for (let x = -440; x <= 440; x += 110) node(x + 
 for (const x of [-300, 0, 300]) for (const z of [-200, 200]) node(x + 4, z, { emergency: 'fire_hydrant', 'fire_hydrant:type': 'pillar', 'fire_hydrant:diameter': '80' });
 node(-165, 30, { amenity: 'fire_station', name: 'Feuerwehr (Demo)' });
 way(rect(120, 60, 22, 14), { building: 'yes', amenity: 'police', name: 'Polizei (Demo)', 'building:levels': '2' });
+node(200, 70, { amenity: 'restaurant', name: 'Gasthaus (Demo)' });
+node(240, 80, { amenity: 'cafe', name: 'Café (Demo)' });
+node(-100, 110, { tourism: 'museum', name: 'Heimatmuseum (Demo)' });
+node(-250, 120, { historic: 'wayside_cross' });
+node(300, 150, { tourism: 'picnic_site', name: 'Rastplatz (Demo)' });
 node(-60, 70, { emergency: 'ambulance_station', name: 'Rettung (Demo)' });
 way(rect(-20, -60, 20, 14), { building: 'yes', amenity: 'pharmacy', name: 'Apotheke (Demo)' });
 way(rect(60, -60, 20, 14), { building: 'yes', amenity: 'doctors', name: 'Dr. Muster (Demo)' });

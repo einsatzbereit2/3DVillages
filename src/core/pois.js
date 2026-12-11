@@ -13,6 +13,14 @@ export const KINDS = {
   ambulance: { color: 0xef6c00, layer: 'emergency' },
   siren: { color: 0x8e24aa, layer: 'emergency' },
   sos: { color: 0x546e7a, layer: 'emergency' },
+  restaurant: { color: 0xff7043, layer: 'food' },
+  cafe: { color: 0x8d6e63, layer: 'food' },
+  pub: { color: 0xc0792b, layer: 'food' },
+  museum: { color: 0x3949ab, layer: 'sights' },
+  sight: { color: 0xd4a017, layer: 'sights' },
+  memorial: { color: 0x78909c, layer: 'sights' },
+  picnic: { color: 0x6d8f3a, layer: 'rest' },
+  park: { color: 0x388e3c, layer: 'rest' },
   recycling: { color: 0x3a7bd5, layer: 'recycling' },
   doctor: { color: 0xd81b60, layer: 'emergency' },
   dentist: { color: 0xf06292, layer: 'emergency' },
@@ -21,10 +29,10 @@ export const KINDS = {
   wc: { color: 0x8a6fd0, layer: 'service' },
   charge: { color: 0x2fb5a0, layer: 'service' },
 };
-const LAYERS = ['stops', 'emergency', 'service', 'recycling'];
+const LAYERS = ['stops', 'emergency', 'service', 'food', 'sights', 'rest', 'recycling'];
 // Ebenen-Zuordnung: group main/more und Themen (siehe layers.js)
-const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, emergency: { group: 'main', topics: ['safety'] }, service: { group: 'more', topics: ['infra'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
-const DEFAULT_OFF = new Set(['recycling']); // viele Punkte, wenig Nutzen → nur auf Wunsch // Beschriftung: layer.<id> in src/locales
+const LAYER_META = { stops: { group: 'main', topics: ['transit'] }, emergency: { group: 'main', topics: ['safety'] }, service: { group: 'more', topics: ['infra', 'around'] }, food: { group: 'more', topics: ['around'] }, sights: { group: 'more', topics: ['around'] }, rest: { group: 'more', topics: ['around'] }, recycling: { group: 'more', topics: ['infra'] }, lamps: { group: 'more', topics: ['infra'] } };
+const DEFAULT_OFF = new Set(['recycling', 'rest']); // viele Punkte, wenig Nutzen → nur auf Wunsch // Beschriftung: layer.<id> in src/locales
 
 function colored(g, hex) {
   g = g.index ? g.toNonIndexed() : g;

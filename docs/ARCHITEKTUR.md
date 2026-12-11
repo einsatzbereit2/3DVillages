@@ -191,3 +191,9 @@ Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 - Nur öffentlich Bekanntes gehört hierher. Löschwasser (Hydranten, Behälter, Saugstellen) bleibt in der Feuerwehr-Variante.
 
 Ergänzung Notfall-Ebene („Notfall & Gesundheit“): Ärzte (`amenity=doctors`, `healthcare=doctor`, `office=physician`), Zahnärzte, Apotheken und Trinkwasser (`amenity=drinking_water`) gehören dazu. Toiletten und Ladestationen bleiben in „Service“. Liegen verschiedene Arten im selben Haus (Apotheke und Arztpraxis), setzt `build-data` die Symbole nebeneinander (je 8 m), damit keines das andere verdeckt.
+
+## 14. Thema „Unterwegs“
+- Neues Thema `around` (Ortsnadel in der Themenleiste) mit den Ebenen **Lokale** (Restaurant, Café, Gasthaus/Bar), **Sehenswürdigkeiten** (Museum, Burg/Denkmal/Aussicht, Wegkreuz/Gedenkstein), **Rast & Parks** (Rastplatz, benannte Parks) und **Service** (WC, Ladestationen; zusätzlich unter Infrastruktur).
+- OSM-Quellen: `amenity=restaurant|fast_food|cafe|pub|bar`, `tourism=museum|attraction|viewpoint|picnic_site`, `historic=castle|monument|ruins|manor|memorial|wayside_shrine|wayside_cross`, `leisure=park` mit Namen.
+- Standardmäßig an: Lokale und Sehenswürdigkeiten; aus: Rast & Parks, Müll & Altstoffe (`DEFAULT_OFF` in `pois.js`).
+- Neue Art ergänzen: Eintrag in `POI_KIND` (build-data), `KINDS` (pois.js), Glyphe (symbols.js), Übersetzungen `poi.<art>` und `layer.<ebene>`; der Test `Symbole: jede POI-Art …` prüft das.
