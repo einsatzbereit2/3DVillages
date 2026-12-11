@@ -10,10 +10,10 @@ import { createTerrain } from './terrain.js';
 
 // Klassen-IDs (Vertex-Attribut "cls")
 const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, golf: 9, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41, resi: 50, comm: 51, indus: 52 };
-const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus]];
+const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus]];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
-const Y = { field: 0, urban: 0.06, resi: 0.06, comm: 0.06, indus: 0.06, golf: 0.15, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, court: 0.25, parking: 0.26, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
+const Y = { field: 0, urban: 0.06, resi: 0.06, comm: 0.06, indus: 0.06, golf: 0.15, sand: 0.22, green: 0.12, wood: 0.18, cemetery: 0.2, playground: 0.22, pitch: 0.24, court: 0.25, parking: 0.26, water: 0.3, stream: 0.36, path: 0.42, service: 0.48, minor: 0.54, major: 0.6, rail: 0.66 };
 
 function shapeFrom(p) {
   const s = new THREE.Shape();

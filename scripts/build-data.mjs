@@ -182,7 +182,8 @@ function landKind(t) {
   if (t.landuse === 'cemetery' || t.amenity === 'grave_yard') return 'cemetery';
   if (t.leisure === 'playground') return 'playground';
   if (t.amenity === 'parking' && !['multi-storey', 'underground', 'rooftop'].includes(t.parking)) return 'parking';
-  if (t.golf === 'bunker') return 'playground'; // Sandfarbe
+  if (t.golf === 'bunker') return 'sand'; // Sandfarbe, aber kein Spielplatz (sonst würden Bunker Spielgeräte bekommen)
+  if (t.golf === 'water_hazard') return 'water';
   if (t.leisure === 'golf_course' || ['fairway', 'green', 'tee'].includes(t.golf)) return 'golf';
   if (t.golf === 'rough') return 'green';
   if (t.leisure === 'pitch' && t.sport === 'beachvolleyball') return 'playground'; // Sandfarbe
@@ -196,7 +197,7 @@ function landKind(t) {
   if (['railway', 'garages'].includes(t.landuse)) return 'urban';
   return null;
 }
-const land = { field: [], urban: [], resi: [], comm: [], indus: [], golf: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], parking: [], court: [], water: [] };
+const land = { field: [], sand: [], urban: [], resi: [], comm: [], indus: [], golf: [], green: [], wood: [], pitch: [], cemetery: [], playground: [], parking: [], court: [], water: [] };
 const pitches = [], playAreas = [];
 for (const el of raw.elements) { // Spielplatz als einzelner Punkt: kleine Fläche anlegen
   if (el.type === 'node' && el.tags?.leisure === 'playground') {

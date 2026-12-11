@@ -148,3 +148,9 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 15: Nutzung und Golfplatz
 - Bodenfärbung nach Nutzung als Ebene (Standard aus) mit Legende; Golfplatz immer sichtbar als eigene Grünfläche.
 - Offen: Gebäude nach Nutzung einfärben (Wohnen / Gewerbe / Öffentlich / Nebengebäude), weil die Wohnflächen in OSM lückenhaft sind.
+
+## Auswertung Flächennutzung (Leopoldsdorf, 11.12.2026)
+- Zonierung in OSM ist brauchbar: 90 % der Gebäude liegen in einer Wohn-/Gewerbe-/Industriefläche. Ein eigener Farbmodus für Gebäude ist daher nicht nötig.
+- Fehler gefunden und behoben: Golf-Bunker (`golf=bunker`) wurden als Spielplätze behandelt und bekamen Spielgeräte (15 → 59 Spielplätze). Bunker sind jetzt Land-Art `sand` (nur Farbe).
+- `golf=water_hazard` wird als Wasser gezeichnet.
+- Der Bericht `npm run landuse` schneidet Flächen auf die BBox zu.

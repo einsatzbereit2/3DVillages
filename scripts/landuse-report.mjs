@@ -24,9 +24,25 @@ function ringsOf(el) {
   return [];
 }
 
-// BBox-Fläche in m² (Projektion ist metrisch, Ursprung in der Mitte)
-const [x0, z0] = P.project(cfg.bbox.south, cfg.bbox.west), [x1, z1] = P.project(cfg.bbox.north, cfg.bbox.east);
-const bboxArea = Math.abs((x1 - x0) * (z1 - z0));
+// BBox in m² (Projektion ist metrisch, Ursprung in der Mitte); Flächen werden auf die BBox zugeschnitten
+const [xa, za] = P.project(cfg.bbox.south, cfg.bbox.west), [xb, zb] = P.project(cfg.bbox.north, cfg.bbox.east);
+const X0 = Math.min(xa, xb), X1 = Math.max(xa, xb), Z0 = Math.min(za, zb), Z1 = Math.max(za, zb);
+const bboxArea = (X1 - X0) * (Z1 - Z0);
+function clipEdge(poly, inside, cut) { // Sutherland–Hodgman, eine Kante
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], ia = inside(a), ib = inside(b);
+    if (ia) out.push(a);
+    if (ia !== ib) out.push(cut(a, b));
+  }
+  return out;
+}
+function clipToBox(poly) {
+  const at = (v, k) => (a, b) => { const t = (v - a[k]) / (b[k] - a[k]); return k === 0 ? [v, a[1] + t * (b[1] - a[1])] : [a[0] + t * (b[0] - a[0]), v]; };
+  let p = poly;
+  for (const [ins, cut] of [[(q) => q[0] >= X0, at(X0, 0)], [(q) => q[0] <= X1, at(X1, 0)], [(q) => q[1] >= Z0, at(Z0, 1)], [(q) => q[1] <= Z1, at(Z1, 1)]]) { if (!p.length) break; p = clipEdge(p, ins, cut); }
+  return p;
+}
 
 const KEYS = ['landuse', 'natural', 'leisure', 'amenity', 'golf'];
 const AMENITY_AREAS = new Set(['parking', 'school', 'kindergarten', 'grave_yard', 'fire_station', 'police']);
@@ -35,7 +51,7 @@ const zoneRings = []; // Wohn/Gewerbe/Industrie
 for (const el of raw.elements) {
   const t = el.tags; if (!t || t.building) continue;
   const rings = ringsOf(el); if (!rings.length) continue;
-  const m2 = rings.reduce((s, r) => s + Math.abs(area(r)), 0);
+  const m2 = rings.reduce((s, r) => s + Math.abs(area(clipToBox(r))), 0);
   for (const k of KEYS) {
     if (!t[k]) continue;
     if (k === 'amenity' && !AMENITY_AREAS.has(t[k])) continue;
@@ -51,7 +67,7 @@ const ha = (m2) => (m2 / 10000).toFixed(1).replace('.', ',');
 const pct = (m2) => ((100 * m2) / bboxArea).toFixed(1).replace('.', ',');
 const out = [];
 out.push(`Flächennutzung ${cfg.name} – BBox ${ha(bboxArea)} ha`);
-out.push('Fläche je OSM-Schlüssel (überlappende Flächen zählen mehrfach, nicht auf die BBox zugeschnitten):', '');
+out.push('Fläche je OSM-Schlüssel (auf die BBox zugeschnitten; überlappende Flächen zählen mehrfach):', '');
 const sorted = [...stats.entries()].sort((a, b) => b[1].m2 - a[1].m2);
 for (const [id, s] of sorted) out.push(`  ${id.padEnd(30)} ${String(s.n).padStart(4)} Flächen  ${ha(s.m2).padStart(8)} ha  ${pct(s.m2).padStart(5)} %${s.named.length ? '   z. B. ' + s.named.slice(0, 3).join(', ') : ''}`);
 
