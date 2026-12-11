@@ -378,7 +378,7 @@ export async function createApp(opts) {
   }
   applyRelief();
   ui.look.showRelief(!!world.terrain);
-  for (const l of pois.layers) { scene.add(l.obj); ui.addLayer(l.id, l.label, true, (on) => (l.obj.visible = on)); }
+  for (const l of pois.layers) { scene.add(l.obj); ui.addLayer(l.id, l.label, l.on ?? true, (on) => (l.obj.visible = on)); }
   pickers.push((ray) => {
     const h = pois.pick(ray);
     return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } };

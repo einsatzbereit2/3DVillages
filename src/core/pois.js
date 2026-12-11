@@ -8,12 +8,13 @@ export const KINDS = {
   bus: { color: 0xf2c200, layer: 'stops' },
   rail: { color: 0xd43a2f, layer: 'stops' },
   defi: { color: 0x2fa35a, layer: 'service', pulse: true }, // Herzschlag-Animation
-  recycling: { color: 0x3a7bd5, layer: 'service' },
+  recycling: { color: 0x3a7bd5, layer: 'recycling' },
   water: { color: 0x3aa6c8, layer: 'service' },
   wc: { color: 0x8a6fd0, layer: 'service' },
   charge: { color: 0x2fb5a0, layer: 'service' },
 };
-const LAYERS = ['stops', 'service']; // Beschriftung: layer.<id> in src/locales
+const LAYERS = ['stops', 'service', 'recycling'];
+const DEFAULT_OFF = new Set(['recycling']); // viele Punkte, wenig Nutzen → nur auf Wunsch // Beschriftung: layer.<id> in src/locales
 
 function colored(g, hex) {
   g = g.index ? g.toNonIndexed() : g;
@@ -49,7 +50,8 @@ export function buildPois(data, i18n) {
     const group = new THREE.Group(); // eine Ebene = Plakette + Symbole; der Modus wählt, was sichtbar ist
     group.add(mesh);
     if (symbolSet) { const sl = symbolSet.addLayer(list, (k) => KINDS[k]); group.add(sl.group); symLayers.push(sl); }
-    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: group });
+    group.visible = !DEFAULT_OFF.has(layerId);
+    layers.push({ id: layerId, label: `${label} (${list.length})`, obj: group, on: group.visible });
     meshes.push(mesh);
   }
 

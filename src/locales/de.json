@@ -162,5 +162,6 @@
  "poi.mode.plaques": "Plaketten",
  "ui.north": "Nach Norden ausrichten",
  "ui.hideMenus": "Menüs ausblenden",
- "ui.showMenus": "Menüs einblenden"
+ "ui.showMenus": "Menüs einblenden",
+ "layer.recycling": "Müll & Altstoffe"
 }

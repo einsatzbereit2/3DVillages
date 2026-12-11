@@ -162,5 +162,6 @@
  "poi.mode.plaques": "Flat markers",
  "ui.north": "Reset to north",
  "ui.hideMenus": "Hide menus",
- "ui.showMenus": "Show menus"
+ "ui.showMenus": "Show menus",
+ "layer.recycling": "Recycling & waste"
 }
