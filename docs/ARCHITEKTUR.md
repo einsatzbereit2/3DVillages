@@ -203,3 +203,5 @@ Ergänzung Notfall-Ebene („Notfall & Gesundheit“): Ärzte (`amenity=doctors`
 - Die Legende (`ui.legend.show`) erscheint unter den Ebenen, solange „Nutzung“ an ist; Farben kommen aus dem aktuellen Stil.
 - **Golfplatz:** `leisure=golf_course` und `golf=fairway|green|tee` → Art `golf` (frisches Grün), `golf=bunker` → Sandfarbe, `golf=rough` → Wiese. `fetch-osm` lädt `golf_course` und `golf=*` mit.
 - Hinweis zur Datenlage: OSM-Wohnflächen sind oft lückenhaft; ein Färbemodus für Gebäude nach Nutzung wäre die vollständigere Ergänzung (offen).
+
+Auswertung der Flächennutzung: `npm run landuse` (Skript `scripts/landuse-report.mjs`) schreibt `data/<ort>/landuse.txt` mit Fläche je OSM-Schlüssel (ha, Anteil an der BBox) und dem Anteil der Gebäude, die in einer Wohn-/Gewerbe-/Industriefläche liegen (Maß für Lücken in OSM).

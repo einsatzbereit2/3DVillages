@@ -16,7 +16,8 @@
     "import": "node scripts/import-geojson.mjs",
     "heights": "node scripts/fetch-heights.mjs",
     "inventory": "node scripts/inventory.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "landuse": "node scripts/landuse-report.mjs"
   },
   "dependencies": {
     "geotiff": "^3.0.5",
