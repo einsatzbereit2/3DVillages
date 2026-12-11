@@ -197,5 +197,7 @@
  "ui.legend": "Legend",
  "legend.resi": "Residential area",
  "legend.comm": "Commercial area",
+ "legend.landfill": "Landfill",
+ "legend.allot": "Allotment gardens",
  "legend.indus": "Industrial area"
 }

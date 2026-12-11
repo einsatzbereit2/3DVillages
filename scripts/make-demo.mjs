@@ -104,6 +104,8 @@ way(rect(-700, -500, 260, 160), { landuse: 'industrial' });
 way(rect(-600, 250, 140, 110), { landuse: 'commercial' });
 way(rect(560, 300, 300, 200), { leisure: 'golf_course', name: 'Golfplatz (Demo)' });
 way(rect(600, 320, 20, 14), { golf: 'bunker' });
+way(rect(-330, 330, 150, 90), { landuse: 'allotments', name: 'Kleingärten (Demo)' });
+way(rect(380, -520, 180, 110), { landuse: 'landfill', name: 'Deponie (Demo)' });
 way(rect(-90, 300, 120, 70), { landuse: 'cemetery', name: 'Friedhof (Demo)' });
 way(rect(95, 300, 60, 50), { leisure: 'playground', name: 'Spielplatz (Demo)' });
 node(-20, 8, { highway: 'bus_stop', name: 'Hauptstraße (Demo)', route_ref: '250;251' });

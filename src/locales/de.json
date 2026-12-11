@@ -197,5 +197,7 @@
  "ui.legend": "Legende",
  "legend.resi": "Wohngebiet",
  "legend.comm": "Gewerbegebiet",
+ "legend.landfill": "Deponie",
+ "legend.allot": "Kleingärten",
  "legend.indus": "Industriegebiet"
 }

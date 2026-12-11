@@ -198,7 +198,7 @@ export async function createApp(opts) {
   function showLegend() {
     const on = ui.layers.get('zoning')?.on;
     const pal = theme.palette;
-    ui.legend.show(on ? [['resi', pal.resi], ['comm', pal.comm], ['indus', pal.indus]].map(([k, c]) => ({ color: c, label: t(`legend.${k}`) })) : null, t('ui.legend'));
+    ui.legend.show(on ? [['resi', pal.resi], ['comm', pal.comm], ['indus', pal.indus], ['landfill', pal.landfill], ['allot', pal.allot]].filter(([k]) => !['landfill', 'allot'].includes(k) || data.land?.[k]?.length).map(([k, c]) => ({ color: c, label: t(`legend.${k}`) })) : null, t('ui.legend'));
   }
 
   // ---------- Theme ----------

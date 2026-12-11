@@ -205,3 +205,4 @@ Ergänzung Notfall-Ebene („Notfall & Gesundheit“): Ärzte (`amenity=doctors`
 - Hinweis zur Datenlage: OSM-Wohnflächen sind oft lückenhaft; ein Färbemodus für Gebäude nach Nutzung wäre die vollständigere Ergänzung (offen).
 
 Auswertung der Flächennutzung: `npm run landuse` (Skript `scripts/landuse-report.mjs`) schreibt `data/<ort>/landuse.txt` mit Fläche je OSM-Schlüssel (ha, Anteil an der BBox) und dem Anteil der Gebäude, die in einer Wohn-/Gewerbe-/Industriefläche liegen (Maß für Lücken in OSM).
+- Etappe 16: `landuse=landfill` (Deponie) und `landuse=allotments` (Kleingärten) sind eigene Land-Arten `landfill`/`allot` (Klassen 53/54, Paletten je Stil). Sie folgen dem Schalter „Nutzung“: aus = Boden- bzw. Feldfarbe wie bisher, an = eigene Farbe. Die Legende zeigt sie nur, wenn der Ort solche Flächen hat.

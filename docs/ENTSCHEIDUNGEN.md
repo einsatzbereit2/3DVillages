@@ -154,3 +154,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Fehler gefunden und behoben: Golf-Bunker (`golf=bunker`) wurden als Spielplätze behandelt und bekamen Spielgeräte (15 → 59 Spielplätze). Bunker sind jetzt Land-Art `sand` (nur Farbe).
 - `golf=water_hazard` wird als Wasser gezeichnet.
 - Der Bericht `npm run landuse` schneidet Flächen auf die BBox zu.
+
+## Etappe 16: Deponie und Kleingärten
+- Beide werden mit der Ebene „Nutzung“ eingefärbt (Deponie graubraun, Kleingärten helles Gartengrün) und stehen in der Legende. Ohne die Ebene sehen sie aus wie bisher.
+- Bewusst ohne Parzellenmuster und ohne Namen; Gebietsnamen (Firmen) folgen erst, wenn die Gemeinde zustimmt.

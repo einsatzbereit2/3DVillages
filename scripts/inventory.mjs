@@ -16,7 +16,7 @@ const USED = new Set([
   'building=*', 'highway=*', 'railway=rail', 'railway=tram', 'railway=light_rail', 'railway=narrow_gauge', 'railway=halt', 'railway=station', 'railway=tram_stop',
   'waterway=river', 'waterway=stream', 'waterway=canal', 'waterway=drain', 'waterway=ditch',
   'natural=water', 'natural=wood', 'natural=tree', 'natural=scrub', 'natural=grassland', 'natural=heath',
-  'landuse=forest', 'landuse=farmland', 'landuse=vineyard', 'landuse=allotments', 'landuse=farmyard', 'landuse=residential', 'landuse=industrial', 'landuse=commercial', 'landuse=retail', 'landuse=railway', 'landuse=garages',
+  'landuse=forest', 'landuse=farmland', 'landuse=vineyard', 'landuse=allotments', 'landuse=landfill', 'landuse=farmyard', 'landuse=residential', 'landuse=industrial', 'landuse=commercial', 'landuse=retail', 'landuse=railway', 'landuse=garages',
   'landuse=grass', 'landuse=meadow', 'landuse=recreation_ground', 'landuse=village_green', 'landuse=orchard', 'landuse=cemetery', 'landuse=reservoir',
   'leisure=park', 'leisure=garden', 'leisure=nature_reserve', 'leisure=pitch', 'leisure=sports_centre', 'leisure=playground',
   'amenity=recycling', 'amenity=drinking_water', 'amenity=toilets', 'amenity=charging_station', 'amenity=grave_yard',
