@@ -301,3 +301,8 @@ Anlass: Screenshot (`?roads=all`, Stil Foto) mit hellen Flecken in der Fahrbahn.
 
 ## Etappe 35 – Bäume nicht im Bach
 Anlass: Screenshot, Baumstämme stehen im Bach. Ursache: Bachlinien (`waterway`) waren nur „weich“ gesperrt (Zufallsbäume), Laserbäume und kartierte Bäume prüfen nur harte Hindernisse und Fahrbahnkerne – Bäche hatten keinen Kern. Jetzt `core = Breite/2 + 1,2 m` auch für Bäche (`build-data.mjs`). Wasserflächen waren schon hart gesperrt (in den echten Daten 0 Bäume darin). Wirkt nach `npm run data`; in der alten Szene stehen 185 von 16 281 Bäumen im Bachkern und fallen dann weg.
+
+## Etappe 36 – Bäche als scharfes Band
+Anlass: Screenshot, Bach „in Wellenform“. Ursache: Bäche sind 1,5–2,5 m breit, die Geländetextur hat ~1,8 m pro Pixel – die Breite schwankt je nach Lage zum Pixelraster, es entstehen wellige Schlieren (auch mit 4-fach Kantenglättung).
+- Bei `render.roads` ≠ `baked` werden Bäche wie Straßen als Band auf dem Gelände gezeichnet (min. 2,4 m breit, 0,30 m über dem Gelände, unter den Straßenbändern, eigene Mesh `streamMesh`, folgt dem Geländenetz). Ebene „Gewässer“ schaltet Fläche und Bach gemeinsam. Mit `baked` bleibt alles wie bisher.
+- Grenzen: Bach ist ein flaches blaues Band (kein Wasserglanz wie bei Wasserflächen) und hat Knicke an den Stützpunkten der OSM-Linie (keine Glättung).

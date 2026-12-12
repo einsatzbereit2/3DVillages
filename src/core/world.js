@@ -169,15 +169,16 @@ export function buildWorld(data, theme, opts = {}) {
   const land = lambertMesh(landGeoms);
 
   // Gewässer
+  const roadMode = resolveRoadMode(opts.roads, data.roads);
+  const drapeStreams = !!terrain && roadMode !== 'baked'; // schmale Bäche (1,5–2,5 m) sind in der Geländetextur (~1,8 m/Pixel) nur wellige Schlieren
   const waterGeoms = [];
   for (const p of data.land.water || []) waterGeoms.push(flatPoly(p, Y.water, C.water));
-  for (const w of data.waterways || []) waterGeoms.push(ribbon(w.p, w.w, Y.stream, C.stream));
+  for (const w of data.waterways || []) if (!drapeStreams) waterGeoms.push(ribbon(w.p, w.w, Y.stream, C.stream));
   const water = lambertMesh(waterGeoms);
 
   // Straßen & Gleise
   const roadGeoms = [];
   const roadKeys = ['major', 'minor', 'service', 'path'];
-  const roadMode = resolveRoadMode(opts.roads, data.roads);
   const drapedRoads = terrain ? (data.roads || []).filter((r) => isDraped(r, roadMode)) : [];
   for (const r of data.roads || []) if (!drapedRoads.includes(r)) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
   for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
@@ -271,6 +272,13 @@ export function buildWorld(data, theme, opts = {}) {
   if (terrain && structures) trackElevated(structures);
   const drapedMesh = lambertMesh(drapedList, { cast: false, receive: true, front: true }); // flache Bänder werfen keinen Schatten (spart Zeit)
   if (terrain && drapedMesh) trackElevated(drapedMesh);
+  const streamList = []; // Bäche als scharfes Band auf dem Gelände (unter den Straßenbändern)
+  if (drapeStreams) for (const w of data.waterways || []) {
+    const g = ribbon(densify(w.p, 3), Math.max(w.w, 2.4), 0.3, C.stream, acrossFor(Math.max(w.w, 2.4)));
+    if (g) { withOff(g, (x, z) => meshAt(x, z)); streamList.push(g); }
+  }
+  const streamMesh = lambertMesh(streamList, { cast: false, receive: true, front: true });
+  if (terrain && streamMesh) trackElevated(streamMesh);
 
   // Bäume (Instanced)
   let trees = null;
@@ -309,7 +317,7 @@ export function buildWorld(data, theme, opts = {}) {
   if (terrain && sport) trackElevated(sport);
 
   if (terrain) group.add(terrain.mesh); // statt land/water/roads (die werden gebacken)
-  for (const o of terrain ? [buildingMesh, trees, sport, structures, drapedMesh] : [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh]) if (o) group.add(o);
+  for (const o of terrain ? [buildingMesh, trees, sport, structures, drapedMesh, streamMesh] : [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh, streamMesh]) if (o) group.add(o);
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
@@ -324,7 +332,7 @@ export function buildWorld(data, theme, opts = {}) {
       if (!c) { c = new THREE.Color(paletteColor(pal, cls, v, zoning)); colorCache.set(key, c); }
       return c;
     };
-    for (const m of [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh]) {
+    for (const m of [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh, streamMesh]) {
       if (!m) continue;
       const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color;
       for (let i = 0; i < co.count; i++) { const c = get(cl.getX(i), vr.getX(i)); co.setXYZ(i, c.r, c.g, c.b); }
@@ -366,7 +374,7 @@ export function buildWorld(data, theme, opts = {}) {
 
   return {
     group, roadMode,
-    layers: { buildings: buildingMesh, roads: structures || drapedMesh ? { get visible() { return (structures || drapedMesh).visible; }, set visible(v) { if (structures) structures.visible = v; if (drapedMesh) drapedMesh.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
+    layers: { buildings: buildingMesh, roads: structures || drapedMesh ? { get visible() { return (structures || drapedMesh).visible; }, set visible(v) { if (structures) structures.visible = v; if (drapedMesh) drapedMesh.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, water: streamMesh ? { get visible() { return streamMesh.visible; }, set visible(v) { streamMesh.visible = v; if (flatLayers.water) flatLayers.water.visible = v; } } : flatLayers.water, trees, sport },
     terrain, heightAt, setRelief, get relief() { return relief; },
     buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setZoning, setTreeDensity,
   };

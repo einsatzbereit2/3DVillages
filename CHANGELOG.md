@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 36 | 12.12.2026 | Bäche als scharfes Band statt welliger Textur | Klare Bäche |
 | 35 | 12.12.2026 | Keine Bäume mehr im Bach (Daten) | Sauberere Bachläufe |
 | 34 | 12.12.2026 | Straßenbänder quer geteilt und höher gelegt: Gelände ragt nicht mehr durch (Messung 0,77 % → 0,00 %) | Saubere Straßen |
 | 33 | 12.12.2026 | Straßenbänder folgen dem gezeichneten Geländenetz (keine durchragenden Flecken, Streifen, Zacken); Tiefenversatz | Saubere Straßen |
