@@ -1,4 +1,4 @@
-// Ingenieurbauwerke: Brückendecks und Tunnelportale. Reine Geometrie, keine Szene – dadurch einzeln testbar.
+// Ingenieurbauwerke: Brückendecks (Tunnelportale: siehe portals.js). Reine Geometrie, keine Szene – dadurch einzeln testbar.
 // Höhen: Jeder Vertex trägt eine Bezugshöhe `ref` (Gelände in m); y = Versatz + ref * Überhöhung (siehe world.js `withOff`).
 import * as THREE from 'three';
 import { C } from './classes.js';
@@ -55,26 +55,4 @@ export function bridgeDeck(br, heightAt) {
     }
   }
   return [[top, C.road + Math.min(br.k, 3)], [conc, C.urban]];
-}
-
-/**
- * Tunnelportal. (dx, dz) zeigt aus dem Tunnel heraus. Die Höhe richtet sich nach dem Gelände über dem Tunnel:
- * Steigt es dahinter nicht an, bleibt das Portal niedrig, statt als Block aus dem Boden zu ragen.
- * Der Rahmen ist 1 m in den Boden versenkt (Hanglage).
- */
-export function portalHeight(x, z, dx, dz, heightAt) {
-  const g = heightAt(x, z);
-  const rise = Math.max(heightAt(x - dx * 8, z - dz * 8), heightAt(x - dx * 16, z - dz * 16)) - g;
-  return Math.min(5.6, Math.max(3.4, rise + 0.7));
-}
-export function portalGeoms(x, z, dx, dz, w, heightAt) {
-  const rot = Math.atan2(dx, dz), ref = heightAt(x, z), H = portalHeight(x, z, dx, dz, heightAt), out = [];
-  const box = (bw, bh, bd, oy, oz, cls) => {
-    const g = new THREE.BoxGeometry(bw, bh, bd);
-    g.rotateY(rot); g.translate(x + dx * oz, oy + bh / 2, z + dz * oz);
-    out.push([g, cls, ref]);
-  };
-  box(w + 3.2, H + 1, 1.2, -1, 0.6, C.urban);          // Rahmen (1 m versenkt)
-  box(w + 0.4, H - 1, 1.0, 0, 0.9, C.dark);            // Öffnung
-  return out;
 }

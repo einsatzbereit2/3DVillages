@@ -9,7 +9,8 @@ import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
 import { C } from './classes.js';
 import { densify, isDraped } from './drape.js';
-import { bridgeDeck, portalGeoms } from './structures.js';
+import { bridgeDeck } from './structures.js';
+import { portalParts, tunnelPlan } from './portals.js';
 
 const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus], ['landfill', C.landfill], ['allot', C.allot], ['fairway', C.fairway], ['tee', C.tee], ['ggreen', C.ggreen]];
 
@@ -233,11 +234,6 @@ export function buildWorld(data, theme) {
 
   // Brücken und Tunnelportale (immer 3D, auch mit Gelände)
   const structList = [];
-  const addStruct = (g, cls, ref) => {
-    const f = finalize(g, cls);
-    if (terrain) withOff(f, () => ref); // Bezug zum Gelände: y0 (Anhebung) + Geländehöhe * Überhöhung
-    structList.push(f);
-  };
   for (const br of data.bridges || []) {
     for (const [acc, cls] of bridgeDeck(br, heightAt)) {
       if (!acc.pos.length) continue;
@@ -251,8 +247,19 @@ export function buildWorld(data, theme) {
     const g = ribbon(densify(r.p, 5), r.w, 0.45, C.road + r.k);
     if (g) { withOff(g, (x, z) => heightAt(x, z)); structList.push(g); }
   }
-  for (const pt of data.portals || []) {
-    for (const [g, cls, ref] of portalGeoms(pt.x, pt.z, pt.dx, pt.dz, pt.w, heightAt)) addStruct(g, cls, ref);
+  const tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // flache Tunnel (Unterführungen) = Straße, ohne Portal
+  for (const tu of tplan.road) {
+    const g = ribbon(densify(tu.p, 5), tu.w, 0.45, C.road + 2);
+    if (g) { withOff(g, (x, z) => heightAt(x, z)); structList.push(g); }
+  }
+  for (const pt of tplan.portals) {
+    for (const [acc, cls] of portalParts(pt, heightAt)) {
+      if (!acc.pos.length) continue;
+      const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+      const f = finalize(g, cls);
+      if (terrain) withOff(f, (x, z, i) => acc.ref[i]);
+      structList.push(f);
+    }
   }
   const structures = lambertMesh(structList, { cast: true, receive: true });
   if (terrain && structures) trackElevated(structures);

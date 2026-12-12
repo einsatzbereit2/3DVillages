@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 31 | 12.12.2026 | Tunnelportale stehen nicht mehr frei: Stirnwand mit Flügelmauern und Erdhügel, Unterführungen in flachem Gelände ohne Portal; `?cam=x,z,Abstand,Peilung` | Schöneres Gelände an Tunneln |
 | 30 | 12.12.2026 | Handy kompakter: einzeilige Zeitleiste, Themenleiste überdeckt nichts, Sirenen über dem Dach (Daten), Windrose zum Ansehen des Orts aus jeder Himmelsrichtung | Noch mehr Platz am Handy |
 | 29 | 12.12.2026 | Neuigkeiten- und Quellenseite neu gestaltet: gemeinsamer Rahmen `scripts/lib/page-shell.mjs` (Ortssilhouette, Reiter, Sprachwechsel, Fußzeile), Neuigkeiten als Zeitleiste nach Tagen mit „Neu“-Abzeichen, Modell-Links als Knöpfe, Quellen als Karten mit Symbolen | Neuigkeiten und Quellen in neuem Kleid |
 | 28 | 12.12.2026 | Oberfläche (Design-Audit): Handy-Hinweisbalken, Quellenzeile überdeckt nichts, Seitenzoom erlaubt, besserer Kontrast, Touch-Ziele ≥ 44 px, `<main>`/`<h1>`, kurzer Suchplatzhalter | Besser bedienbar am Handy |

@@ -266,3 +266,10 @@ Anlass: Screenshot der Live-Seite am Handy: Themenleiste überdeckte die Zeitlei
 - Quellenzeile 10 px, „Darstellung“ und Infokarte rücken näher an die Zeitleiste; der Hinweisbalken lässt die rechte Spalte frei.
 - ≤ 380 px: schmalere DE/EN-Knöpfe, damit das Suchfeld nicht abgeschnitten wird. Geprüft bei 360×640, 390×844 (Headless, Software-Grafik).
 - **Windrose (Etappe 30):** Knopf links neben dem Nordpfeil öffnet ein rundes Fenster mit 16 Himmelsrichtungen (Haupt-, Neben- und Zwischenrichtungen). Klick → Rose schließt sich (auch Escape, Klick daneben), die Kamera fliegt (2,2 s) an den Kartenrand in dieser Richtung (90 % des Wegs zum Rand) und blickt auf den Ortsmittelpunkt; „aus Norden“ = Kamera nördlich, Blick nach Süden. Höhe flach (150–450 m, nie im Gelände). Rechnung in `src/core/windrose.js` (rein, 6 Tests), Oberfläche in `src/core/windrose-ui.js`, Anbindung in `app.js` (`tween.pose`). Texte `rose.*`/`rosef.*` in de/en. Kein Speichern im Browser.
+
+## Etappe 31 – Tunnelportale ohne freistehende Blöcke
+Problem: Das Portal war ein Block, dessen Höhe für Überhöhung 1× berechnet wurde; bei 2× Überhöhung stand er klein vor einem doppelt so hohen Hang bzw. ragte frei aus flachem Gelände.
+- Neues Modul `src/core/portals.js` (rein, 5 Tests): Stirnwand mit Flügelmauern (6 m je Seite, laufen zum Boden aus), Sturz, dunkle Öffnung mit Laibung und ein **Erdhügel** (18 m), der von der Wandoberkante sanft ins Gelände ausläuft. Jeder Vertex hat `y0` und `ref` (Gelände), daher passt es bei jeder Überhöhung.
+- **Flache Tunnel** (Gelände über der ganzen Kette schwankt < 2 m, z. B. Unterführungen unter Bahn oder Straße) bekommen kein Portal und werden als normale Straße gezeichnet (`tunnelPlan`). Bei den echten Daten sind das etwa 12 der 22 Portale.
+- Alte Funktionen `portalGeoms`/`portalHeight` entfernt. `?cam=x,z,Abstand,Peilung` für Ansichten aus einer Richtung.
+- Grenzen: Der Erdhügel ist einfarbig (Klasse „Grün“) und passt nicht immer zur Geländefarbe; kein echter Geländeeinschnitt (das Geländemodell mit 8 m Raster kennt keinen); Straße im Tunnel bleibt unsichtbar.
