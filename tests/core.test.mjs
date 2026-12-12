@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { fitRoof } from '../scripts/lib/roofs.mjs';
 import { lonLatToLaea, laeaToLonLat } from '../scripts/lib/laea.mjs';
 import { validateScene } from '../scripts/lib/scene-schema.mjs';
-import { decodeGrid, makeHeightAt } from '../src/core/terrain.js';
+import { decodeGrid, makeHeightAt, makeMeshHeightAt } from '../src/core/terrain.js';
 
 const ring = [[0, 0], [10, 0], [10, 8], [0, 8]];
 const grid = (f) => { const p = []; for (let x = 0.5; x < 10; x++) for (let z = 0.5; z < 8; z++) p.push([x, z, f(x, z)]); return p; };
@@ -223,4 +223,13 @@ test('Himmelsscheiben: Anzeigehöhe gestaucht, monoton, unter dem Horizont echt'
   assert.equal(displayAltitude(-5 * D), -5 * D);
   assert.ok(displayAltitude(90 * D) <= 7 * D + 1e-9);
   assert.ok(displayAltitude(10 * D) < displayAltitude(40 * D));
+});
+
+test('Netzhöhe: Knoten exakt, Zellmitte liegt auf der Diagonale, nie weit von der glatten Höhe', () => {
+  const tg = { nx: 3, nz: 3, step: 8, x0: 0, z0: 0 };
+  const h = Float32Array.from([0, 4, 0, 2, 6, 2, 0, 4, 0]); // Hügelkamm
+  const mesh = makeMeshHeightAt(tg, h), smooth = makeHeightAt(tg, h);
+  assert.equal(mesh(8, 8), 6); assert.equal(mesh(0, 0), 0); assert.ok(Math.abs(mesh(16, 8) - 2) < 0.01);
+  assert.ok(Math.abs(mesh(4, 4) - (h[1] + h[3]) / 2) < 1e-9); // Mitte der ersten Zelle = Mittel der Diagonalenden b und c
+  for (const [x, z] of [[1, 2], [5, 3], [9, 11], [14, 6]]) assert.ok(Math.abs(mesh(x, z) - smooth(x, z)) < 1.5);
 });

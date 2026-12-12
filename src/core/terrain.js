@@ -40,6 +40,20 @@ export function makeHeightAt(tg, h) {
 }
 
 /**
+ * Höhe exakt auf dem gezeichneten Geländenetz (Dreiecke, Diagonale von (i+1,j) nach (i,j+1)) statt bilinear.
+ * Flächen, die knapp über dem Gelände liegen (Straßenbänder), müssen diese Höhe nehmen – sonst ragt das Netz durch.
+ */
+export function makeMeshHeightAt(tg, h) {
+  const { nx, nz, step, x0, z0 } = tg;
+  return (x, z) => {
+    const gx = Math.min(Math.max((x - x0) / step, 0), nx - 1.0001), gz = Math.min(Math.max((z - z0) / step, 0), nz - 1.0001);
+    const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, k = j * nx + i;
+    const ha = h[k], hb = h[k + 1], hc = h[k + nx], hd = h[k + nx + 1];
+    return fx + fz <= 1 ? ha + fx * (hb - ha) + fz * (hc - ha) : hd + (1 - fx) * (hc - hd) + (1 - fz) * (hb - hd);
+  };
+}
+
+/**
  * @param tg      scene.terrainGrid
  * @param bounds  scene.bounds
  * @returns null (kein Gelände) oder { mesh, heightAt, setRelief, flat }
@@ -47,7 +61,7 @@ export function makeHeightAt(tg, h) {
 export function createTerrain(tg, bounds) {
   if (!tg || !tg.data) return null;
   const h = decodeGrid(tg, bounds);
-  const heightAt = makeHeightAt(tg, h);
+  const heightAt = makeHeightAt(tg, h), meshHeightAt = makeMeshHeightAt(tg, h);
   const { nx, nz, step, x0, z0 } = tg;
   const W = (nx - 1) * step, D = (nz - 1) * step;
 
@@ -175,7 +189,7 @@ if (gWater > 0.0) { // Himmelsspiegelung (Fresnel), kleine Wellen, Sonnenglanz
     dirty = false;
   }
 
-  return { mesh, heightAt, setRelief, setDetail(v) { detail.value = v; },
+  return { mesh, heightAt, meshHeightAt, setRelief, setDetail(v) { detail.value = v; },
     /** Wasserglanz: Farben der Wasserflächen im Theme (oder null = aus) */
     setWater(colors) { wu.uWaterOn.value = colors ? 1 : 0; if (colors) { wu.uWater0.value.set(colors[0]); wu.uWater1.value.set(colors[1] || colors[0]); } },
     setSky(horizon, sunDir, day) { wu.uSky.value.copy(horizon); wu.uZen.value.copy(horizon).multiply(new THREE.Color(0.55, 0.72, 1.0)).lerp(horizon, 1 - day); wu.uSunDir.value.copy(sunDir); wu.uDay.value = day; },

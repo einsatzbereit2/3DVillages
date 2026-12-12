@@ -284,3 +284,10 @@ Wunsch: für größere Orte beide Varianten zur Verfügung haben.
 - Neues in `src/core/drape.js` (`resolveRoadMode`, `roadLengthKm`, `isDraped(r, mode)`, 4 Tests). Gezeichnete Bänder haben eine **eigene Mesh ohne Schattenwurf** (spart Schattenpass) und liegen nach Klasse gestaffelt (0,45 − 0,05·k m), damit sich Kreuzungen nicht überlagern. Ebene „Straßen & Gleise“ schaltet beide.
 - Messung (Aufbau in Node, echte Daten, ohne Instanzen): baked 627 k, major 699 k, all 743 k Vertices; +18 % gegenüber baked, Aufbau 0,4–0,5 s. Bildrate auf echter Grafik nicht gemessen (Headless hat nur Software-Grafik).
 - Offen: Mittellinien/Randstreifen und Gehsteige als zusätzliche Bänder (Qualitätsstufen); Qualitätsstufe „Niedrig“ könnte `major` erzwingen.
+
+## Etappe 33 – Artefakte an gezeichneten Straßen
+Anlass: Screenshots mit gezackten Rändern, dunklen Flecken und Querstreifen auf den neuen Straßenbändern.
+Ursache: Das Band folgte der glatten (bilinearen) Höhenfläche, das gezeichnete Geländenetz besteht aber aus Dreiecken (8-m-Raster, Diagonale fest) und ragt bei Überhöhung 2× dazwischen durch das Band. Dazu können überlappende Straßen derselben Klasse exakt gleich hoch liegen (Z-Kampf).
+- `makeMeshHeightAt` (`terrain.js`): Höhe exakt auf dem Dreiecksnetz; Straßenbänder und flache Tunnel nehmen diese Höhe (1 Test).
+- Stücke 4 m statt 5 m; Material mit `polygonOffset` (-2/-2) gegen Tiefenfehler; je Straße ein Versatz von 0–4 cm gegen Z-Kampf.
+- Nicht geändert: gezackte **Schattenränder** kommen von der Auflösung der Schattenkarte (Qualitätsstufe); das ist kein Straßenfehler.

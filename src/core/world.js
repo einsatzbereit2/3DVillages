@@ -82,11 +82,13 @@ function ribbon(p, width, y, cls) {
   return finalize(g, cls);
 }
 
-function lambertMesh(geoms, { cast = false, receive = true } = {}) {
+function lambertMesh(geoms, { cast = false, receive = true, front = false } = {}) {
   const list = geoms.filter(Boolean);
   if (!list.length) return null;
   const merged = mergeGeometries(list, false);
-  const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (front) { material.polygonOffset = true; material.polygonOffsetFactor = -2; material.polygonOffsetUnits = -2; } // knapp über dem Gelände: Tiefenfehler abfangen
+  const mesh = new THREE.Mesh(merged, material);
   mesh.castShadow = cast;
   mesh.receiveShadow = receive;
   return mesh;
@@ -245,15 +247,16 @@ export function buildWorld(data, theme, opts = {}) {
       structList.push(f);
     }
   }
+  const meshAt = terrain ? terrain.meshHeightAt : heightAt; // Straßenbänder folgen dem gezeichneten Netz, nicht der glatten Höhenfläche
   const drapedList = []; // Straßenbänder auf dem Gelände (Höhe je Vertex aus dem Geländemodell); größere Klassen liegen höher (keine Überlagerung an Kreuzungen)
-  for (const r of drapedRoads) {
-    const g = ribbon(densify(r.p, 5), r.w, 0.45 - 0.05 * r.k, C.road + r.k);
-    if (g) { withOff(g, (x, z) => heightAt(x, z)); drapedList.push(g); }
-  }
+  drapedRoads.forEach((r, n) => { // je Straße ein winziger Höhenversatz: überlappende Straßen derselben Klasse flackern sonst (Z-Kampf)
+    const g = ribbon(densify(r.p, 4), r.w, 0.45 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k);
+    if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
+  });
   const tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // flache Tunnel (Unterführungen) = Straße, ohne Portal
   for (const tu of tplan.road) {
-    const g = ribbon(densify(tu.p, 5), tu.w, 0.45, C.road + 2);
-    if (g) { withOff(g, (x, z) => heightAt(x, z)); drapedList.push(g); }
+    const g = ribbon(densify(tu.p, 4), tu.w, 0.45, C.road + 2);
+    if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
   }
   for (const pt of tplan.portals) {
     for (const [acc, cls] of portalParts(pt, heightAt)) {
@@ -266,7 +269,7 @@ export function buildWorld(data, theme, opts = {}) {
   }
   const structures = lambertMesh(structList, { cast: true, receive: true });
   if (terrain && structures) trackElevated(structures);
-  const drapedMesh = lambertMesh(drapedList, { cast: false, receive: true }); // flache Bänder werfen keinen Schatten (spart Zeit)
+  const drapedMesh = lambertMesh(drapedList, { cast: false, receive: true, front: true }); // flache Bänder werfen keinen Schatten (spart Zeit)
   if (terrain && drapedMesh) trackElevated(drapedMesh);
 
   // Bäume (Instanced)

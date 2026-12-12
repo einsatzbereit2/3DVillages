@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 33 | 12.12.2026 | Straßenbänder folgen dem gezeichneten Geländenetz (keine durchragenden Flecken, Streifen, Zacken); Tiefenversatz | Saubere Straßen |
 | 32 | 12.12.2026 | Straßen-Darstellung wählbar (`render.roads`: auto/major/all/baked, `?roads=`); Leopoldsdorf zeichnet alle Fahrstraßen als scharfe Geometrie | Schärfere Straßen |
 | 31 | 12.12.2026 | Tunnelportale stehen nicht mehr frei: Stirnwand mit Flügelmauern und Erdhügel, Unterführungen in flachem Gelände ohne Portal; `?cam=x,z,Abstand,Peilung` | Schöneres Gelände an Tunneln |
 | 30 | 12.12.2026 | Handy kompakter: einzeilige Zeitleiste, Themenleiste überdeckt nichts, Sirenen über dem Dach (Daten), Windrose zum Ansehen des Orts aus jeder Himmelsrichtung | Noch mehr Platz am Handy |
