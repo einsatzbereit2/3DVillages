@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { safeUrl } from './sources-page.mjs';
+import { renderShell } from './page-shell.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const MODES = ['gemeinde', 'feuerwehr'];
@@ -55,12 +56,13 @@ export function inline(text) {
       const url = articleUrl(raw);
       if (!url) return label;
       const ext = /^https?:/i.test(url);
-      return `<a href="${esc(url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+      const cls = url.startsWith('./') ? ' class="try"' : ''; // Link ins Modell (z. B. ./?theme=foto) als Knopf
+      return `<a href="${esc(url)}"${cls}${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
     });
 }
 
 /** Kleines, sicheres Markdown: Absätze, Listen, ### Zwischentitel. Kein HTML aus dem Text. */
-export function markdown(src) {
+export function markdown(src, level = 3) {
   const out = [];
   let para = [];
   let list = null;
@@ -73,7 +75,7 @@ export function markdown(src) {
     const line = raw.trim();
     if (!line) { flush(); continue; }
     const h = line.match(/^#{2,4}\s+(.*)$/);
-    if (h) { flush(); out.push(`<h3>${inline(h[1])}</h3>`); continue; }
+    if (h) { flush(); out.push(`<h${level}>${inline(h[1])}</h${level}>`); continue; }
     const li = line.match(/^[-*]\s+(.*)$/);
     if (li) {
       if (para.length) { out.push(`<p>${inline(para.join(' '))}</p>`); para = []; }
@@ -156,54 +158,25 @@ export function selectNews(items, { mode, place, lang }) {
 const fmtDate = (iso, lang) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-AT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Vienna' });
 
 /**
- * @param o { lang, otherLang, mode, title, items (aus selectNews), dict }
+ * Seite „Neuigkeiten“: Artikel nach Tagen gruppiert, als Zeitleiste mit Symbol, der neueste mit Abzeichen.
+ * @param o { lang, otherLang, mode, title (Ort), items (aus selectNews), dict }
  */
 export function renderNewsPage({ lang, otherLang, mode, title, items, dict }) {
   const t = (k, v) => String(dict[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? v[n] : m));
-  const art = items.map((a) => `<article id="${esc(a.id)}"${a.fallback ? ` lang="${esc(a.lang)}"` : ''}>
-<header><span class="ico">${newsIcon(a.symbol)}</span><div>
-<p class="meta"><time datetime="${esc(a.datum)}">${esc(fmtDate(a.datum, lang))}</time></p>
-<h2><a href="#${esc(a.id)}">${esc(a.titel)}</a></h2></div></header>
-${a.fallback ? `<p class="note" lang="${esc(lang)}">${esc(t('news.fallback'))}</p>\n` : ''}${markdown(a.body)}
-</article>`).join('\n');
-  return `<!doctype html>
-<html lang="${esc(lang)}" data-ui="auto">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="${mode === 'feuerwehr' ? 'noindex, nofollow' : 'index, follow'}">
-<title>${esc(t('news.title'))} – ${esc(title)}</title>
-<style>
-:root{--bg:#f6f2e6;--ink:#2b2a26;--muted:#6f6a5c;--line:#d9d2bd;--accent:#b23a24;--card:#fffdf6;color-scheme:light}
-:root[data-ui="dark"]{--bg:#1b1a17;--ink:#ece8dc;--muted:#a29c8c;--line:#3a382f;--accent:#e2664d;--card:#23221e;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root[data-ui="auto"]{--bg:#1b1a17;--ink:#ece8dc;--muted:#a29c8c;--line:#3a382f;--accent:#e2664d;--card:#23221e;color-scheme:dark}}
-@media print{:root,:root[data-ui]{--bg:#fff;--ink:#000;--muted:#333;--line:#999;--accent:#000;--card:#fff}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ui-rounded,"Segoe UI",system-ui,sans-serif}
-main{max-width:46rem;margin:0 auto;padding:1.5rem 1.25rem 4rem}
-h1{font-size:1.6rem;margin:.3rem 0 .2rem}
-article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem 1.25rem;margin:1.2rem 0}
-article h2{font-size:1.2rem;margin:.1rem 0 .5rem;line-height:1.3}article h2 a{color:inherit;text-decoration:none}article h2 a:hover{text-decoration:underline}
-article h3{font-size:1rem;margin:1rem 0 .2rem}
-article header{display:flex;gap:.85rem;align-items:center;margin-bottom:.4rem}article header h2{margin:0}
-.ico{flex:none;display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--accent);color:var(--card)}
-@media print{.ico{background:none;color:#000;border:1px solid #000}}
-.meta{color:var(--muted);font-size:.85rem;margin:0}.note{color:var(--muted);font-style:italic}
-a{color:var(--accent)}nav{display:flex;justify-content:space-between;gap:1rem;font-size:.95rem}p{margin:.45rem 0}ul{margin:.4rem 0;padding-left:1.3rem}li{margin:.15rem 0}
-@media print{article{break-inside:avoid;border:0;padding:0}}
-</style>
-</head>
-<body>
-<main>
-<nav><a href="./">${esc(t('page.back'))}</a><a href="neues.${esc(otherLang)}.html" hreflang="${esc(otherLang)}" lang="${esc(otherLang)}">${esc(t('page.otherLang'))}</a></nav>
-<h1>${esc(t('news.title'))}</h1>
-<p style="color:var(--muted)">${esc(title)} · ${esc(t('news.intro'))}</p>
-${art || `<p>${esc(t('news.empty'))}</p>`}
-</main>
-<script>/* optional: ?ui=light|dark wie im Viewer */var u=new URLSearchParams(location.search).get('ui');if(u==='light'||u==='dark')document.documentElement.dataset.ui=u;</script>
-</body>
-</html>
-`;
+  const days = [];
+  for (const a of items) { const last = days[days.length - 1]; if (last && last.datum === a.datum) last.items.push(a); else days.push({ datum: a.datum, items: [a] }); }
+  const entry = (a, first) => `<article class="entry" id="${esc(a.id)}"${a.fallback ? ` lang="${esc(a.lang)}"` : ''}>
+<span class="ico">${newsIcon(a.symbol)}</span>
+<div class="card">
+<h3><a href="#${esc(a.id)}">${esc(a.titel)}</a>${first ? `<span class="badge">${esc(t('news.newest'))}</span>` : ''}</h3>
+${a.fallback ? `<p class="note" lang="${esc(lang)}">${esc(t('news.fallback'))}</p>\n` : ''}${markdown(a.body, 4)}
+</div>
+</article>`;
+  const body = days.length ? days.map((d, di) => `<section class="day" aria-label="${esc(fmtDate(d.datum, lang))}">
+<h2 class="daylabel"><time datetime="${esc(d.datum)}">${esc(fmtDate(d.datum, lang))}</time></h2>
+${d.items.map((a, ai) => entry(a, di === 0 && ai === 0)).join('\n')}
+</section>`).join('\n') : `<p class="card">${esc(t('news.empty'))}</p>`;
+  return renderShell({ lang, otherLang, mode, page: 'news', site: title, heading: t('news.title'), lead: t('news.intro'), body, t });
 }
 
 /** Kurzliste für die Seitenleiste im Modell (news.<sprache>.json): die neuesten n Artikel, nur Titel und Datum. */
