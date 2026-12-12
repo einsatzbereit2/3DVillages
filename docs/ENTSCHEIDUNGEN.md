@@ -189,3 +189,11 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 23: Handy-Layout
 - Rückmeldung vom echten Handy: Ebenen-Karte, Legende, Darstellung und Zeitleiste verdeckten rund drei Viertel der Karte.
 - Die Ebenen-Karte ist jetzt wie „Darstellung“ ein Knopf (breit ≥ 1000 px offen, sonst zu). Die Legende klappt mit ihr. Zeitleiste und Knöpfe sind kompakter.
+
+## Etappe 24 – Brücken, Tunnel, Fahrbahnbreite, Baumabstand
+- **Fahrbahnbreite** (`roadWidth` in `build-data.mjs`): `width`-Tag (2–40 m) → sonst bei Autobahn/Schnellstraße `lanes*3.4+1.2` (4–24 m) → sonst Richtungsfahrbahn (oneway) 9 m, Auffahrt 5,5 m → sonst Klassen-Standard. Grund: Zweibahnige Straßen sind in OSM zwei Linien; zu breite Fahrbahnen überdeckten den Mittelstreifen, Laternen standen scheinbar auf der Fahrbahn.
+- **Brücken** werden nicht mehr als Straßenband, sondern als 3D-Deck gebaut (`bridgeDeck`): Höhe aus Geländeprofil zwischen den Endpunkten, Mindestfreihöhe je Klasse, Brüstungen, Dicke 0,9 m.
+- **Tunnel** (`tunnel` ≠ no/culvert) werden nicht gezeichnet; stattdessen Portale (`portalGeoms`, Betonrahmen + dunkle Öffnung, Farbe `palette.tunnel`). Bäume/Laternen werden über Tunneln hart blockiert.
+- **Baumabstand** zu Straßen: Halbbreite + 2,2 m (vorher + 1,5 m).
+- Szene enthält neu `bridges`, `tunnels` (optional im Schema) → `npm run data` muss neu laufen.
+- Grenzen: nur mit Demodaten visuell geprüft; mit echten Daten prüft der Nutzer.

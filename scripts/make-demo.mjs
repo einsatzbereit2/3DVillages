@@ -48,6 +48,14 @@ ZS.filter((z) => z !== 0).forEach((z) => way([[-520, z], [520, z]], { highway: '
 way([[-1700, -380], [1700, -380]], { railway: 'rail' });
 way([[0, -380], [0, -300]], { highway: 'service' });
 way([[-420, 0], [-420, 100], [-300, 100]], { highway: 'footway' });
+// Schnellstraße mit Mittelstreifen, Brücke darüber, Tunnel (Prüfung von Breite, Laternen, Deck, Portalen)
+way([[-700, -440], [700, -440]], { highway: 'motorway', oneway: 'yes', lanes: '2' });
+way([[700, -454], [-700, -454]], { highway: 'motorway', oneway: 'yes', lanes: '2' });
+for (let x = -600; x <= 600; x += 60) node(x, -447, { highway: 'street_lamp' });
+way([[100, -600], [100, -490]], { highway: 'tertiary' });
+way([[100, -490], [100, -404]], { highway: 'tertiary', bridge: 'yes', layer: '1' });
+way([[100, -404], [100, -300]], { highway: 'tertiary' });
+way([[-300, -700], [-300, -640]], { highway: 'tertiary', tunnel: 'yes' });
 
 // Häuser: je Zelle zwei Reihen entlang der Nord- und Südkante
 let counter = {};

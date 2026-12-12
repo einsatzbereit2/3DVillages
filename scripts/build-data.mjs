@@ -160,14 +160,30 @@ const ROAD = {
   motorway_link: [0, 7], trunk_link: [0, 6], primary_link: [0, 6], secondary_link: [1, 5], tertiary_link: [1, 5],
 };
 const WATERWAY = { river: 8, canal: 6, stream: 2.5, drain: 1.5, ditch: 1.5 };
-const roads = [], rails = [], waterways = [], bridges = [];
+// Breite (m): `width`, sonst aus `lanes` (Spuren je Richtung bei Richtungsfahrbahnen), sonst Standard.
+// Richtungsfahrbahnen (Autobahn/Schnellstraße) sind schmaler als die Standardbreite, damit der Mittelstreifen sichtbar bleibt.
+function roadWidth(t, base) {
+  const wTag = parseFloat(t.width);
+  if (wTag >= 2 && wTag <= 40) return wTag;
+  const lanes = parseInt(t.lanes, 10);
+  const big = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'motorway_link', 'trunk_link', 'primary_link'].includes(t.highway);
+  if (lanes > 0 && big) return Math.min(Math.max(lanes * 3.4 + 1.2, 4), 24);
+  const oneway = t.oneway === 'yes' || ((t.highway === 'motorway' || t.highway === 'motorway_link') && t.oneway !== 'no');
+  if (oneway && (t.highway === 'motorway' || t.highway === 'trunk')) return 9;
+  if (oneway && t.highway === 'motorway_link') return 5.5;
+  return base;
+}
+const roads = [], rails = [], waterways = [], bridges = [], tunnels = [];
 for (const el of raw.elements) {
   const t = el.tags;
   if (el.type !== 'way' || !t || !el.geometry || el.geometry.length < 2) continue;
-  if (t.highway && ROAD[t.highway] && t.area !== 'yes' && !(t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'culvert')) {
-    const [k, w] = ROAD[t.highway];
-    roads.push({ k, w, p: flat(proj(el.geometry)) });
-    if (t.bridge && t.bridge !== 'no') bridges.push({ p: flat(proj(el.geometry)), w });
+  if (t.highway && ROAD[t.highway] && t.area !== 'yes' && t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'culvert') {
+    tunnels.push({ w: roadWidth(t, ROAD[t.highway][1]), p: flat(proj(el.geometry)) }); // Straße im Tunnel: nur die Portale werden gezeichnet
+  } else if (t.highway && ROAD[t.highway] && t.area !== 'yes') {
+    const [k, w0] = ROAD[t.highway], w = roadWidth(t, w0);
+    const p = flat(proj(el.geometry));
+    if (t.bridge && t.bridge !== 'no') bridges.push({ k, w, p }); // Brücken werden als Deck über dem Gelände gezeichnet, nicht auf den Boden gebacken
+    else roads.push({ k, w, p });
   } else if (['rail', 'light_rail', 'tram', 'narrow_gauge'].includes(t.railway) && !(t.tunnel && t.tunnel !== 'no')) {
     rails.push({ p: flat(proj(el.geometry)) });
   } else if (WATERWAY[t.waterway] && !t.tunnel) {
@@ -275,7 +291,8 @@ for (const b of buildings) {
   addLine([...b.p, b.p[0], b.p[1]], TREE_MARGIN, true); // Rand + Abstand (Ring schließen)
 }
 for (const w of waterways) addLine(w.p, w.w / 2 + 2);
-for (const r of roads) addLine(r.p, r.w / 2 + 1.5);
+for (const r of roads) addLine(r.p, r.w / 2 + 2.2);
+for (const tu of tunnels) addLine(tu.p, tu.w / 2 + 2, true); // über Tunneln weder Laternen noch Laserbäume
 for (const r of rails) addLine(r.p, 3);
 for (const br of bridges) addLine(br.p, br.w / 2 + 3, true); // Brückendecks erscheinen im Laserscan als "Bäume"
 function blocked(x, z, hardOnly = false) {
@@ -524,7 +541,7 @@ const scene = {
   bounds,
   generated: new Date().toISOString(),
   heights: heightsSource,
-  buildings, roads, rails, waterways, land,
+  buildings, roads, bridges, tunnels, rails, waterways, land,
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
   terrain, terrainGrid, pitches, playDevices, golfFlags,
   pois: poiDedup, lamps, places: placeDedup,

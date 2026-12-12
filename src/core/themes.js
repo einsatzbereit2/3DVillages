@@ -14,7 +14,7 @@ export const spielzeug = {
   id: 'spielzeug',
   label: 'Spielzeug',
   palette: {
-    ground: '#e8e1cc', landfill: '#cdbfa3', allot: '#bcd48a', field: '#e3e0b6', urban: '#e6ddc9', resi: '#efdcb8', comm: '#d9cde0', indus: '#c3cdd6', golf: '#a9d57a', fairway: '#c5e98f', tee: '#cdeb9a', ggreen: '#d6f2a3', green: '#cfe0a2', wood: '#aac98b', pitch: '#bad78f',
+    ground: '#e8e1cc', tunnel: '#2a2b30', landfill: '#cdbfa3', allot: '#bcd48a', field: '#e3e0b6', urban: '#e6ddc9', resi: '#efdcb8', comm: '#d9cde0', indus: '#c3cdd6', golf: '#a9d57a', fairway: '#c5e98f', tee: '#cdeb9a', ggreen: '#d6f2a3', green: '#cfe0a2', wood: '#aac98b', pitch: '#bad78f',
     cemetery: '#c3d9a4', playground: '#ecd9a0',
     parking: '#cdc7b6', court: '#d98e78', mark: '#ffffff', devices: ['#e4572e', '#f2b134', '#3a86c8', '#4caf6a', '#d2b46a'],
     water: '#9fd2dd', stream: '#8fc8d6',
@@ -41,7 +41,7 @@ export const realistisch = {
   id: 'realistisch',
   label: 'Realistisch',
   palette: {
-    ground: '#a9a692', landfill: '#8f8670', allot: '#86a35a', field: '#bdb98c', urban: '#bdb8aa', resi: '#c9b99a', comm: '#b3a8b8', indus: '#9fa8b0', golf: '#7fae58', fairway: '#9cc96f', tee: '#a4d078', ggreen: '#b0d983', green: '#8fae6a', wood: '#5f8250', pitch: '#7da35e',
+    ground: '#a9a692', tunnel: '#2a2b30', landfill: '#8f8670', allot: '#86a35a', field: '#bdb98c', urban: '#bdb8aa', resi: '#c9b99a', comm: '#b3a8b8', indus: '#9fa8b0', golf: '#7fae58', fairway: '#9cc96f', tee: '#a4d078', ggreen: '#b0d983', green: '#8fae6a', wood: '#5f8250', pitch: '#7da35e',
     cemetery: '#86a06c', playground: '#b9a77c',
     parking: '#a8a69f', court: '#a56a58', mark: '#e6e6de', devices: ['#b8502f', '#c9993a', '#4d7aa3', '#5b8a4f', '#cdbb88'],
     water: '#5f8ea0', stream: '#6a98a8',
@@ -68,7 +68,7 @@ export const einsatz = {
   id: 'einsatz',
   label: 'Einsatz (kontrastreich)',
   palette: {
-    ground: '#d9d9d6', landfill: '#cfcdc6', allot: '#d3d8c6', field: '#e2e2dc', urban: '#d4d4ce', resi: '#d6d1c4', comm: '#cbc7cf', indus: '#c1c7cd', golf: '#bccfa9', fairway: '#cadcb8', tee: '#d0e0c0', ggreen: '#d6e6c6', green: '#cfdcc0', wood: '#b6c9a6', pitch: '#c4d6b3',
+    ground: '#d9d9d6', tunnel: '#2a2b30', landfill: '#cfcdc6', allot: '#d3d8c6', field: '#e2e2dc', urban: '#d4d4ce', resi: '#d6d1c4', comm: '#cbc7cf', indus: '#c1c7cd', golf: '#bccfa9', fairway: '#cadcb8', tee: '#d0e0c0', ggreen: '#d6e6c6', green: '#cfdcc0', wood: '#b6c9a6', pitch: '#c4d6b3',
     cemetery: '#c9d6bd', playground: '#dcd5bf',
     parking: '#c7c7c1', court: '#c9b4ab', mark: '#ffffff', devices: ['#a9aaa8', '#b9b9b5', '#999a98', '#c4c4c0', '#d8d3c0'],
     water: '#7fb4d6', stream: '#6fa6cc',
@@ -95,7 +95,7 @@ export const grau = {
   id: 'grau',
   label: 'Grau (Architekturmodell)',
   palette: {
-    ground: '#c9c9c7', landfill: '#bdbab2', allot: '#c7ceb8', field: '#d2d2d0', urban: '#c4c4c2', resi: '#cdc8bb', comm: '#c6c3cc', indus: '#bcc3cb', golf: '#b9c9a8', fairway: '#c6d6b6', tee: '#cbdbbc', ggreen: '#d1e0c2', green: '#cbcbc8', wood: '#b4b5b2', pitch: '#c1c2bf',
+    ground: '#c9c9c7', tunnel: '#2a2b30', landfill: '#bdbab2', allot: '#c7ceb8', field: '#d2d2d0', urban: '#c4c4c2', resi: '#cdc8bb', comm: '#c6c3cc', indus: '#bcc3cb', golf: '#b9c9a8', fairway: '#c6d6b6', tee: '#cbdbbc', ggreen: '#d1e0c2', green: '#cbcbc8', wood: '#b4b5b2', pitch: '#c1c2bf',
     cemetery: '#bebfbc', playground: '#cfcfcb',
     parking: '#b6b6b4', court: '#bdbdba', mark: '#f2f2f0', devices: ['#e6e6e3', '#d8d8d5', '#cdcdca', '#dfdfdc', '#c4c4c1'],
     water: '#a9adb0', stream: '#a0a5a9',
