@@ -250,3 +250,10 @@ Anlass: Audit der Oberfläche nach dem Muster des Skills „Impeccable“ (nur A
 - Offen (P3): `prefers-reduced-motion` für Zeitraffer, Wolken und Wasser; Legende nur über Farbe.
 - Grenzen: Gemessen im Headless-Browser (Software-Grafik); echtes Handy prüft der Nutzer. Der Hinweisbalken überdeckt kurzzeitig Ebenen-Knopf und Kompass, bis er geschlossen wird.
 - **Fehler „Neuigkeiten öffnet die Startseite“ (Entwicklungsserver):** `neues.*.html`, `quellen.*.html` und `news.*.json` entstehen nur beim Build; `npm run dev:*` fiel darum auf die Startseite zurück. Jetzt erzeugt `vite.config.js` (Plugin `static-pages-dev`) sie bei Bedarf frisch nach `node_modules/.cache/leo-pages/` (`OUT_DIR` in `build-news.mjs`/`build-sources.mjs`). Im Build und auf dem Webspace war nichts falsch.
+
+## Etappe 29 – Neuigkeiten- und Quellenseite neu gestaltet
+- Ein gemeinsamer Rahmen für beide statischen Seiten (`scripts/lib/page-shell.mjs`) statt zweimal eigenem CSS: Kopf mit Ortsname, Symbol, Kurztext, Reitern („Neuigkeiten“ / „Quellen & Hinweise“), Sprachwechsel und einer kleinen Ortssilhouette. Die Silhouette ist ein selbst erzeugtes SVG (fester Zufallswert, also immer gleich), keine Bilddatei, nichts wird geladen.
+- Neuigkeiten: nach Tagen gruppiert, als Zeitleiste mit Symbol je Artikel; der neueste trägt „Neu“. Links ins Modell (`./?…`) erscheinen als Knopf. Überschriften: h1 Seite, h2 Tag, h3 Artikel, h4 Zwischentitel im Artikel.
+- Quellen: je Abschnitt eine Karte mit Symbol; interner Feuerwehr-Hinweis als eigene Karte (nur Feuerwehr-Build).
+- Farben wie im Modell (Papier, Ziegelrot), Hell/Dunkel nach System oder `?ui=`, Druckansicht ohne Navigation und Silhouette, „Zum Inhalt springen“-Link, Touch-Ziele ≥ 44 px.
+- Grenzen: `?ui=light|dark` wird über die Reiter nicht weitergereicht.

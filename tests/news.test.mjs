@@ -59,7 +59,7 @@ test('Neuigkeiten: fehlende Übersetzung zeigt Deutsch mit Hinweis', () => {
   const sel = selectNews(items, { mode: 'gemeinde', place: 'leopoldsdorf', lang: 'en' });
   const html = renderNewsPage({ lang: 'en', otherLang: 'de', mode: 'gemeinde', title: 'T', items: sel, dict: { 'news.fallback': 'Only German' } });
   assert.ok(html.includes('Only German'));
-  assert.ok(html.includes('<article id="2026-12-12-b" lang="de">'));
+  assert.ok(html.includes('<article class="entry" id="2026-12-12-b" lang="de">'));
   assert.ok(html.includes('content="index, follow"'));
 });
 test('Neuigkeiten: alle Artikel im Ordner news/ sind gültig und öffentlich frei von Internem', () => {

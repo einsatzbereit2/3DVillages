@@ -154,6 +154,8 @@ druckfreundlich) aus den Wörterbüchern, der Ortskonfiguration und dem Datensta
 immer „© OpenStreetMap-Mitwirkende“ (und „© BEV“, wenn Laserscan-Daten verwendet werden) und verlinkt die Seite.
 Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 
+**Gestaltung beider Seiten:** gemeinsamer Rahmen in `scripts/lib/page-shell.mjs` (Kopf, Reiter, Silhouette, CSS).
+
 **Neuigkeiten:** `scripts/build-news.mjs` erzeugt `neues.<sprache>.html` aus `news/*.md` (Logik in `scripts/lib/news.mjs`, Anleitung
 in `news/README.md`). Jede Variante bekommt nur ihre Artikel (`varianten:`), die Fußzeile verlinkt die Seite. Technische Änderungen: `CHANGELOG.md`.
 

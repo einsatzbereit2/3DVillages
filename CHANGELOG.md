@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 29 | 12.12.2026 | Neuigkeiten- und Quellenseite neu gestaltet: gemeinsamer Rahmen `scripts/lib/page-shell.mjs` (Ortssilhouette, Reiter, Sprachwechsel, Fußzeile), Neuigkeiten als Zeitleiste nach Tagen mit „Neu“-Abzeichen, Modell-Links als Knöpfe, Quellen als Karten mit Symbolen | Neuigkeiten und Quellen in neuem Kleid |
 | 28 | 12.12.2026 | Oberfläche (Design-Audit): Handy-Hinweisbalken, Quellenzeile überdeckt nichts, Seitenzoom erlaubt, besserer Kontrast, Touch-Ziele ≥ 44 px, `<main>`/`<h1>`, kurzer Suchplatzhalter | Besser bedienbar am Handy |
 | 27 | 12.12.2026 | Gemeinde startet im Stil Foto; Stil-Schnellwahl (Symbole) in der Kopfleiste ab 1000 px; automatischer Wechsel auf leichteren Stil (`fallback`) bei schwachem Gerät oder Ruckeln, mit Hinweis und „Trotzdem“; Start um 12:00 (`?t=HH:MM`); neueste 3 Neuigkeiten in der Seitenleiste (`news.<sprache>.json`); Symbole je Artikel (`symbol:`) | Das Modell startet im Stil „Foto“ – und zu Mittag |
 | 26 | 12.12.2026 | Seite „Neuigkeiten“ (`neues.<sprache>.html`) aus `news/*.md`, Link in der Fußzeile, `CHANGELOG.md` | Neu: diese Seite |
