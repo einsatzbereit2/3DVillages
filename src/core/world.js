@@ -135,7 +135,8 @@ export function buildWorld(data, theme, opts = {}) {
   // Gelände (optional): ohne terrainGrid bleibt alles eben wie bisher
   const roadMode = resolveRoadMode(opts.roads, data.roads);
   // Bachbett: Mulde im Gelände, nur wenn Bäche als Band gezeichnet werden; an Straßen und Brücken nicht
-  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => carveChannels(h, tg, data.waterways, [...(data.roads || []).filter((r) => r.k <= 2), ...(data.bridges || [])]) : null;
+  let bedAt = null; // Sohlenhöhe der Bäche (aus carveChannels)
+  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => { bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []).filter((r) => r.k <= 2), ...(data.bridges || [])]).bedAt; } : null;
   const terrain = createTerrain(data.terrainGrid, b, { carve });
   const heightAt = terrain ? terrain.heightAt : () => 0;
   let relief = 0;
@@ -277,8 +278,8 @@ export function buildWorld(data, theme, opts = {}) {
   if (terrain && drapedMesh) trackElevated(drapedMesh);
   const streamList = []; // Bäche als scharfes Band auf dem Gelände (unter den Straßenbändern)
   if (drapeStreams) for (const w of data.waterways || []) {
-    const g = ribbon(densify(w.p, 3), Math.max(w.w, 2.4), 0.3, C.stream, acrossFor(Math.max(w.w, 2.4)));
-    if (g) { withOff(g, (x, z) => meshAt(x, z)); streamList.push(g); }
+    const g = ribbon(densify(w.p, 3), Math.max(w.w, 2.4), bedAt ? 0.1 : 0.3, C.stream, acrossFor(Math.max(w.w, 2.4)));
+    if (g) { withOff(g, (x, z) => (bedAt ? bedAt(x, z) ?? meshAt(x, z) : meshAt(x, z))); streamList.push(g); } // Wasserspiegel = Sohle des Bachbetts: fließt nie bergauf
   }
   const streamMesh = lambertMesh(streamList, { cast: false, receive: true, front: true });
   if (terrain && streamMesh) trackElevated(streamMesh);

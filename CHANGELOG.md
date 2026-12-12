@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 38 | 12.12.2026 | Bachbett korrigiert: Sohle fließt nie bergauf, Wasserband auf Sohlenhöhe, an Straßen „Durchlass“ statt Delle | Bäche fließen bergab |
 | 37 | 12.12.2026 | Bachbett: Bäche fließen in einer Mulde im Gelände | Natürlichere Bäche |
 | 36 | 12.12.2026 | Bäche als scharfes Band statt welliger Textur | Klare Bäche |
 | 35 | 12.12.2026 | Keine Bäume mehr im Bach (Daten) | Sauberere Bachläufe |

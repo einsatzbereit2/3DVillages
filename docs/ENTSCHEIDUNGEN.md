@@ -314,3 +314,10 @@ Wunsch: Der Bach soll in seinem Bett durch das Gelände fließen.
 - Höhen dürfen jetzt unter 0 sinken (Bäche liegen oft an den tiefsten Stellen); die Grundfläche (`ground`) liegt dafür bei Bachbetten auf −3 m statt −0,3 m.
 - Nur aktiv bei `render.roads` ≠ `baked` (dann sind Bäche Bänder).
 - Grenzen: Das Bett ist flach und breit, nicht scharf eingeschnitten (grobes Raster). Ein steiles Ufer bräuchte ein feineres Netz entlang der Bäche. Wasserflächen (Teiche) werden nicht eingetieft.
+
+## Etappe 38 – Bachbett: Bach fließt nie bergauf
+Fehler aus Etappe 37 (Nutzer): An einer Straße sah der Bach aus, als flösse er erst bergauf und dann wieder bergab; zusätzlich Artefakte.
+- Ursache: Das Wasserband folgte dem Geländenetz (+0,3 m). Am Straßendamm steigt das Netz, also stieg auch das Wasser.
+- `channels.js` neu: `bedProfile` bestimmt eine **Sohle, die in Fließrichtung nie ansteigt** (laufendes Minimum, mindestens 0,2 ‰ Gefälle, höchstens 2 m unter dem Gelände; zeigt die OSM-Linie bergauf, wird sie umgekehrt gelesen). `carveChannels` senkt das Raster auf Sohle − 1,2 m ab (Böschung über 12 m); `bedAt(x,z)` liefert die Sohle, das Wasserband liegt 0,1 m darüber.
+- An Querungen (Bach × Straße/Brücke, `findCrossings`) wird im Umkreis von 6 m nicht abgesenkt, Übergang bis 14 m. Das Wasser liegt dort unter dem Straßendamm („Durchlass“). Parallele Straßen schränken nichts mehr ein (vorher: jede Straße Klasse ≤ 2 in der Nähe).
+- Prüfung mit den echten Daten (`scene.json` alt): 0 Anstiege der Sohle bei beiden langen Bächen; 65 Tests grün. Nur Headless-Screenshots, keine echte GPU. Raster 8 m: Mulde breit und weich, kein scharfes Bett.
