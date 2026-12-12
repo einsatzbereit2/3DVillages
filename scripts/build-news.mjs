@@ -8,7 +8,8 @@ import { pickLang } from './lib/sources-page.mjs';
 const mode = process.argv.find((a) => a === 'gemeinde' || a === 'feuerwehr');
 if (!mode) { console.error('Aufruf: node scripts/build-news.mjs gemeinde|feuerwehr'); process.exit(1); }
 const place = loadPlace();
-const outDir = `${place.dist}/${mode}`;
+const outDir = process.env.OUT_DIR || `${place.dist}/${mode}`; // OUT_DIR: Entwicklungsserver (vite.config.js)
+if (process.env.OUT_DIR) fs.mkdirSync(outDir, { recursive: true });
 if (!fs.existsSync(outDir)) { console.error(`${outDir} existiert nicht. Erst den Viewer bauen.`); process.exit(1); }
 
 let items;

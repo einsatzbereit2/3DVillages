@@ -249,3 +249,4 @@ Anlass: Audit der Oberfläche nach dem Muster des Skills „Impeccable“ (nur A
 - **Suchfeld** am Handy mit kurzem Platzhalter (`ui.searchShort`).
 - Offen (P3): `prefers-reduced-motion` für Zeitraffer, Wolken und Wasser; Legende nur über Farbe.
 - Grenzen: Gemessen im Headless-Browser (Software-Grafik); echtes Handy prüft der Nutzer. Der Hinweisbalken überdeckt kurzzeitig Ebenen-Knopf und Kompass, bis er geschlossen wird.
+- **Fehler „Neuigkeiten öffnet die Startseite“ (Entwicklungsserver):** `neues.*.html`, `quellen.*.html` und `news.*.json` entstehen nur beim Build; `npm run dev:*` fiel darum auf die Startseite zurück. Jetzt erzeugt `vite.config.js` (Plugin `static-pages-dev`) sie bei Bedarf frisch nach `node_modules/.cache/leo-pages/` (`OUT_DIR` in `build-news.mjs`/`build-sources.mjs`). Im Build und auf dem Webspace war nichts falsch.

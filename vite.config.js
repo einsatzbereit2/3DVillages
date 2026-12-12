@@ -7,6 +7,7 @@ import { defineConfig } from 'vite';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,6 +25,23 @@ export default defineConfig(({ mode }) => {
     publicDir: path.join(here, 'data', id, 'out', m),
     define: { __PLACE__: JSON.stringify(place) },
     plugins: [{
+      // Entwicklungsserver: Neuigkeiten- und Quellenseiten gibt es sonst nur im Build; hier werden sie bei Bedarf frisch erzeugt.
+      name: 'static-pages-dev',
+      configureServer(server) {
+        const cache = path.join(here, 'node_modules', '.cache', 'leo-pages', id, m);
+        server.middlewares.use((req, res, next) => {
+          const name = (req.url || '').split('?')[0].replace(/^\//, '');
+          if (!/^(neues|quellen)\.[a-z]{2}\.html$|^news\.[a-z]{2}\.json$/.test(name)) return next();
+          try {
+            for (const s of ['build-sources', 'build-news']) execFileSync('node', [`scripts/${s}.mjs`, m], { cwd: here, env: { ...process.env, PLACE: id, OUT_DIR: cache }, stdio: 'pipe' });
+            const f = path.join(cache, name);
+            if (!fs.existsSync(f)) return next();
+            res.setHeader('Content-Type', name.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8');
+            res.end(fs.readFileSync(f));
+          } catch (e) { next(e); }
+        });
+      },
+    }, {
       name: 'place-html',
       transformIndexHtml: (html) => html
         .replaceAll('%PLACE_TITLE%', typeof place.title === 'object' ? place.title.de : place.title).replaceAll('%PLACE_NAME%', place.name).replaceAll('%PLACE_PLZ%', cfg.plz || ''),
