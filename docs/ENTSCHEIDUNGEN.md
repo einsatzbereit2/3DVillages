@@ -322,3 +322,7 @@ Fehler aus Etappe 37 (Nutzer): An einer Straße sah der Bach aus, als flösse er
 - An Querungen (Bach × Straße/Brücke, `findCrossings`) wird im Umkreis von 6 m nicht abgesenkt, Übergang bis 14 m. Das Wasser liegt dort unter dem Straßendamm („Durchlass“). Parallele Straßen schränken nichts mehr ein (vorher: jede Straße Klasse ≤ 2 in der Nähe).
 - Prüfung mit den echten Daten (`scene.json` alt): 0 Anstiege der Sohle bei beiden langen Bächen; 65 Tests grün. Nur Headless-Screenshots, keine echte GPU. Raster 8 m: Mulde breit und weich, kein scharfes Bett.
 - Nachtrag 38 (Nutzerhinweis: Bach lief über die Straße): Die Durchlass-Regel galt nur für Straßen der Klasse ≤ 2. Kleinere Straßen wurden an Querungen mit abgesenkt, das Wasser lag dann in der Fahrbahn. Jetzt zählen alle Straßen und Brücken (`world.js`); parallele Straßen beeinflussen die Mulde weiterhin nicht.
+
+## Etappe 39 – Kreuzungsbericht und OSM-Darstellungsregeln
+- `npm run crossings` (`scripts/crossings-report.mjs`, Logik in `scripts/lib/crossings.mjs`, 4 Tests): listet Kreuzungen Bach × Straße/Gleis mit Einordnung Brücke / Rohr / Furt / widersprüchliche layer / ungeklärt und OSM-Links.
+- `docs/OSM-DARSTELLUNG.md`: wie OSM Kreuzungen beschreibt, wie OSM2World & Co. es lösen, Liste weiterer Darstellungsregeln, Aufbau der Ortsbibliothek. Noch keine Änderung am Modell selbst – erst die echten Zahlen des Nutzers abwarten.
