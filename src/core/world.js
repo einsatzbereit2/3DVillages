@@ -136,7 +136,7 @@ export function buildWorld(data, theme, opts = {}) {
   const roadMode = resolveRoadMode(opts.roads, data.roads);
   // Bachbett: Mulde im Gelände, nur wenn Bäche als Band gezeichnet werden; an Straßen und Brücken nicht
   let bedAt = null; // Sohlenhöhe der Bäche (aus carveChannels)
-  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => { bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []).filter((r) => r.k <= 2), ...(data.bridges || [])]).bedAt; } : null;
+  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => { bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []), ...(data.bridges || [])]).bedAt; } : null;
   const terrain = createTerrain(data.terrainGrid, b, { carve });
   const heightAt = terrain ? terrain.heightAt : () => 0;
   let relief = 0;
