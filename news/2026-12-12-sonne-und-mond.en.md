@@ -2,6 +2,7 @@
 titel: Sun and moon in the sky
 datum: 2026-12-12
 etappen: 24
+symbol: himmel
 ---
 The sun and moon now appear in the sky, exactly where they really are at the time you have set.
 

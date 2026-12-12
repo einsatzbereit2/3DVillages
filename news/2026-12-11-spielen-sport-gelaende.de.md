@@ -2,6 +2,7 @@
 titel: Spielplätze, Sportplätze und ein echtes Gelände
 datum: 2026-12-11
 etappen: 3, 4
+symbol: spiel
 ---
 Auf den Spielplätzen stehen jetzt Geräte, die Sportplätze haben Linien und Tore, und der Boden ist nicht mehr ganz flach.
 

@@ -2,6 +2,7 @@
 titel: Leopoldsdorf als Miniatur – die ersten Schritte
 datum: 2026-12-10
 etappen: 1, 2
+symbol: ort
 ---
 Leopoldsdorf gibt es jetzt als kleines 3D-Modell im Browser. Man kann sich frei durch den Ort bewegen, Adressen suchen und zusehen, wie die Sonne über den Tag wandert.
 

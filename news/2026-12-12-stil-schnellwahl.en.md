@@ -2,6 +2,7 @@
 titel: The model now starts in the "Photo" style – at noon
 datum: 2026-12-12
 etappen: 27
+symbol: stil
 ---
 When you open the model, it now shows the **"Photo"** style straight away, with a cloudy sky and shimmering water, **at 12 noon**. That way the town is bright even in the evening. You can change the time in the timeline as before.
 

@@ -2,6 +2,7 @@
 titel: Der Boden bekommt Farbe – und der Golfplatz seine Fahnen
 datum: 2026-12-11
 etappen: 15, 16, 17, 18
+symbol: flaechen
 ---
 Wohngebiet, Gewerbe oder Industrie: Die Ebene „Nutzung“ färbt den Boden danach ein, wofür eine Fläche genutzt wird. Sie ist jetzt standardmäßig eingeschaltet, eine Legende erklärt die Farben.
 

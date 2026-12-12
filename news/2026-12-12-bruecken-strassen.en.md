@@ -2,6 +2,7 @@
 titel: Bridges, tunnels and sharper roads
 datum: 2026-12-12
 etappen: 24, 25
+symbol: bruecke
 ---
 The real data for Leopoldsdorf revealed a few errors. They are now fixed.
 

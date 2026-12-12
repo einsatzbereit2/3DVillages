@@ -2,6 +2,7 @@
 titel: Wo ist Hilfe, wo kann man einkehren?
 datum: 2026-12-11
 etappen: 11, 12, 13, 14, 21
+symbol: notfall
 ---
 Neue Ebenen zeigen, wo man im Notfall Hilfe findet, was es für Ausflüge gibt und wo Schule, Gemeindeamt oder Supermarkt sind.
 

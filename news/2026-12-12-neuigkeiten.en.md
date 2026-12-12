@@ -2,6 +2,7 @@
 titel: New: this page
 datum: 2026-12-12
 etappen: 26
+symbol: neu
 ---
 From now on, this is where you can find out what has changed in the model, briefly and without jargon. The page is always linked at the bottom under "What's new".
 

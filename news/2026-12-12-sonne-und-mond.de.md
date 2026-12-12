@@ -2,6 +2,7 @@
 titel: Sonne und Mond am Himmel
 datum: 2026-12-12
 etappen: 24
+symbol: himmel
 ---
 Am Himmel stehen jetzt Sonne und Mond, und zwar dort, wo sie zur eingestellten Uhrzeit wirklich stehen.
 

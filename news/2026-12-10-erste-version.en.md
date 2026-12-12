@@ -2,6 +2,7 @@
 titel: Leopoldsdorf in miniature – the first steps
 datum: 2026-12-10
 etappen: 1, 2
+symbol: ort
 ---
 Leopoldsdorf is now a small 3D model in your browser. You can move freely around the town, search for addresses and watch the sun travel across the sky.
 

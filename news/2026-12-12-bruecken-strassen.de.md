@@ -2,6 +2,7 @@
 titel: Brücken, Tunnel und schärfere Straßen
 datum: 2026-12-12
 etappen: 24, 25
+symbol: bruecke
 ---
 Mit den echten Daten von Leopoldsdorf sind einige Fehler aufgefallen. Sie sind jetzt behoben.
 

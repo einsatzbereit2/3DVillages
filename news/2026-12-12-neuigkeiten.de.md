@@ -2,6 +2,7 @@
 titel: Neu: diese Seite
 datum: 2026-12-12
 etappen: 26
+symbol: neu
 ---
 Ab jetzt erfahren Sie hier, was sich am Modell verändert hat, kurz und ohne Fachbegriffe. Sie finden die Seite jederzeit unten in der Fußzeile unter „Neuigkeiten“.
 

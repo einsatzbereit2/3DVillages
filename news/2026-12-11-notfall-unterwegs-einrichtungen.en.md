@@ -2,6 +2,7 @@
 titel: Where to find help, where to stop for a bite?
 datum: 2026-12-11
 etappen: 11, 12, 13, 14, 21
+symbol: notfall
 ---
 New layers show where to find help in an emergency, what there is for days out, and where the school, town hall or supermarket are.
 

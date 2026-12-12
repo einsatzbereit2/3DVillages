@@ -18,6 +18,8 @@ test('Neuigkeiten: fehlerhafter Kopf bricht mit Meldung ab', () => {
   assert.throws(() => parseArticle(art('titel: X\ndatum: 12.12.2026')), /datum/);
   assert.throws(() => parseArticle(art('titel: X\ndatum: 2026-12-12\nvarianten: oeffentlich')), /Variante/);
   assert.throws(() => parseArticle(art('titel: X\ndatum: 2026-12-12', '')), /Text/);
+  assert.throws(() => parseArticle(art('titel: X\ndatum: 2026-12-12\nsymbol: einhorn')), /Symbol/);
+  assert.equal(parseArticle(art('titel: X\ndatum: 2026-12-12')).symbol, 'neu');
 });
 test('Neuigkeiten: Markdown ist sicher (kein HTML, keine javascript:-Links)', () => {
   const h = markdown('<script>alert(1)</script> **fett** [a](javascript:alert(1)) [b](https://osm.org) [c](./?theme=foto&q=hoch) [d](../geheim)');

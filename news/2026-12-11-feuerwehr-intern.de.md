@@ -3,6 +3,7 @@ titel: Nur intern: Was die Feuerwehr-Fassung zusätzlich kann
 datum: 2026-12-11
 etappen: 1, 12
 varianten: feuerwehr
+symbol: einsatz
 ---
 Dieser Artikel erscheint nur in der internen Fassung für die Feuerwehr.
 

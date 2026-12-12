@@ -2,6 +2,7 @@
 titel: Playgrounds, sports pitches and real terrain
 datum: 2026-12-11
 etappen: 3, 4
+symbol: spiel
 ---
 Playgrounds now have equipment, sports pitches have lines and goals, and the ground is no longer completely flat.
 

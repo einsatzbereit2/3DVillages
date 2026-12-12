@@ -17,6 +17,7 @@ datum: 2026-12-12
 etappen: 24
 varianten: gemeinde, feuerwehr
 orte: leopoldsdorf
+symbol: himmel
 ---
 Erster Absatz: worum es geht, in ein, zwei Sätzen.
 
@@ -35,6 +36,12 @@ Danach Absätze, Listen und Zwischentitel:
 | `etappen` | nein | Etappen aus dem Changelog, z. B. `19, 20` (bestimmt am selben Tag die Reihenfolge) |
 | `varianten` | nein | `gemeinde`, `feuerwehr` oder beide (Standard: beide) |
 | `orte` | nein | nur für diese Orte (Standard: alle) |
+| `symbol` | nein | Symbol neben dem Titel (Standard: `neu`), siehe unten |
+
+## Symbole
+
+`neu` (Stern), `ort` (Landschaft), `spiel` (Spielplatz), `bedienung` (Regler), `notfall` (Schild mit Kreuz), `flaechen` (Blatt), `foto` (Kamera), `handy`, `himmel` (Sonne und Mond), `bruecke`, `stil` (Farbpalette), `einsatz` (Flamme, nur Feuerwehr).
+Neues Symbol: in `scripts/lib/news.mjs` unter `NEWS_ICONS` ergänzen (selbst gezeichnet, 24er-Raster, nur Linien). Ein unbekanntes Symbol bricht den Build ab.
 
 ## Regeln
 

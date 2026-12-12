@@ -2,6 +2,7 @@
 titel: Neue Bedienung, Englisch und Themen
 datum: 2026-12-11
 etappen: 5, 6, 7, 8, 9, 10
+symbol: bedienung
 ---
 Das Modell ist übersichtlicher geworden und spricht jetzt auch Englisch.
 
