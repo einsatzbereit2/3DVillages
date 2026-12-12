@@ -251,3 +251,10 @@ Anlass: Audit der Oberfläche nach dem Muster des Skills „Impeccable“ (nur A
 - Grenzen: Gemessen im Headless-Browser (Software-Grafik); echtes Handy prüft der Nutzer. Der Hinweisbalken überdeckt kurzzeitig Ebenen-Knopf und Kompass, bis er geschlossen wird.
 - **Fehler „Neuigkeiten öffnet die Startseite“ (Entwicklungsserver):** `neues.*.html`, `quellen.*.html` und `news.*.json` entstehen nur beim Build; `npm run dev:*` fiel darum auf die Startseite zurück. Jetzt erzeugt `vite.config.js` (Plugin `static-pages-dev`) sie bei Bedarf frisch nach `node_modules/.cache/leo-pages/` (`OUT_DIR` in `build-news.mjs`/`build-sources.mjs`). Im Build und auf dem Webspace war nichts falsch.
 - **Sirenen-Symbol steckte im Dach:** Nur ausgewählte Punktarten (`ROOF_KINDS`) wurden über die Dachhöhe gehoben, `siren` fehlte. Jetzt gilt es für jeden Punkt, der in einem Gebäudegrundriss liegt (`roofHeightAt` in `build-data.mjs`). Wirkt nach `npm run data`.
+
+## Etappe 29 – Handy kompakter
+Anlass: Screenshot der Live-Seite am Handy: Themenleiste überdeckte die Zeitleiste, Zeitleiste war zweizeilig.
+- Zeitleiste einzeilig (Abspielen, Regler, Uhrzeit, Himmel, kleines Datumsfeld), Höhe ca. 58 statt ca. 150 px; Knöpfe 40 px (Touch-Ziel bleibt über 24 px).
+- Themenleiste, Auge und Kompass rücken enger, die Themenleiste wird auf den freien Platz begrenzt und scrollt sonst. Bei Höhe ≤ 640 px entfallen Kompass und Auge.
+- Quellenzeile 10 px, „Darstellung“ und Infokarte rücken näher an die Zeitleiste; der Hinweisbalken lässt die rechte Spalte frei.
+- ≤ 380 px: schmalere DE/EN-Knöpfe, damit das Suchfeld nicht abgeschnitten wird. Geprüft bei 360×640, 390×844 (Headless, Software-Grafik).
