@@ -86,6 +86,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       <button class="play" aria-label="${esc(t('ui.play'))}">▶</button>
       <input class="slider" type="range" min="0" max="1439" step="1" aria-label="${esc(t('ui.time'))}">
       <span class="clock">12:00</span>
+      <button class="sky" type="button" aria-label="${esc(t('sky.title'))}"></button>
       <input class="date" type="date" aria-label="${esc(t('ui.date'))}">
     </div>
     <button class="compass card" type="button" aria-label="${esc(t('ui.north'))}" title="${esc(t('ui.north'))}"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g class="needle"><path d="M20 5l6 15H14z" fill="var(--accent)"/><path d="M20 35l-6-15h12z" fill="var(--muted)"/></g></svg><span class="n">N</span></button>
@@ -263,7 +264,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       info.hidden = false;
     },
     hideInfo() { info.hidden = true; },
-    time: { slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play') },
+    time: { slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play'), sky: q('.timebar .sky') },
     setLoading(msg) { q('.loading .msg').textContent = msg; },
     hideLoading() { const l = q('.loading'); l.classList.add('done'); setTimeout(() => l.remove(), 800); },
   };

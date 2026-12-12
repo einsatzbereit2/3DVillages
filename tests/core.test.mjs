@@ -181,3 +181,46 @@ test('Themes: jede Palette hat Farben für Nutzung und Golf', async () => {
   assert.ok(themes && themes.length >= 4);
   for (const th of themes) for (const k of ['resi', 'comm', 'indus', 'golf', 'landfill', 'allot', 'fairway', 'tee', 'ggreen']) assert.match(th.palette[k], /^#[0-9a-f]{6}$/i, `${th.id}: ${k}`);
 });
+
+// ---------- Sonne und Mond (nur berechnet) ----------
+import { sunPosition, moonIllumination, sunTimes, moonTimes } from '../src/core/sun.js';
+import { phasePath, phaseIndex } from '../src/core/skyinfo.js';
+const LAT = 48.112, LON = 16.395, DEG = 180 / Math.PI;
+
+test('Sonne: Mittagshöhe zur Wintersonnenwende ≈ 90° − Breite − 23,44°', () => {
+  const p = sunPosition(new Date('2026-12-21T10:55:00Z'), LAT, LON);
+  assert.ok(Math.abs(p.altitude * DEG - 18.45) < 0.3);
+  assert.ok(Math.abs(p.azimuth * DEG - 180) < 2, 'steht im Süden');
+});
+test('Sonne: Auf- und Untergang in Leopoldsdorf (Wien-Werte ± 3 min)', () => {
+  const near = (d, h, m) => Math.abs(d.getUTCHours() * 60 + d.getUTCMinutes() - (h * 60 + m)) <= 3;
+  const w = sunTimes(new Date(2026, 11, 12), LAT, LON); // 12.12.: 07:35 / 15:59 MEZ
+  assert.ok(near(w.rise, 6, 35) && near(w.set, 14, 59), `${w.rise?.toISOString()} ${w.set?.toISOString()}`);
+  const s = sunTimes(new Date(2026, 5, 21), LAT, LON); // 21.6.: 04:54 / 20:58 MESZ
+  assert.ok(near(s.rise, 2, 54) && near(s.set, 18, 58), `${s.rise?.toISOString()} ${s.set?.toISOString()}`);
+});
+test('Mond: Phasen an bekannten Finsternissen 2026', () => {
+  const full = moonIllumination(new Date('2026-03-03T11:33:00Z')); // totale Mondfinsternis = Vollmond
+  assert.ok(full.fraction > 0.99 && Math.abs(full.phase - 0.5) < 0.02);
+  const nw = moonIllumination(new Date('2026-08-12T17:46:00Z')); // Sonnenfinsternis = Neumond
+  assert.ok(nw.fraction < 0.01);
+  assert.equal(moonIllumination(new Date('2026-12-12T11:00:00Z')).waxing, true, 'drei Tage nach Neumond zunehmend');
+});
+test('Mond: Auf-/Untergang wird gefunden oder ist null, nie Unsinn', () => {
+  for (let i = 0; i < 30; i++) {
+    const day = new Date(2026, 0, 1 + i), r = moonTimes(day, LAT, LON);
+    for (const v of [r.rise, r.set]) if (v) assert.equal(v.getDate(), day.getDate());
+  }
+});
+test('Mondbild: Pfad und Phasenname', () => {
+  assert.equal(phasePath(0, true), '');
+  assert.match(phasePath(1, true), /^M0 -10A10 10 0 0 1 0 10A10\.00 10/);
+  assert.equal(phaseIndex(0.5), 4); assert.equal(phaseIndex(0.99), 0); assert.equal(phaseIndex(0.25), 2);
+});
+import { displayAltitude } from '../src/core/celestial.js';
+test('Himmelsscheiben: Anzeigehöhe gestaucht, monoton, unter dem Horizont echt', () => {
+  const D = Math.PI / 180;
+  assert.equal(displayAltitude(-5 * D), -5 * D);
+  assert.ok(displayAltitude(90 * D) <= 7 * D + 1e-9);
+  assert.ok(displayAltitude(10 * D) < displayAltitude(40 * D));
+});

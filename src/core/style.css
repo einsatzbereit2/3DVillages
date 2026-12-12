@@ -60,6 +60,8 @@ html, body { margin: 0; height: 100%; background: var(--paper); font-family: var
 .timebar button { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; cursor: pointer; }
 .timebar input[type=range] { flex: 1; accent-color: var(--accent); min-width: 80px; }
 .timebar .clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 16px; min-width: 52px; text-align: right; }
+.timebar button.sky { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; background: transparent; color: var(--ink); }
+.timebar button.sky:hover, .timebar button.sky:focus-visible { background: var(--line); }
 .timebar input[type=date] { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 13px; background: transparent; color: var(--ink); }
 
 .info { right: 14px; bottom: 96px; max-height: calc(100vh - var(--topbar-h) - 140px); overflow: auto; width: min(320px, calc(100vw - 28px)); padding: 14px 16px 12px; }

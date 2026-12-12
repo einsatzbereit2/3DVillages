@@ -31,7 +31,7 @@ export function renderSourcesPage({ lang, otherLang, mode, place, scene, dict, f
   const links = [['ui.impressum', safeUrl(pickLang(legal.impressum, lang))], ['ui.privacy', safeUrl(pickLang(legal.datenschutz, lang))]].filter(([, u]) => u);
   const body = [
     `<h2>${esc(t('page.hData'))}</h2>`, t('src.map'), scene?.heights === 'als' ? t('src.heights') : '', scene?.terrainGrid ? t('src.terrain') : '',
-    `<h2>${esc(t('page.hNotes'))}</h2>`, t('src.note'), t('src.privacy'), t('src.fix'),
+    `<h2>${esc(t('page.hNotes'))}</h2>`, t('src.note'), t('src.sky'), t('src.privacy'), t('src.fix'),
     stand.length ? `<h2>${esc(t('page.hStand'))}</h2><p>${stand.map(esc).join('<br>')}</p>` : '',
     `<h2>${esc(t('page.hSoftware'))}</h2>`, t('page.software'),
     `<h2>${esc(t('page.hLegal'))}</h2>`,

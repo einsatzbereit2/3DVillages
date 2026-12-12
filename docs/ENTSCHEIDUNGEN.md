@@ -189,3 +189,10 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 23: Handy-Layout
 - Rückmeldung vom echten Handy: Ebenen-Karte, Legende, Darstellung und Zeitleiste verdeckten rund drei Viertel der Karte.
 - Die Ebenen-Karte ist jetzt wie „Darstellung“ ein Knopf (breit ≥ 1000 px offen, sonst zu). Die Legende klappt mit ihr. Zeitleiste und Knöpfe sind kompakter.
+
+## Etappe 24: Sonne und Mond
+- Sonnen- und Mondstand, Mondphase sowie Auf- und Untergänge werden **nur berechnet** (Näherungsformeln, Sonne auf Minuten, Mond auf etwa 1°). Es gibt keine Mess- oder Wetterdaten dahinter; das steht auf der Seite „Quellen & Hinweise“ und in der Infokarte. Keine neue Datenquelle, nichts wird nachgeladen.
+- Das Mondlicht kommt jetzt aus der echten Mondrichtung und hängt von Phase und Höhe ab. Steht der Mond unter dem Horizont oder ist Neumond, ist die Nacht dunkler als bisher (nur noch Himmelslicht, Fenster und Laternen). Das ist gewollt. Der Mond wirft keine eigenen Schatten (zweite Schattenkarte wäre zu teuer).
+- Sonnen- und Mondscheibe sind größer als in echt und stehen für die Anzeige tiefer (0–7°), sonst wären sie im Miniatur-Blickwinkel fast nie zu sehen. Himmelsrichtung, Auf- und Untergang stimmen.
+- Rechengrundlage ist die lokale Uhrzeit des Browsers (wie die bisherige Zeitleiste). Für Nutzer außerhalb Österreichs weicht die angezeigte Uhrzeit von der Ortszeit ab; offen, ob die Zeitleiste fest auf Europe/Vienna gestellt werden soll.
+- Wetterdaten (GeoSphere Austria) warten, bis der Zugriff auf die Schnittstellen geklärt ist.

@@ -10,7 +10,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import './style.css';
 import { buildWorld } from './world.js';
-import { sunPosition, sunVector } from './sun.js';
+import { sunPosition, sunVector, moonPosition, moonIllumination } from './sun.js';
+import { createCelestial } from './celestial.js';
+import { createSkyInfo } from './skyinfo.js';
 import { TiltShiftShader } from './tiltshift.js';
 import { buildUI } from './ui.js';
 import { buildPois } from './pois.js';
@@ -115,6 +117,8 @@ export async function createApp(opts) {
   scene.add(world.group);
   const skyDome = createSkyDome();
   scene.add(skyDome.mesh);
+  const celestial = createCelestial(); // Sonnen- und Mondscheibe (alle Stile)
+  scene.add(celestial.group);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Startpunkt: Mitte der Bebauung
@@ -144,6 +148,7 @@ export async function createApp(opts) {
   const sc = sun.shadow.camera;
   sc.left = -520; sc.right = 520; sc.top = 520; sc.bottom = -520; sc.near = 10; sc.far = 4000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+  // Mondlicht: Richtung aus dem berechneten Mondstand, Stärke aus Phase und Höhe (ohne eigene Schatten)
   const moon = new THREE.DirectionalLight(0x8fa6d8, 0.0);
   moon.position.set(-400, 700, 300);
   scene.add(hemi, sun, sun.target, moon);
@@ -164,10 +169,13 @@ export async function createApp(opts) {
   ui.time.date.value = toDateStr(time.date);
 
   let pois = null;
-  const sunDirTmp = new THREE.Vector3();
+  const sunDirTmp = new THREE.Vector3(), sunTrue = new THREE.Vector3(), moonTrue = new THREE.Vector3();
+  const skyInfo = createSkyInfo(ui, t, data.origin);
   function applyTime() {
     const d = new Date(time.date.getFullYear(), time.date.getMonth(), time.date.getDate(), 0, Math.floor(time.minutes));
     const pos = sunPosition(d, data.origin.lat, data.origin.lon);
+    const mpos = moonPosition(d, data.origin.lat, data.origin.lon);
+    const illum = moonIllumination(d);
     const sinAlt = Math.sin(pos.altitude);
     const day = smooth(-0.1, 0.2, sinAlt);
     const dusk = 1 - Math.min(Math.abs(sinAlt) / 0.22, 1);
@@ -180,7 +188,15 @@ export async function createApp(opts) {
     sun.visible = sun.intensity > 0.01;
     sun.color.copy(SUN_DAY).lerp(SUN_WARM, dusk * 0.85);
     hemi.intensity = lerp(L.hemiNight, L.hemiDay, day);
-    moon.intensity = (1 - day) * L.moon;
+    sunTrue.set(vx, vy, vz);
+    moonTrue.set(...sunVector(mpos.altitude, mpos.azimuth));
+    // Mond: über dem Horizont, nach Phase gewichtet (Neumond dunkel, Vollmond voll); flach stehend weicher
+    const moonUp = smooth(-0.02, 0.15, moonTrue.y);
+    moon.intensity = (1 - day) * L.moon * moonUp * (0.15 + 0.85 * illum.fraction);
+    moon.visible = moon.intensity > 0.01;
+    moon.position.copy(moonTrue).setY(Math.max(moonTrue.y, 0.08)).normalize().multiplyScalar(1800);
+    celestial.set(sunTrue, moonTrue, day, dusk, SUN_WARM);
+    skyInfo.update(d, illum);
     const sky = SKY_NIGHT.clone().lerp(SKY_DAY, day).lerp(SKY_DUSK, dusk * 0.45);
     scene.background.copy(sky);
     scene.fog.color.copy(sky);
@@ -222,6 +238,7 @@ export async function createApp(opts) {
     SUN_DAY.set(theme.light.sunDay); SUN_WARM.set(theme.light.sunWarm);
     hemi.color.set(theme.light.hemiSky); hemi.groundColor.set(theme.light.hemiGround);
     moon.color.set(theme.light.moon_color);
+    celestial.setTint(theme.light.moon_color);
     applyTilt();
     applyTime();
     if (composer && wantAO() !== appliedAO) setupComposer(appliedSamples); // AO nur im Stil „Foto“ und in der Stufe „Hoch“
@@ -242,7 +259,7 @@ export async function createApp(opts) {
       const ao = new GTAOPass(scene, camera, size.x, size.y);
       ao.output = GTAOPass.OUTPUT.Default;
       const aoRender = ao.render.bind(ao); // Himmelskuppel nicht in die Tiefen-/Normalenpassage geben
-      ao.render = (...args) => { const v = skyDome.mesh.visible; skyDome.mesh.visible = false; aoRender(...args); skyDome.mesh.visible = v; };
+      ao.render = (...args) => { const v = skyDome.mesh.visible, c = celestial.group.visible; skyDome.mesh.visible = false; celestial.group.visible = false; aoRender(...args); skyDome.mesh.visible = v; celestial.group.visible = c; };
       ao.updateGtaoMaterial({ radius: 4, distanceExponent: 1.5, thickness: 6, scale: 1.2, samples: 12 });
       ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       composer.addPass(ao);
@@ -455,7 +472,7 @@ export async function createApp(opts) {
     camera.far = dist * 14 + 6000;
     camera.updateProjectionMatrix();
     const clockSec = reducedMotion ? 0 : now / 1000;
-    skyDome.setTime(clockSec); skyDome.follow(camera); world.terrain?.setTime(clockSec);
+    skyDome.setTime(clockSec); skyDome.follow(camera); celestial.follow(camera); world.terrain?.setTime(clockSec);
     // Sonne + Schattenfenster folgen dem Kamerafokus
     sunDirTmp.copy(sun.position).sub(sun.target.position).normalize();
     sun.target.position.copy(controls.target);
