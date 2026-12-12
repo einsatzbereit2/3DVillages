@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROAD_MODES, AUTO_ALL_KM, roadLengthKm, resolveRoadMode, isDraped, densify } from '../src/core/drape.js';
+import { acrossFor, ROAD_MODES, AUTO_ALL_KM, roadLengthKm, resolveRoadMode, isDraped, densify } from '../src/core/drape.js';
 
 const road = (k, w, km = 0) => ({ k, w, p: [0, 0, km * 1000, 0] });
 
@@ -26,4 +26,8 @@ test('densify teilt in Stücke ≤ step', () => {
   const p = densify([0, 0, 23, 0], 5);
   assert.equal(p.length / 2, 6);
   for (let i = 0; i + 3 < p.length; i += 2) assert.ok(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) <= 5 + 1e-9);
+});
+
+test('Teilung quer: ≤ 3 m, mindestens 1, höchstens 6', () => {
+  assert.deepEqual([1.5, 3, 5, 8, 11.4, 40].map(acrossFor), [1, 1, 2, 3, 4, 6]);
 });

@@ -8,7 +8,7 @@ import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
 import { C } from './classes.js';
-import { densify, isDraped, resolveRoadMode } from './drape.js';
+import { densify, isDraped, resolveRoadMode, acrossFor } from './drape.js';
 import { bridgeDeck } from './structures.js';
 import { portalParts, tunnelPlan } from './portals.js';
 
@@ -49,7 +49,8 @@ function flatPoly(p, y, cls) {
 }
 
 // Band entlang einer Linie (Straße, Gleis, Bach) mit Gehrung an den Knicken
-function ribbon(p, width, y, cls) {
+/** Band entlang einer Linie. `across` = Teilung quer (≥ 1): Bänder auf dem Gelände brauchen Stützpunkte auch in der Mitte, sonst ragt das Netz durch. */
+function ribbon(p, width, y, cls, across = 1) {
   const n = p.length / 2;
   if (n < 2) return null;
   const pos = [], nor = [], idx = [];
@@ -68,12 +69,11 @@ function ribbon(p, width, y, cls) {
     const nx = -az, nz = ax;
     const cosHalf = Math.max(nx * -d1z + nz * d1x, 0.5);
     const off = hw / cosHalf;
-    pos.push(x + nx * off, y, z + nz * off, x - nx * off, y, z - nz * off);
-    nor.push(0, 1, 0, 0, 1, 0);
+    for (let k = 0; k <= across; k++) { const t = off * (1 - (2 * k) / across); pos.push(x + nx * t, y, z + nz * t); nor.push(0, 1, 0); }
   }
   for (let i = 0; i < n - 1; i++) {
-    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-    idx.push(a, c, b, b, c, d);
+    const row = across + 1;
+    for (let k = 0; k < across; k++) { const a = i * row + k, b = a + 1, c = a + row, d = c + 1; idx.push(a, c, b, b, c, d); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -250,12 +250,12 @@ export function buildWorld(data, theme, opts = {}) {
   const meshAt = terrain ? terrain.meshHeightAt : heightAt; // Straßenbänder folgen dem gezeichneten Netz, nicht der glatten Höhenfläche
   const drapedList = []; // Straßenbänder auf dem Gelände (Höhe je Vertex aus dem Geländemodell); größere Klassen liegen höher (keine Überlagerung an Kreuzungen)
   drapedRoads.forEach((r, n) => { // je Straße ein winziger Höhenversatz: überlappende Straßen derselben Klasse flackern sonst (Z-Kampf)
-    const g = ribbon(densify(r.p, 4), r.w, 0.45 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k);
+    const g = ribbon(densify(r.p, 3), r.w, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, acrossFor(r.w));
     if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
   });
   const tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // flache Tunnel (Unterführungen) = Straße, ohne Portal
   for (const tu of tplan.road) {
-    const g = ribbon(densify(tu.p, 4), tu.w, 0.45, C.road + 2);
+    const g = ribbon(densify(tu.p, 3), tu.w, 0.7, C.road + 2, acrossFor(tu.w));
     if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
   }
   for (const pt of tplan.portals) {

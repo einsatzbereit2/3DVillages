@@ -291,3 +291,10 @@ Ursache: Das Band folgte der glatten (bilinearen) Höhenfläche, das gezeichnete
 - `makeMeshHeightAt` (`terrain.js`): Höhe exakt auf dem Dreiecksnetz; Straßenbänder und flache Tunnel nehmen diese Höhe (1 Test).
 - Stücke 4 m statt 5 m; Material mit `polygonOffset` (-2/-2) gegen Tiefenfehler; je Straße ein Versatz von 0–4 cm gegen Z-Kampf.
 - Nicht geändert: gezackte **Schattenränder** kommen von der Auflösung der Schattenkarte (Qualitätsstufe); das ist kein Straßenfehler.
+
+## Etappe 34 – Straßenbänder: Gelände ragte noch durch
+Anlass: Screenshot (`?roads=all`, Stil Foto) mit hellen Flecken in der Fahrbahn. Ursache: Das Band hatte nur links und rechts Stützpunkte; liegt dazwischen eine Geländekante, ragt das Netz mittig heraus.
+- Band quer geteilt (`acrossFor`, ≤ 3 m), längs alle 3 m, Höhe über dem Gelände 0,70 m (vorher 0,45).
+- **Messung statt Augenmaß** (Node, echte Daten, Überhöhung 2×): Anteil der Probepunkte, an denen das Gelände über dem Band liegt: Etappe 33 0,77 % (Fehler bis 1,52 m) → jetzt 0,00 % (11 von 1 Mio., bis 0,22 m).
+- Kosten: gezeichnete Dreiecke gesamt 209 k (`baked`) → 353 k (`all`), also +69 %. Wer das nicht will: `"roads": "major"` in `place.json`.
+- Verworfen: senkrechte Randschürze gegen den Spalt unter dem Band (+125 k Dreiecke); bei sehr flachem Blick kann man unter den Rand sehen.

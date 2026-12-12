@@ -35,3 +35,6 @@ export function isDraped(r, mode = 'major') {
   if (mode === 'all') return r.k <= 2;
   return r.k <= 1 && r.w >= 6;
 }
+
+/** Teilung quer zur Straße: höchstens ~3 m Abstand, damit das Band dem Geländenetz (8-m-Raster) folgt statt es zu überbrücken. */
+export const acrossFor = (w) => Math.min(Math.max(Math.ceil(w / 3), 1), 6);
