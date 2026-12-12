@@ -11,6 +11,7 @@ import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
 import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { validateScene } from './lib/scene-schema.mjs';
 import { roadWidth, lineLength, MIN_BRIDGE_LEN, tunnelPortals } from './lib/roads.mjs';
+import { findCrossings } from './lib/crossings.mjs';
 import { parseCustomPois } from './lib/custom-pois.mjs';
 import { KINDS } from '../src/core/pois.js';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
@@ -161,7 +162,11 @@ const ROAD = {
   motorway_link: [0, 7], trunk_link: [0, 6], primary_link: [0, 6], secondary_link: [1, 5], tertiary_link: [1, 5],
 };
 const WATERWAY = { river: 8, canal: 6, stream: 2.5, drain: 1.5, ditch: 1.5 };
-const roads = [], rails = [], waterways = [], bridges = [], tunnels = [];
+const roads = [], rails = [], waterways = [], bridges = [], tunnels = [], culverts = [];
+// Kreuzungen Bach × Straße/Gleis laut OSM-Tags (siehe lib/crossings.mjs): Brücken über Bächen werden auch kurz als Deck gezeichnet
+const crossings = findCrossings(raw.elements, (la, lo) => P.project(la, lo));
+const bridgeOverWater = new Set(crossings.filter((c) => c.kind === 'bridge').map((c) => c.other.id));
+const MIN_CROSSING_BRIDGE = 4;
 for (const el of raw.elements) {
   const t = el.tags;
   if (el.type !== 'way' || !t || !el.geometry || el.geometry.length < 2) continue;
@@ -171,10 +176,12 @@ for (const el of raw.elements) {
     const [k, w0] = ROAD[t.highway], w = roadWidth(t, w0);
     const p = flat(proj(el.geometry));
     // Längere Brücken werden als gerades Deck über dem Gelände gezeichnet; kurze Stege/Durchlässe bleiben flache Straße
-    if (t.bridge && t.bridge !== 'no' && lineLength(p) >= MIN_BRIDGE_LEN) bridges.push({ k, w, p });
+    if (t.bridge && t.bridge !== 'no' && (lineLength(p) >= MIN_BRIDGE_LEN || (bridgeOverWater.has(el.id) && lineLength(p) >= MIN_CROSSING_BRIDGE))) bridges.push({ k, w, p });
     else roads.push({ k, w, p });
   } else if (['rail', 'light_rail', 'tram', 'narrow_gauge'].includes(t.railway) && !(t.tunnel && t.tunnel !== 'no')) {
     rails.push({ p: flat(proj(el.geometry)) });
+  } else if (WATERWAY[t.waterway] && t.tunnel === 'culvert') {
+    culverts.push({ w: WATERWAY[t.waterway], p: flat(proj(el.geometry)) }); // Rohr: nur die Mündungen werden gezeichnet
   } else if (WATERWAY[t.waterway] && !t.tunnel) {
     waterways.push({ w: WATERWAY[t.waterway], p: flat(proj(el.geometry)) });
   }
@@ -531,6 +538,8 @@ const scene = {
   generated: new Date().toISOString(),
   heights: heightsSource,
   buildings, roads, bridges, tunnels, portals: tunnelPortals(tunnels), rails, waterways, land,
+  culvertMouths: tunnelPortals(culverts), // Mündungen verrohrter Bäche/Gräben
+  crossings: crossings.map((c) => ({ k: c.kind, x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10 })),
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
   terrain, terrainGrid, pitches, playDevices, golfFlags,
   pois: poiDedup, lamps, places: placeDedup,

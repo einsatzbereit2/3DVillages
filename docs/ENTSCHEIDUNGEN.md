@@ -326,3 +326,9 @@ Fehler aus Etappe 37 (Nutzer): An einer Straße sah der Bach aus, als flösse er
 ## Etappe 39 – Kreuzungsbericht und OSM-Darstellungsregeln
 - `npm run crossings` (`scripts/crossings-report.mjs`, Logik in `scripts/lib/crossings.mjs`, 4 Tests): listet Kreuzungen Bach × Straße/Gleis mit Einordnung Brücke / Rohr / Furt / widersprüchliche layer / ungeklärt und OSM-Links.
 - `docs/OSM-DARSTELLUNG.md`: wie OSM Kreuzungen beschreibt, wie OSM2World & Co. es lösen, Liste weiterer Darstellungsregeln, Aufbau der Ortsbibliothek. Noch keine Änderung am Modell selbst – erst die echten Zahlen des Nutzers abwarten.
+
+## Etappe 40 – Kreuzungen aus OSM, kurze Brücken, Rohr-Eingänge
+- Anlass: `npm run crossings` zeigte für Leopoldsdorf 13 Kreuzungen, alle eindeutig getaggt (10 Brücken, 3 Rohre). Das Modell soll das nutzen statt zu raten.
+- `build-data`: `findCrossings` über die Roh-OSM-Daten; Straßen mit `bridge=*`, die einen Bach kreuzen, werden ab 4 m als Deck gezeichnet (vorher ab 14 m). Neu in der Szene: `crossings`, `culvertMouths`; Wasserwege mit `tunnel=culvert` werden nicht mehr als Bach gezeichnet, sondern liefern Mündungen.
+- `culverts.js` (neu): Stirnwand + dunkle Öffnung, Fuß an der Sohle. `channels.js`: Optionen `cross` (Durchlass-Punkte aus OSM) und `mouths` (Gelände hinter der Mündung nicht absenken).
+- Grenzen: Unter kurzen Brücken bleibt das Gelände (Bach dort verdeckt, Deck mit Brüstung darüber); Furten nur erkannt, nicht gezeichnet; nur Headless-Screenshot mit künstlich eingesetzter Mündung geprüft, weil die echte Szene erst mit `npm run data` beim Nutzer entsteht.

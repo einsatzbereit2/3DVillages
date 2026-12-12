@@ -11,6 +11,7 @@ import { carveChannels } from './channels.js';
 import { C } from './classes.js';
 import { densify, isDraped, resolveRoadMode, acrossFor } from './drape.js';
 import { bridgeDeck } from './structures.js';
+import { culvertMouth } from './culverts.js';
 import { portalParts, tunnelPlan } from './portals.js';
 
 const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus], ['landfill', C.landfill], ['allot', C.allot], ['fairway', C.fairway], ['tee', C.tee], ['ggreen', C.ggreen]];
@@ -136,7 +137,10 @@ export function buildWorld(data, theme, opts = {}) {
   const roadMode = resolveRoadMode(opts.roads, data.roads);
   // Bachbett: Mulde im Gelände, nur wenn Bäche als Band gezeichnet werden; an Straßen und Brücken nicht
   let bedAt = null; // Sohlenhöhe der Bäche (aus carveChannels)
-  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => { bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []), ...(data.bridges || [])]).bedAt; } : null;
+  const crossPts = (data.crossings || []).filter((c) => c.k !== 'ford'); // aus OSM: Brücke/Rohr/ungeklärt = Bach unten durch; Furt = Wasser über der Straße (noch nicht dargestellt)
+  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => {
+    bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []), ...(data.bridges || [])], { cross: data.crossings ? crossPts : null, mouths: data.culvertMouths || [] }).bedAt;
+  } : null;
   const terrain = createTerrain(data.terrainGrid, b, { carve });
   const heightAt = terrain ? terrain.heightAt : () => 0;
   let relief = 0;
@@ -269,6 +273,16 @@ export function buildWorld(data, theme, opts = {}) {
       const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
       const f = finalize(g, cls);
       if (terrain) withOff(f, (x, z, i) => acc.ref[i]);
+      structList.push(f);
+    }
+  }
+  for (const m of data.culvertMouths || []) { // Rohr-Mündungen (nur mit Gelände: Wandfuß hängt an der Bachsohle)
+    if (!terrain) break;
+    for (const [acc, cls] of culvertMouth(m, heightAt, bedAt)) {
+      if (!acc.pos.length) continue;
+      const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+      const f = finalize(g, cls);
+      withOff(f, (x, z, i) => acc.ref[i]);
       structList.push(f);
     }
   }

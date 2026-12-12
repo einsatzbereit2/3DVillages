@@ -87,10 +87,10 @@ export function makeBedLookup(profiles, maxDist = 12) {
  * @param tg       { nx, nz, step, x0, z0 }
  * @param streams  [{ p:[x,z,…], w }]
  * @param avoid    Linien, in deren Nähe nicht abgesenkt wird (Straßen, Brücken): [{ p }]
- * @param opt      drop = Absenkung der Muldenmitte unter die Sohle, reach = Breite der Mulde je Seite, keep/fade = Abstand zu Querungen
+ * @param opt      cross = Kreuzungspunkte [{x,z}] (sonst aus der Geometrie), mouths = Rohr-Mündungen [{x,z,dx,dz}], drop = Absenkung der Muldenmitte unter die Sohle, reach = Breite der Mulde je Seite, keep/fade = Abstand zu Querungen
  * @returns { n: Anzahl abgesenkter Rasterpunkte, bedAt(x,z): Sohle oder null, profiles }
  */
-export function carveChannels(h, tg, streams, avoid = [], { drop = 1.2, reach = 12, keep = 6, fade = 8 } = {}) {
+export function carveChannels(h, tg, streams, avoid = [], { drop = 1.2, reach = 12, keep = 6, fade = 8, cross = null, mouths = [] } = {}) {
   const { nx, nz, step, x0, z0 } = tg, ground = makeHeightAt(tg, h.slice());
   const profiles = streams.map((s) => bedProfile(s.p, ground));
   const target = new Float32Array(nx * nz).fill(Infinity);
@@ -105,15 +105,20 @@ export function carveChannels(h, tg, streams, avoid = [], { drop = 1.2, reach = 
       if (tgt < target[j * nx + i]) target[j * nx + i] = tgt;
     }
   }
-  const cross = findCrossings(streams, avoid), lim = keep + fade;
+  const X = cross ?? findCrossings(streams, avoid), lim = keep + fade; // X: Kreuzungspunkte (aus OSM-Daten oder, ohne diese, aus der Geometrie)
   let n = 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i;
     if (target[k] === Infinity || target[k] >= h[k]) continue;
     const x = x0 + i * step, z = z0 + j * step;
     let dm = Infinity;
-    for (const c of cross) { const d = Math.hypot(x - c.x, z - c.z); if (d < dm) dm = d; }
-    const f = dm >= lim ? 1 : smooth((dm - keep) / fade);
+    for (const c of X) { const d = Math.hypot(x - c.x, z - c.z); if (d < dm) dm = d; }
+    let f = dm >= lim ? 1 : smooth((dm - keep) / fade);
+    for (const m of mouths) { // Rohr: hinter der Mündung (unter der Straße) nicht absenken, davor (offener Bach) schon
+      const t = (x - m.x) * m.dx + (z - m.z) * m.dz;
+      const d = Math.hypot(x - m.x, z - m.z);
+      if (t < 1.5 && d < lim) f = Math.min(f, smooth((d - keep) / fade));
+    }
     if (f > 0) { h[k] -= (h[k] - target[k]) * f; n++; }
   }
   return { n, bedAt: makeBedLookup(profiles), profiles };
