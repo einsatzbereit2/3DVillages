@@ -18,6 +18,7 @@ import { buildUI } from './ui.js';
 import { buildPois } from './pois.js';
 import { LEVELS, ORDER, autoStart, createFpsWatch, weakDevice, gpuInfo, nextStep } from './quality.js';
 import { LANGS, detectLang, createI18n } from './i18n.js';
+import { viewPose, poseAt } from './windrose.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 /** Nur http(s)-Links aus der Konfiguration übernehmen (kein javascript:, data: …). Gegenstück: scripts/lib/sources-page.mjs */
@@ -435,6 +436,12 @@ export async function createApp(opts) {
       if (k >= 1) tween = null;
       return;
     }
+    if (tween.pose) { // Windrose: Flug zum Kartenrand
+      const p = poseAt(tween.pose.from, tween.pose.to, e);
+      controls.target.set(p.target.x, p.target.y, p.target.z); camera.position.set(p.camera.x, p.camera.y, p.camera.z);
+      if (k >= 1) tween = null;
+      return;
+    }
     controls.target.lerpVectors(tween.from.t, tween.to.t, e);
     const off = tween.from.off.clone().lerp(tween.to.off, e);
     camera.position.copy(controls.target).add(off);
@@ -469,6 +476,14 @@ export async function createApp(opts) {
     return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } };
   });
   extraSearch.push((terms) => pois.search(terms).map((r) => ({ ...r, go: () => flyTo(r.at[0], r.at[1], 200) })));
+
+  // Windrose: zum Kartenrand in der gewählten Richtung fliegen und den Ort von dort betrachten
+  ui.rose.onPick((deg) => {
+    const damp = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = damp;
+    const from = { target: controls.target.clone(), camera: camera.position.clone() };
+    const to = viewPose({ bounds: world.bounds, center: world.center, deg, groundY: (x, z) => world.heightAt(x, z) * world.relief });
+    tween = { pose: { from, to }, start: performance.now(), dur: 2200 };
+  });
 
   // ---------- Schleife ----------
   const clamp = world.bounds;

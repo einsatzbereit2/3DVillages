@@ -28,6 +28,7 @@ ICON.eyeOff = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true
  * @param opts.embed    true: reduzierte Kopfleiste (Einbettung in andere Seiten)
  * @param opts.uiMode   'auto' | 'light' | 'dark'
  */
+import { createWindrose } from './windrose-ui.js';
 import { createLayerRegistry, TOPICS } from './layers.js';
 
 const TOPIC_ICON = {
@@ -168,6 +169,10 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
   let lastDeg = 999, northCb = () => {};
   compass.addEventListener('click', () => northCb());
 
+  // ---- Windrose: Ansicht aus einer Himmelsrichtung ----
+  let roseCb = () => {};
+  const rose = createWindrose({ host: el, t, onPick: (deg) => roseCb(deg) });
+
   // ---- Auge: alle Menüs aus-/einblenden (Urheberzeile bleibt sichtbar) ----
   const eye = q('.eye');
   function setMenusHidden(h) {
@@ -256,6 +261,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       set(deg) { if (Math.abs(deg - lastDeg) > 0.25) { lastDeg = deg; needle.style.transform = `rotate(${deg}deg)`; needle.style.transformOrigin = '20px 20px'; } },
       onClick(fn) { northCb = fn; },
     },
+    rose: { onPick(fn) { roseCb = fn; } },
     menus: { setHidden: setMenusHidden },
     sidebar: { set: setDrawer },
     /** Fußzeile: credits/links = [{ text, href }] (nur http/https-Links) */

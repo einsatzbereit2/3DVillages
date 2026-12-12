@@ -176,7 +176,7 @@ body.embed .topbar > * { pointer-events: auto; }
 .drawer-open .scrim { opacity: 1; pointer-events: auto; }
 
 /* freie Sicht: alle Menüs weg, Auge und Urheberzeile bleiben */
-.ui-hidden .topbar, .ui-hidden .leftcol, .ui-hidden .display, .ui-hidden .drawer, .ui-hidden .scrim, .ui-hidden .timebar, .ui-hidden .info, .ui-hidden .compass, .ui-hidden .topics, .ui-hidden .results { display: none !important; }
+.ui-hidden .topbar, .ui-hidden .leftcol, .ui-hidden .display, .ui-hidden .drawer, .ui-hidden .scrim, .ui-hidden .timebar, .ui-hidden .info, .ui-hidden .compass, .ui-hidden .rose, .ui-hidden .topics, .ui-hidden .results { display: none !important; }
 .ui-hidden .eye { top: calc(var(--edge) + env(safe-area-inset-top)); }
 @media (max-width: 720px) {
   .leftcol { width: 178px; }
@@ -251,3 +251,21 @@ body.embed .topbar > * { pointer-events: auto; }
 @media (max-width: 720px) and (max-height: 640px) { .compass, .eye { display: none; } .topics { top: calc(var(--topbar-h) + 8px); } }
 @media (max-width: 720px) { .notice { right: 64px; } } /* lässt die rechte Knopfspalte frei */
 @media (max-width: 380px) { .seg button { min-width: 36px; padding: 6px 8px; } .topbar { gap: 6px; } }
+
+/* ---- Windrose (Etappe 30) ---- */
+.rose { right: calc(14px + 48px + 8px); top: calc(var(--topbar-h) + 14px + env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--ink); cursor: pointer; z-index: 6; }
+.rose:hover, .rose[aria-expanded="true"] { border-color: var(--accent); }
+.rosescrim { position: fixed; inset: 0; z-index: 14; background: rgba(0, 0, 0, 0.28); }
+.rosepop { position: fixed; z-index: 15; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 276px; height: 276px; padding: 0; border-radius: 50%; }
+.rosepop[hidden], .rosescrim[hidden] { display: none; }
+.rosebg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rosehint { position: absolute; inset: 0; margin: auto; width: 100px; height: 20px; text-align: center; font-size: 12px; color: var(--muted); }
+.rd { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+.rd:hover, .rd:focus-visible { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rd-main { width: 44px; height: 44px; font-size: 15px; font-weight: 800; }
+.rd-inter { width: 40px; height: 40px; font-size: 12px; }
+.rd-between { width: 36px; height: 36px; font-size: 10px; }
+@media (max-width: 720px) {
+  .rose { right: calc(10px + 44px + 6px); top: calc(var(--topbar-h) + 8px + env(safe-area-inset-top)); width: 44px; height: 44px; }
+}
+@media (max-width: 720px) and (max-height: 640px) { .rose { right: 10px; } .topics { top: calc(var(--topbar-h) + 58px + env(safe-area-inset-top)); } }
