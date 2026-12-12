@@ -411,6 +411,12 @@ export async function createApp(opts) {
     if (!tween) return;
     const k = Math.min((now - tween.start) / tween.dur, 1);
     const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    if (tween.az) { // Drehung um den Zielpunkt auf kürzestem Weg (Abstand und Neigung bleiben)
+      const { a0, da, h, y } = tween.az, a = a0 + da * e;
+      camera.position.set(controls.target.x + h * Math.sin(a), controls.target.y + y, controls.target.z + h * Math.cos(a));
+      if (k >= 1) tween = null;
+      return;
+    }
     controls.target.lerpVectors(tween.from.t, tween.to.t, e);
     const off = tween.from.off.clone().lerp(tween.to.off, e);
     camera.position.copy(controls.target).add(off);
@@ -450,10 +456,12 @@ export async function createApp(opts) {
   const clamp = world.bounds;
   // Nordpfeil: Klick richtet die Ansicht nach Norden aus (gleicher Abstand und gleiche Neigung)
   ui.compass.onClick(() => {
-    const from = { t: controls.target.clone(), off: camera.position.clone().sub(controls.target) };
-    const h = Math.hypot(from.off.x, from.off.z) || 1;
-    tween = { from, to: { t: from.t.clone(), off: new THREE.Vector3(0, from.off.y, h) }, start: performance.now(), dur: 700 };
+    const damp = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = damp; // Restschwung der Maus verwerfen
+    const off = camera.position.clone().sub(controls.target), a0 = Math.atan2(off.x, off.z); // 0 = Kamera im Süden, Blick nach Norden
+    const da = -Math.atan2(Math.sin(a0), Math.cos(a0)); // kürzester Weg nach 0
+    tween = { az: { a0, da, h: Math.hypot(off.x, off.z) || 1, y: off.y }, start: performance.now(), dur: 600 };
   });
+
 
   let last = performance.now();
   function frame(now) {

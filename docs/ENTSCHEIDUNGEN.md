@@ -214,3 +214,7 @@ Anlass: Screenshots mit echten Daten (Leopoldsdorf). Die Fehler waren mit Demoda
 - **Modularisierung:** `classes.js` (Klassen-IDs), `structures.js` (Brücken/Portale), `drape.js`, `scripts/lib/roads.mjs`; `world.js` wird kleiner. Regel: Dateien ≈ 300 Zeilen, früher teilen.
 - **Kamera per URL:** `?cam=x,z[,Abstand]` (nur Zahlen) – für Tests und teilbare Ansichten.
 - Grenzen: Portale sind einfache Rahmen ohne Flügelmauern; Einschnitte des Geländes werden nicht nachmodelliert.
+- Grenzen: Portale sind einfache Rahmen ohne Flügelmauern; Einschnitte des Geländes werden nicht nachmodelliert.
+
+## Kompass: exakt nach Norden
+Der Klick lief schon, drehte aber über eine lineare Vektor-Überblendung (bei großen Drehungen kollabiert der Abstand) und der Restschwung der Mausdämpfung verschob die Ansicht danach um einige Grad. Jetzt: Drehung des Azimuts auf kürzestem Weg (Abstand und Neigung bleiben), Dämpfung wird beim Klick geleert. Geprüft: Abweichung < 0,05° nach kleiner und großer Drehung.
