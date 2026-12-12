@@ -429,7 +429,6 @@ function roofHeightAt(x, z) {
   }
   return best;
 }
-const ROOF_KINDS = new Set(['fire', 'police', 'ambulance', 'doctor', 'dentist', 'pharmacy', 'restaurant', 'cafe', 'pub', 'museum', 'sight', 'school', 'kindergarten', 'supermarket', 'townhall', 'post', 'bank']); // Punkte, die meist ein Gebäude sind
 const centerOf = (el) => {
   if (el.type === 'node') return P.project(el.lat, el.lon);
   if (el.geometry) return centroid(proj(el.geometry));
@@ -447,7 +446,7 @@ for (const el of raw.elements) {
   const poi = POI_KIND.find(([, , test]) => test(t));
   if (poi && el.type !== 'relation') {
     const c = centerOf(el); if (!c) continue;
-    const roof = ROOF_KINDS.has(poi[0]) ? roofHeightAt(c[0], c[1]) : 0;
+    const roof = roofHeightAt(c[0], c[1]); // jeder Punkt in einem Gebäude (auch Sirene auf dem Dach) schwebt über dem Dach
     pois.push({ k: poi[0], x: r1(c[0]), z: r1(c[1]), h: roof > 0 ? r1(roof) : undefined, n: t.name || undefined, ne: t['name:en'] && t['name:en'] !== t.name ? t['name:en'] : undefined, note: t.description || t.operator || t.network || t.ref || undefined, lines: t.route_ref || undefined });
     continue;
   }
