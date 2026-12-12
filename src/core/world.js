@@ -8,7 +8,7 @@ import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
 import { C } from './classes.js';
-import { densify, isDraped } from './drape.js';
+import { densify, isDraped, resolveRoadMode } from './drape.js';
 import { bridgeDeck } from './structures.js';
 import { portalParts, tunnelPlan } from './portals.js';
 
@@ -123,7 +123,8 @@ function paletteColor(pal, cls, v, zoning) {
 }
 
 
-export function buildWorld(data, theme) {
+/** opts.roads: Straßen-Darstellung, siehe drape.js (auto | major | all | baked). */
+export function buildWorld(data, theme, opts = {}) {
   const group = new THREE.Group();
   const b = data.bounds;
   const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
@@ -174,7 +175,8 @@ export function buildWorld(data, theme) {
   // Straßen & Gleise
   const roadGeoms = [];
   const roadKeys = ['major', 'minor', 'service', 'path'];
-  const drapedRoads = terrain ? (data.roads || []).filter(isDraped) : [];
+  const roadMode = resolveRoadMode(opts.roads, data.roads);
+  const drapedRoads = terrain ? (data.roads || []).filter((r) => isDraped(r, roadMode)) : [];
   for (const r of data.roads || []) if (!drapedRoads.includes(r)) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
   for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
   let roads = lambertMesh(roadGeoms);
@@ -243,14 +245,15 @@ export function buildWorld(data, theme) {
       structList.push(f);
     }
   }
-  for (const r of drapedRoads) { // große Straßen: scharfes Band auf dem Gelände (Höhe je Vertex aus dem Geländemodell)
-    const g = ribbon(densify(r.p, 5), r.w, 0.45, C.road + r.k);
-    if (g) { withOff(g, (x, z) => heightAt(x, z)); structList.push(g); }
+  const drapedList = []; // Straßenbänder auf dem Gelände (Höhe je Vertex aus dem Geländemodell); größere Klassen liegen höher (keine Überlagerung an Kreuzungen)
+  for (const r of drapedRoads) {
+    const g = ribbon(densify(r.p, 5), r.w, 0.45 - 0.05 * r.k, C.road + r.k);
+    if (g) { withOff(g, (x, z) => heightAt(x, z)); drapedList.push(g); }
   }
   const tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // flache Tunnel (Unterführungen) = Straße, ohne Portal
   for (const tu of tplan.road) {
     const g = ribbon(densify(tu.p, 5), tu.w, 0.45, C.road + 2);
-    if (g) { withOff(g, (x, z) => heightAt(x, z)); structList.push(g); }
+    if (g) { withOff(g, (x, z) => heightAt(x, z)); drapedList.push(g); }
   }
   for (const pt of tplan.portals) {
     for (const [acc, cls] of portalParts(pt, heightAt)) {
@@ -263,6 +266,8 @@ export function buildWorld(data, theme) {
   }
   const structures = lambertMesh(structList, { cast: true, receive: true });
   if (terrain && structures) trackElevated(structures);
+  const drapedMesh = lambertMesh(drapedList, { cast: false, receive: true }); // flache Bänder werfen keinen Schatten (spart Zeit)
+  if (terrain && drapedMesh) trackElevated(drapedMesh);
 
   // Bäume (Instanced)
   let trees = null;
@@ -301,7 +306,7 @@ export function buildWorld(data, theme) {
   if (terrain && sport) trackElevated(sport);
 
   if (terrain) group.add(terrain.mesh); // statt land/water/roads (die werden gebacken)
-  for (const o of terrain ? [buildingMesh, trees, sport, structures] : [land, water, roads, buildingMesh, trees, sport, structures]) if (o) group.add(o);
+  for (const o of terrain ? [buildingMesh, trees, sport, structures, drapedMesh] : [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh]) if (o) group.add(o);
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
@@ -316,7 +321,7 @@ export function buildWorld(data, theme) {
       if (!c) { c = new THREE.Color(paletteColor(pal, cls, v, zoning)); colorCache.set(key, c); }
       return c;
     };
-    for (const m of [land, water, roads, buildingMesh, trees, sport, structures]) {
+    for (const m of [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh]) {
       if (!m) continue;
       const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color;
       for (let i = 0; i < co.count; i++) { const c = get(cl.getX(i), vr.getX(i)); co.setXYZ(i, c.r, c.g, c.b); }
@@ -357,8 +362,8 @@ export function buildWorld(data, theme) {
   }
 
   return {
-    group,
-    layers: { buildings: buildingMesh, roads: structures ? { get visible() { return structures.visible; }, set visible(v) { structures.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
+    group, roadMode,
+    layers: { buildings: buildingMesh, roads: structures || drapedMesh ? { get visible() { return (structures || drapedMesh).visible; }, set visible(v) { if (structures) structures.visible = v; if (drapedMesh) drapedMesh.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
     terrain, heightAt, setRelief, get relief() { return relief; },
     buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setZoning, setTreeDensity,
   };

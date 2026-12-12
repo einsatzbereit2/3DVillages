@@ -130,7 +130,7 @@ export async function createApp(opts) {
   scene.background = new THREE.Color(0xdfeaf0);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 5, 30000); // kleines FOV = Miniatureffekt
-  const world = buildWorld(data, theme);
+  const world = buildWorld(data, theme, { roads: params.get('roads') || opts.render?.roads }); // Straßen-Darstellung: ?roads=auto|major|all|baked oder place.json → render.roads
   scene.add(world.group);
   const skyDome = createSkyDome();
   scene.add(skyDome.mesh);

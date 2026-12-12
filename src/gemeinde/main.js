@@ -12,4 +12,5 @@ createApp({
   themes: [spielzeug, realistisch, foto, grau],
   defaultTheme: __PLACE__.theme,
   ui: __PLACE__.ui,
+  render: __PLACE__.render,
 });

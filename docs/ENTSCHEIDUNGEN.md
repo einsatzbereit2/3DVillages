@@ -273,3 +273,14 @@ Problem: Das Portal war ein Block, dessen Höhe für Überhöhung 1× berechnet 
 - **Flache Tunnel** (Gelände über der ganzen Kette schwankt < 2 m, z. B. Unterführungen unter Bahn oder Straße) bekommen kein Portal und werden als normale Straße gezeichnet (`tunnelPlan`). Bei den echten Daten sind das etwa 12 der 22 Portale.
 - Alte Funktionen `portalGeoms`/`portalHeight` entfernt. `?cam=x,z,Abstand,Peilung` für Ansichten aus einer Richtung.
 - Grenzen: Der Erdhügel ist einfarbig (Klasse „Grün“) und passt nicht immer zur Geländefarbe; kein echter Geländeeinschnitt (das Geländemodell mit 8 m Raster kennt keinen); Straße im Tunnel bleibt unsichtbar.
+
+## Etappe 32 – Straßen-Darstellung wählbar (gebacken oder Geometrie)
+Wunsch: für größere Orte beide Varianten zur Verfügung haben.
+- `place.json` → `"render": { "roads": "auto" }` (auch je Variante unter `gemeinde`/`feuerwehr`), zum Testen `?roads=…` in der Adresszeile:
+  - `baked` alles in die Geländetextur gebacken (wenigster Speicher; ~1,8 m/Pixel, Ränder leicht unscharf),
+  - `major` nur große Straßen (Klasse 0/1, ab 6 m) als Geometrie (Stand bis Etappe 31),
+  - `all` alle Fahrstraßen (Klasse 0–2) als Geometrie, Fußwege bleiben gebacken,
+  - `auto` bis 250 km Straßenlänge `all`, darüber `major`. Leopoldsdorf hat 139,5 km → `all`.
+- Neues in `src/core/drape.js` (`resolveRoadMode`, `roadLengthKm`, `isDraped(r, mode)`, 4 Tests). Gezeichnete Bänder haben eine **eigene Mesh ohne Schattenwurf** (spart Schattenpass) und liegen nach Klasse gestaffelt (0,45 − 0,05·k m), damit sich Kreuzungen nicht überlagern. Ebene „Straßen & Gleise“ schaltet beide.
+- Messung (Aufbau in Node, echte Daten, ohne Instanzen): baked 627 k, major 699 k, all 743 k Vertices; +18 % gegenüber baked, Aufbau 0,4–0,5 s. Bildrate auf echter Grafik nicht gemessen (Headless hat nur Software-Grafik).
+- Offen: Mittellinien/Randstreifen und Gehsteige als zusätzliche Bänder (Qualitätsstufen); Qualitätsstufe „Niedrig“ könnte `major` erzwingen.

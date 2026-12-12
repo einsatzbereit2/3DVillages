@@ -8,6 +8,9 @@
     "north": 48.12869,
     "east": 16.41778
   },
+  "render": {
+    "roads": "auto"
+  },
   "gemeinde": {
     "title": "Little Leopoldsdorf",
     "subtitle": {
