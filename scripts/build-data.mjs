@@ -279,7 +279,7 @@ for (const b of buildings) {
   addPoly(b.p, true);
   addLine([...b.p, b.p[0], b.p[1]], TREE_MARGIN, true); // Rand + Abstand (Ring schließen)
 }
-for (const w of waterways) addLine(w.p, w.w / 2 + 2);
+for (const w of waterways) addLine(w.p, w.w / 2 + 2, false, w.w / 2 + 1.2); // core: auch Laser-/kartierte Bäume nicht im Bach (Stamm im Wasser)
 for (const r of roads) addLine(r.p, r.w / 2 + 2.2, false, r.w / 2 + (r.k >= 3 ? 0.3 : 0.8)); // core: Mindestabstand auch für Laser-/kartierte Bäume
 for (const tu of tunnels) addLine(tu.p, tu.w / 2 + 2, true); // über Tunneln weder Laternen noch Laserbäume
 for (const r of rails) addLine(r.p, 3);

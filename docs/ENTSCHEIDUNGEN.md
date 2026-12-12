@@ -298,3 +298,6 @@ Anlass: Screenshot (`?roads=all`, Stil Foto) mit hellen Flecken in der Fahrbahn.
 - **Messung statt Augenmaß** (Node, echte Daten, Überhöhung 2×): Anteil der Probepunkte, an denen das Gelände über dem Band liegt: Etappe 33 0,77 % (Fehler bis 1,52 m) → jetzt 0,00 % (11 von 1 Mio., bis 0,22 m).
 - Kosten: gezeichnete Dreiecke gesamt 209 k (`baked`) → 353 k (`all`), also +69 %. Wer das nicht will: `"roads": "major"` in `place.json`.
 - Verworfen: senkrechte Randschürze gegen den Spalt unter dem Band (+125 k Dreiecke); bei sehr flachem Blick kann man unter den Rand sehen.
+
+## Etappe 35 – Bäume nicht im Bach
+Anlass: Screenshot, Baumstämme stehen im Bach. Ursache: Bachlinien (`waterway`) waren nur „weich“ gesperrt (Zufallsbäume), Laserbäume und kartierte Bäume prüfen nur harte Hindernisse und Fahrbahnkerne – Bäche hatten keinen Kern. Jetzt `core = Breite/2 + 1,2 m` auch für Bäche (`build-data.mjs`). Wasserflächen waren schon hart gesperrt (in den echten Daten 0 Bäume darin). Wirkt nach `npm run data`; in der alten Szene stehen 185 von 16 281 Bäumen im Bachkern und fallen dann weg.
