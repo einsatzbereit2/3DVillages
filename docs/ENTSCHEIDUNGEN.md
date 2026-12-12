@@ -237,3 +237,15 @@ Der Klick lief schon, drehte aber über eine lineare Vektor-Überblendung (bei g
 - **Neuigkeiten in der Seitenleiste:** `build-news` schreibt zusätzlich `news.<sprache>.json` (nur id, Titel, Datum der neuesten 3, je Variante gefiltert). Das Modell lädt die Datei vom eigenen Server; fehlt sie (Entwicklungsmodus), steht nur der Link „Alle Neuigkeiten“ da.
 
 - **Symbole auf der Neuigkeiten-Seite:** je Artikel ein selbst gezeichnetes Symbol (Kopfzeile `symbol:`, Liste in `scripts/lib/news.mjs` → `NEWS_ICONS`). Unbekannte Symbole brechen den Build ab, damit Tippfehler auffallen.
+
+## Etappe 28 – Oberfläche: Handy-Layout, Zoom, Kontrast, Touch-Ziele (Design-Audit)
+Anlass: Audit der Oberfläche nach dem Muster des Skills „Impeccable“ (nur Anleitungen gelesen, kein Programm ausgeführt; Messung per Headless-Browser und Quelltext). Nur Oberfläche (`style.css`, `ui.js`, HTML, Sprachdateien), das 3D-Modell bleibt unberührt.
+- **Hinweisbalken** (`.notice`) am Handy über die volle Breite statt schmaler Spalte.
+- **Quellenzeile** (Pflichtangabe) wird am Handy nicht mehr von der Zeitleiste überdeckt: Zeitleiste, „Darstellung“ und Infokarte rücken nach oben.
+- **Seitenzoom erlaubt:** `maximum-scale=1` entfernt (WCAG 1.4.4). Die Karte steuert ihre Gesten selbst (`touch-action: none` am Canvas), die Oberfläche hat `touch-action: manipulation` (kein Doppeltipp-Zoom).
+- **Kontrast:** `--muted` hell von #7a7466 auf #645d4f (4,3:1 → 6,0:1 auf der Karte, 5,2:1 auf Papier).
+- **Touch-Ziele** ≥ 44 px bei `pointer: coarse` (Knöpfe, Themen, Chips, Zeitregler 32 px hoch, Schließen, Suchfeld, Links der Quellenzeile über vergrößerte Trefferfläche). Am Desktop bleibt es kompakt.
+- **Struktur:** `<main id="app">` und `<h1>` (vorher `<b>`) für Screenreader.
+- **Suchfeld** am Handy mit kurzem Platzhalter (`ui.searchShort`).
+- Offen (P3): `prefers-reduced-motion` für Zeitraffer, Wolken und Wasser; Legende nur über Farbe.
+- Grenzen: Gemessen im Headless-Browser (Software-Grafik); echtes Handy prüft der Nutzer. Der Hinweisbalken überdeckt kurzzeitig Ebenen-Knopf und Kompass, bis er geschlossen wird.

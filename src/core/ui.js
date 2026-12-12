@@ -53,7 +53,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
     ${intern ? '<div class="banner"></div>' : ''}
     <header class="topbar">
       <button class="iconbtn menu" aria-label="${esc(t('ui.menu'))}" aria-expanded="${drawerOpen}" aria-controls="drawer">${ICON.menu}</button>
-      <div class="brand"><b>${esc(title)}</b><span class="sub">${esc(subtitle)}</span>${intern ? `<span class="tag">${esc(t('ui.internal'))}</span>` : ''}</div>
+      <div class="brand"><h1>${esc(title)}</h1><span class="sub">${esc(subtitle)}</span>${intern ? `<span class="tag">${esc(t('ui.internal'))}</span>` : ''}</div>
       <div class="search">
         <input type="search" placeholder="${esc(t('ui.search'))}" aria-label="${esc(t('ui.searchAria'))}" autocomplete="off">
         <ul class="results card" role="listbox"></ul>
@@ -110,6 +110,9 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
 
   // ---- Suche ----
   const input = q('.search input'), results = q('.results'), info = q('.info');
+  const narrow = window.matchMedia('(max-width: 720px)'); // kurzer Platzhalter, damit er auf dem Handy nicht abgeschnitten wird
+  const setPlaceholder = () => { input.placeholder = t(narrow.matches ? 'ui.searchShort' : 'ui.search'); };
+  setPlaceholder(); narrow.addEventListener?.('change', setPlaceholder);
   let searchCb = () => [], pickCb = () => {};
   const clearResults = () => { results.innerHTML = ''; results._items = []; };
   input.addEventListener('input', () => {

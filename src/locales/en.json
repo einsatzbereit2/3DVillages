@@ -11,6 +11,7 @@
  "ui.autoInfo": "Auto: {level}",
  "ui.search": "Search address or place …",
  "ui.searchAria": "Search",
+ "ui.searchShort": "Search place …",
  "ui.play": "Time lapse",
  "ui.time": "Time of day",
  "ui.date": "Date",

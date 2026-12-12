@@ -3,7 +3,7 @@
   --paper: #ece6d4;
   --card: rgba(250, 246, 234, 0.93);
   --ink: #2b2a26;
-  --muted: #7a7466;
+  --muted: #645d4f; /* Kontrast ≥ 5:1 auf Karte und Papier */
   --line: rgba(60, 50, 30, 0.14);
   --accent: #c4452d;
   --accent-ink: #fff;
@@ -34,7 +34,7 @@ html, body { margin: 0; height: 100%; background: var(--paper); font-family: var
 
 .topbar { top: 0; left: 0; right: 0; height: var(--topbar-h); display: flex; align-items: center; gap: 12px; padding: 0 12px; padding-top: env(safe-area-inset-top); background: var(--card); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 8; }
 .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
-.brand b { font-size: 17px; letter-spacing: 0.01em; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
 .brand .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .brand .tag { padding: 2px 9px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
 .iconbtn { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
@@ -94,7 +94,7 @@ html, body { margin: 0; height: 100%; background: var(--paper); font-family: var
 body.intern .brand .tag { background: #b3261e; }
 body.intern .banner { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: repeating-linear-gradient(135deg, #b3261e 0 10px, #fff 10px 20px); z-index: 40; }
 
-@media (max-width: 560px) { .brand b { display: none; } }
+@media (max-width: 560px) { .brand h1 { display: none; } }
 
 /* Einbettung (?embed=1): schlanke Kopfleiste ohne Titel und Werkzeuge */
 body.embed .brand, body.embed .tools { display: none; }
@@ -102,6 +102,7 @@ body.embed .topbar { background: transparent; border: 0; box-shadow: none; backd
 body.embed .topbar > * { pointer-events: auto; }
 
 @media (max-width: 720px) {
+  .notice { left: 12px; right: 12px; transform: none; max-width: none; flex-wrap: wrap; }
   .brand .sub { display: none; }
   .search { margin-left: 0; }
   .info { bottom: 150px; left: 14px; width: auto; }
@@ -194,3 +195,38 @@ body.embed .topbar > * { pointer-events: auto; }
 .drawer-news li a:hover { color: var(--accent); }
 .drawer-news time { display: block; font-size: 11px; color: var(--muted); }
 .drawer-news .all { color: var(--accent); font-weight: 600; }
+
+/* ---- Handy: Quellenzeile (2 Zeilen) wird nicht mehr überdeckt ---- */
+@media (max-width: 720px) {
+  .attrib { line-height: 1.35; }
+  .timebar { bottom: calc(46px + env(safe-area-inset-bottom)); }
+  .display { bottom: calc(160px + env(safe-area-inset-bottom)); }
+  .info { bottom: calc(200px + env(safe-area-inset-bottom)); }
+}
+
+/* ---- Touch: Bedienelemente mindestens 44 × 44 px (WCAG 2.5.8 verlangt 24, üblich sind 44) ---- */
+.ui { touch-action: manipulation; } /* kein Doppeltipp-Zoom auf Knöpfen; die Karte (Canvas) steuert ihre Gesten selbst */
+@media (pointer: coarse) {
+  .iconbtn { width: 44px; height: 44px; }
+  .seg button { min-width: 44px; min-height: 44px; }
+  .topic { width: 44px; height: 44px; }
+  .topic.wide { height: 44px; }
+  .chip { padding: 11px 12px; }
+  .layers-toggle, .display-toggle { min-height: 44px; }
+  .look select { min-height: 40px; font-size: 14px; }
+  .timebar button { width: 44px; height: 44px; }
+  .timebar button.sky { width: 44px; height: 44px; }
+  .timebar input[type=range] { height: 32px; margin: 0; }
+  .timebar input[type=date] { min-height: 44px; }
+  .notice .act { min-height: 44px; padding: 0 16px; }
+  .notice .close, .info .close { width: 44px; height: 44px; padding: 0; }
+  .info .close { top: 2px; right: 2px; }
+  .drawer .close { min-width: 44px; min-height: 44px; }
+  .results li { padding: 13px 12px; }
+  .drawer label { padding: 10px 0; }
+  .drawer input { width: 24px; height: 24px; }
+  .search input { min-height: 44px; }
+  .drawer-news .all { display: inline-block; padding: 12px 0; }
+  .drawer-news li a { padding: 12px 0; }
+  .attrib a { display: inline-block; padding: 10px 3px; margin: -10px -3px; } /* größere Trefferfläche, Zeilenhöhe bleibt */
+}
