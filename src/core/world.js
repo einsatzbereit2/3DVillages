@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
+import { carveChannels } from './channels.js';
 import { C } from './classes.js';
 import { densify, isDraped, resolveRoadMode, acrossFor } from './drape.js';
 import { bridgeDeck } from './structures.js';
@@ -132,7 +133,10 @@ export function buildWorld(data, theme, opts = {}) {
   const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
 
   // Gelände (optional): ohne terrainGrid bleibt alles eben wie bisher
-  const terrain = createTerrain(data.terrainGrid, b);
+  const roadMode = resolveRoadMode(opts.roads, data.roads);
+  // Bachbett: Mulde im Gelände, nur wenn Bäche als Band gezeichnet werden; an Straßen und Brücken nicht
+  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => carveChannels(h, tg, data.waterways, [...(data.roads || []).filter((r) => r.k <= 2), ...(data.bridges || [])]) : null;
+  const terrain = createTerrain(data.terrainGrid, b, { carve });
   const heightAt = terrain ? terrain.heightAt : () => 0;
   let relief = 0;
   // Objekte, deren Höhe vom Gelände abhängt: Geometrie mit Attribut `off` (Meter Geländehöhe je Vertex).
@@ -159,7 +163,7 @@ export function buildWorld(data, theme, opts = {}) {
     new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2),
     new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
-  ground.position.set(cx, terrain ? -0.3 : -0.05, cz);
+  ground.position.set(cx, terrain ? (carve ? -3 : -0.3) : -0.05, cz); // mit Bachbetten liegt der Boden tiefer, sonst deckt er die Mulde zu
   ground.receiveShadow = true;
   group.add(ground);
 
@@ -169,7 +173,6 @@ export function buildWorld(data, theme, opts = {}) {
   const land = lambertMesh(landGeoms);
 
   // Gewässer
-  const roadMode = resolveRoadMode(opts.roads, data.roads);
   const drapeStreams = !!terrain && roadMode !== 'baked'; // schmale Bäche (1,5–2,5 m) sind in der Geländetextur (~1,8 m/Pixel) nur wellige Schlieren
   const waterGeoms = [];
   for (const p of data.land.water || []) waterGeoms.push(flatPoly(p, Y.water, C.water));

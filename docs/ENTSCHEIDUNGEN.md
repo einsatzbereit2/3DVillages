@@ -306,3 +306,11 @@ Anlass: Screenshot, Baumstämme stehen im Bach. Ursache: Bachlinien (`waterway`)
 Anlass: Screenshot, Bach „in Wellenform“. Ursache: Bäche sind 1,5–2,5 m breit, die Geländetextur hat ~1,8 m pro Pixel – die Breite schwankt je nach Lage zum Pixelraster, es entstehen wellige Schlieren (auch mit 4-fach Kantenglättung).
 - Bei `render.roads` ≠ `baked` werden Bäche wie Straßen als Band auf dem Gelände gezeichnet (min. 2,4 m breit, 0,30 m über dem Gelände, unter den Straßenbändern, eigene Mesh `streamMesh`, folgt dem Geländenetz). Ebene „Gewässer“ schaltet Fläche und Bach gemeinsam. Mit `baked` bleibt alles wie bisher.
 - Grenzen: Bach ist ein flaches blaues Band (kein Wasserglanz wie bei Wasserflächen) und hat Knicke an den Stützpunkten der OSM-Linie (keine Glättung).
+
+## Etappe 37 – Bachbett: Bäche fließen in einer Mulde
+Wunsch: Der Bach soll in seinem Bett durch das Gelände fließen.
+- Neues Modul `src/core/channels.js` (`carveChannels`, 3 Tests): Beim Aufbau des Geländes (Hook `carve` in `createTerrain`) wird das Höhenraster entlang der Bachlinien abgesenkt – bis 1,2 m (bei Überhöhung 2× bis 2,4 m), Profil glatt über 9 m je Seite. Das Raster hat 8 m Auflösung, die Mulde ist deshalb breiter als der Bach (ca. 10–18 m). Gebäude, Bäume und Straßenbänder folgen dem veränderten Gelände automatisch, weil alle über `heightAt` gehen.
+- Keine Mulde in der Nähe von Straßen (Klasse 0–2) und Brücken (3 m frei, bis 11 m Übergang), damit Fahrbahnen keine Dellen bekommen.
+- Höhen dürfen jetzt unter 0 sinken (Bäche liegen oft an den tiefsten Stellen); die Grundfläche (`ground`) liegt dafür bei Bachbetten auf −3 m statt −0,3 m.
+- Nur aktiv bei `render.roads` ≠ `baked` (dann sind Bäche Bänder).
+- Grenzen: Das Bett ist flach und breit, nicht scharf eingeschnitten (grobes Raster). Ein steiles Ufer bräuchte ein feineres Netz entlang der Bäche. Wasserflächen (Teiche) werden nicht eingetieft.

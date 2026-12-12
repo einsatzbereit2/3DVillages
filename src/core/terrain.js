@@ -56,11 +56,13 @@ export function makeMeshHeightAt(tg, h) {
 /**
  * @param tg      scene.terrainGrid
  * @param bounds  scene.bounds
+ * @param opt     carve(h, tg): verändert das Höhenraster vor dem Aufbau
  * @returns null (kein Gelände) oder { mesh, heightAt, setRelief, flat }
  */
-export function createTerrain(tg, bounds) {
+export function createTerrain(tg, bounds, { carve } = {}) {
   if (!tg || !tg.data) return null;
   const h = decodeGrid(tg, bounds);
+  if (carve) carve(h, tg); // z. B. Bachbetten absenken (channels.js), vor allen Höhenabfragen
   const heightAt = makeHeightAt(tg, h), meshHeightAt = makeMeshHeightAt(tg, h);
   const { nx, nz, step, x0, z0 } = tg;
   const W = (nx - 1) * step, D = (nz - 1) * step;
