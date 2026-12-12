@@ -10,6 +10,7 @@ import { fitRoof, minAreaAngle, frame } from './lib/roofs.mjs';
 import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
 import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { validateScene } from './lib/scene-schema.mjs';
+import { roadWidth, lineLength, MIN_BRIDGE_LEN, tunnelPortals } from './lib/roads.mjs';
 import { parseCustomPois } from './lib/custom-pois.mjs';
 import { KINDS } from '../src/core/pois.js';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
@@ -160,14 +161,18 @@ const ROAD = {
   motorway_link: [0, 7], trunk_link: [0, 6], primary_link: [0, 6], secondary_link: [1, 5], tertiary_link: [1, 5],
 };
 const WATERWAY = { river: 8, canal: 6, stream: 2.5, drain: 1.5, ditch: 1.5 };
-const roads = [], rails = [], waterways = [], bridges = [];
+const roads = [], rails = [], waterways = [], bridges = [], tunnels = [];
 for (const el of raw.elements) {
   const t = el.tags;
   if (el.type !== 'way' || !t || !el.geometry || el.geometry.length < 2) continue;
-  if (t.highway && ROAD[t.highway] && t.area !== 'yes' && !(t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'culvert')) {
-    const [k, w] = ROAD[t.highway];
-    roads.push({ k, w, p: flat(proj(el.geometry)) });
-    if (t.bridge && t.bridge !== 'no') bridges.push({ p: flat(proj(el.geometry)), w });
+  if (t.highway && ROAD[t.highway] && t.area !== 'yes' && t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'culvert') {
+    tunnels.push({ w: roadWidth(t, ROAD[t.highway][1]), p: flat(proj(el.geometry)) }); // Straße im Tunnel: nur die Portale werden gezeichnet
+  } else if (t.highway && ROAD[t.highway] && t.area !== 'yes') {
+    const [k, w0] = ROAD[t.highway], w = roadWidth(t, w0);
+    const p = flat(proj(el.geometry));
+    // Längere Brücken werden als gerades Deck über dem Gelände gezeichnet; kurze Stege/Durchlässe bleiben flache Straße
+    if (t.bridge && t.bridge !== 'no' && lineLength(p) >= MIN_BRIDGE_LEN) bridges.push({ k, w, p });
+    else roads.push({ k, w, p });
   } else if (['rail', 'light_rail', 'tram', 'narrow_gauge'].includes(t.railway) && !(t.tunnel && t.tunnel !== 'no')) {
     rails.push({ p: flat(proj(el.geometry)) });
   } else if (WATERWAY[t.waterway] && !t.tunnel) {
@@ -255,10 +260,10 @@ function addPoly(p, hard = false) {
   for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); }
   addToCells(a, b, c, d, { poly: polyPts(p), hard });
 }
-function addLine(p, half, hard = false) {
+function addLine(p, half, hard = false, core) {
   for (let i = 0; i + 3 < p.length; i += 2) {
     const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3];
-    addToCells(Math.min(ax, bx) - half, Math.min(az, bz) - half, Math.max(ax, bx) + half, Math.max(az, bz) + half, { seg: [ax, az, bx, bz], half, hard });
+    addToCells(Math.min(ax, bx) - half, Math.min(az, bz) - half, Math.max(ax, bx) + half, Math.max(az, bz) + half, { seg: [ax, az, bx, bz], half, hard, core });
   }
 }
 function distSeg(px, pz, ax, az, bx, bz) {
@@ -275,16 +280,18 @@ for (const b of buildings) {
   addLine([...b.p, b.p[0], b.p[1]], TREE_MARGIN, true); // Rand + Abstand (Ring schließen)
 }
 for (const w of waterways) addLine(w.p, w.w / 2 + 2);
-for (const r of roads) addLine(r.p, r.w / 2 + 1.5);
+for (const r of roads) addLine(r.p, r.w / 2 + 2.2, false, r.w / 2 + (r.k >= 3 ? 0.3 : 0.8)); // core: Mindestabstand auch für Laser-/kartierte Bäume
+for (const tu of tunnels) addLine(tu.p, tu.w / 2 + 2, true); // über Tunneln weder Laternen noch Laserbäume
 for (const r of rails) addLine(r.p, 3);
 for (const br of bridges) addLine(br.p, br.w / 2 + 3, true); // Brückendecks erscheinen im Laserscan als "Bäume"
-function blocked(x, z, hardOnly = false) {
+// mode: false = alles (Zufallsbäume), true = nur harte Hindernisse, 'core' = hart + Fahrbahn samt Mindestabstand (Laser-/kartierte Bäume)
+function blocked(x, z, mode = false) {
   const list = grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
   if (!list) return false;
   for (const o of list) {
-    if (hardOnly && !o.hard) continue;
+    if (mode && !o.hard && !(mode === 'core' && o.core != null)) continue;
     if (o.poly) { if (pointInPoly(x, z, o.poly)) return true; }
-    else if (distSeg(x, z, o.seg[0], o.seg[1], o.seg[2], o.seg[3]) < o.half) return true;
+    else if (distSeg(x, z, o.seg[0], o.seg[1], o.seg[2], o.seg[3]) < (mode === 'core' && !o.hard && o.core != null ? o.core : o.half)) return true;
   }
   return false;
 }
@@ -293,7 +300,7 @@ let droppedTrees = 0;
 for (const el of raw.elements) {
   if (el.type !== 'node' || el.tags?.natural !== 'tree') continue;
   const [x, z] = P.project(el.lat, el.lon);
-  if (blocked(x, z, true)) { droppedTrees++; continue; }
+  if (blocked(x, z, 'core')) { droppedTrees++; continue; }
   trees.push([r1(x), r1(z)]);
 }
 // Baumreihen (natural=tree_row): Bäume im Abstand von ca. 7 m entlang der Linie
@@ -303,7 +310,7 @@ for (const el of raw.elements) {
   const p = flat(proj(el.geometry));
   for (let i = 0; i + 3 < p.length; i += 2) {
     const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 7));
-    for (let k = 0; k < n; k++) { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; if (!blocked(x, z, true)) { trees.push([r1(x), r1(z)]); rowTrees++; } }
+    for (let k = 0; k < n; k++) { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; if (!blocked(x, z, 'core')) { trees.push([r1(x), r1(z)]); rowTrees++; } }
   }
 }
 if (rowTrees) console.log(`  ${rowTrees} Bäume aus Baumreihen`);
@@ -319,7 +326,7 @@ if (dtmR && dsmR) {
     for (const pk of detectTrees(dtmR, dsmR)) {
       const [lon, lat] = laeaToLonLat(pk.E, pk.N);
       const [x, z] = P.project(lat, lon);
-      if (x < -1e5 || blocked(x, z, true)) continue;
+      if (x < -1e5 || blocked(x, z, 'core')) continue;
       found.push({ x, z, h: pk.h });
     }
     // kartierte Einzelbäume bleiben maßgeblich, ihre Höhe kommt aus dem Laserscan
@@ -524,7 +531,7 @@ const scene = {
   bounds,
   generated: new Date().toISOString(),
   heights: heightsSource,
-  buildings, roads, rails, waterways, land,
+  buildings, roads, bridges, tunnels, portals: tunnelPortals(tunnels), rails, waterways, land,
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
   terrain, terrainGrid, pitches, playDevices, golfFlags,
   pois: poiDedup, lamps, places: placeDedup,

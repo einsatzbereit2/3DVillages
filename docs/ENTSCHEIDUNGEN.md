@@ -196,3 +196,21 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - Sonnen- und Mondscheibe sind größer als in echt und stehen für die Anzeige tiefer (0–7°), sonst wären sie im Miniatur-Blickwinkel fast nie zu sehen. Himmelsrichtung, Auf- und Untergang stimmen.
 - Rechengrundlage ist die lokale Uhrzeit des Browsers (wie die bisherige Zeitleiste). Für Nutzer außerhalb Österreichs weicht die angezeigte Uhrzeit von der Ortszeit ab; offen, ob die Zeitleiste fest auf Europe/Vienna gestellt werden soll.
 - Wetterdaten (GeoSphere Austria) warten, bis der Zugriff auf die Schnittstellen geklärt ist.
+
+## Etappe 24 – Brücken, Tunnel, Fahrbahnbreite, Baumabstand
+- **Fahrbahnbreite** (`roadWidth` in `build-data.mjs`): `width`-Tag (2–40 m) → sonst bei Autobahn/Schnellstraße `lanes*3.4+1.2` (4–24 m) → sonst Richtungsfahrbahn (oneway) 9 m, Auffahrt 5,5 m → sonst Klassen-Standard. Grund: Zweibahnige Straßen sind in OSM zwei Linien; zu breite Fahrbahnen überdeckten den Mittelstreifen, Laternen standen scheinbar auf der Fahrbahn.
+- **Brücken** werden nicht mehr als Straßenband, sondern als 3D-Deck gebaut (`bridgeDeck`): Höhe aus Geländeprofil zwischen den Endpunkten, Mindestfreihöhe je Klasse, Brüstungen, Dicke 0,9 m.
+- **Tunnel** (`tunnel` ≠ no/culvert) werden nicht gezeichnet; stattdessen Portale (`portalGeoms`, Betonrahmen + dunkle Öffnung, Farbe `palette.tunnel`). Bäume/Laternen werden über Tunneln hart blockiert.
+- **Baumabstand** zu Straßen: Halbbreite + 2,2 m (vorher + 1,5 m).
+- Szene enthält neu `bridges`, `tunnels` (optional im Schema) → `npm run data` muss neu laufen.
+- Grenzen: nur mit Demodaten visuell geprüft; mit echten Daten prüft der Nutzer.
+
+## Etappe 25 – Echtdaten-Fixes: Bäume, Brücken, Portale, scharfe Straßen
+Anlass: Screenshots mit echten Daten (Leopoldsdorf). Die Fehler waren mit Demodaten nicht sichtbar.
+- **Bäume auf Straßen:** Laserscan-Bäume und kartierte Bäume wurden nur gegen "harte" Hindernisse geprüft, Straßen waren weich → Bäume standen auf der Fahrbahn. Jetzt `blocked(x, z, 'core')`: Fahrbahn + 0,8 m (Wege + 0,3 m) sperrt auch sie. Zufallsbäume behalten 2,2 m.
+- **Brücken:** Deck ist eine gerade Rampe zwischen den Geländehöhen an den Enden (vorher gewölbt). Brücken < 14 m (`MIN_BRIDGE_LEN`) bleiben flache Straße (Stege, Durchlässe).
+- **Tunnelportale:** OSM teilt Tunnel in Stücke; `tunnelPortals()` (scripts/lib/roads.mjs) setzt Portale nur an Enden ohne Nachbarstück. Szene-Feld `portals`. Höhe richtet sich nach dem Gelände über dem Tunnel (`portalHeight`), Rahmen 1 m versenkt.
+- **Scharfe Straßen:** Klasse 0/1 ab 6 m Breite werden als Geometrie über dem Gelände gezeichnet (`drape.js`, 5-m-Stützpunkte) statt in die Geländetextur gebacken (bei 1,8 m/Pixel unscharf). Kleinere Straßen bleiben gebacken (Speicher/Handy).
+- **Modularisierung:** `classes.js` (Klassen-IDs), `structures.js` (Brücken/Portale), `drape.js`, `scripts/lib/roads.mjs`; `world.js` wird kleiner. Regel: Dateien ≈ 300 Zeilen, früher teilen.
+- **Kamera per URL:** `?cam=x,z[,Abstand]` (nur Zahlen) – für Tests und teilbare Ansichten.
+- Grenzen: Portale sind einfache Rahmen ohne Flügelmauern; Einschnitte des Geländes werden nicht nachmodelliert.

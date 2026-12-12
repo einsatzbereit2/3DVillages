@@ -179,7 +179,7 @@ test('Themes: jede Palette hat Farben für Nutzung und Golf', async () => {
   const { ALL_THEMES } = await import('../src/core/themes.js');
   const themes = Object.values(ALL_THEMES);
   assert.ok(themes && themes.length >= 4);
-  for (const th of themes) for (const k of ['resi', 'comm', 'indus', 'golf', 'landfill', 'allot', 'fairway', 'tee', 'ggreen']) assert.match(th.palette[k], /^#[0-9a-f]{6}$/i, `${th.id}: ${k}`);
+  for (const th of themes) for (const k of ['resi', 'comm', 'indus', 'golf', 'landfill', 'allot', 'fairway', 'tee', 'ggreen', 'tunnel']) assert.match(th.palette[k], /^#[0-9a-f]{6}$/i, `${th.id}: ${k}`);
 });
 
 // ---------- Sonne und Mond (nur berechnet) ----------

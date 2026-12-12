@@ -1,0 +1,2 @@
+// Klassen-IDs (Vertex-Attribut "cls"). Jede Fläche/jedes Objekt trägt eine Klasse; das Theme bestimmt die Farbe.
+export const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, golf: 9, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41, resi: 50, comm: 51, indus: 52, landfill: 53, allot: 54, fairway: 55, ggreen: 56, tee: 57, dark: 58 };

@@ -7,9 +7,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
+import { C } from './classes.js';
+import { densify, isDraped } from './drape.js';
+import { bridgeDeck, portalGeoms } from './structures.js';
 
-// Klassen-IDs (Vertex-Attribut "cls")
-const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, golf: 9, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41, resi: 50, comm: 51, indus: 52, landfill: 53, allot: 54, fairway: 55, ggreen: 56, tee: 57 };
 const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus], ['landfill', C.landfill], ['allot', C.allot], ['fairway', C.fairway], ['tee', C.tee], ['ggreen', C.ggreen]];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
@@ -93,6 +94,7 @@ function lambertMesh(geoms, { cast = false, receive = true } = {}) {
 // Farbe einer Klasse im Theme
 function paletteColor(pal, cls, v, zoning) {
   if (cls <= 4) return pal[LAND[cls][0]];
+  if (cls === C.dark) return pal.tunnel;
   if (cls === C.golf) return pal.golf;
   if (cls === C.fairway) return pal.fairway;
   if (cls === C.tee) return pal.tee;
@@ -118,6 +120,7 @@ function paletteColor(pal, cls, v, zoning) {
   if (cls === C.trunk) return pal.treeTrunk;
   return pal.treeCrown;
 }
+
 
 export function buildWorld(data, theme) {
   const group = new THREE.Group();
@@ -170,7 +173,8 @@ export function buildWorld(data, theme) {
   // Straßen & Gleise
   const roadGeoms = [];
   const roadKeys = ['major', 'minor', 'service', 'path'];
-  for (const r of data.roads || []) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
+  const drapedRoads = terrain ? (data.roads || []).filter(isDraped) : [];
+  for (const r of data.roads || []) if (!drapedRoads.includes(r)) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
   for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
   let roads = lambertMesh(roadGeoms);
   let flatLayers = { land, water, roads };
@@ -227,6 +231,32 @@ export function buildWorld(data, theme) {
   const buildingMesh = lambertMesh(bGeoms, { cast: true, receive: true });
   if (terrain && buildingMesh) trackElevated(buildingMesh);
 
+  // Brücken und Tunnelportale (immer 3D, auch mit Gelände)
+  const structList = [];
+  const addStruct = (g, cls, ref) => {
+    const f = finalize(g, cls);
+    if (terrain) withOff(f, () => ref); // Bezug zum Gelände: y0 (Anhebung) + Geländehöhe * Überhöhung
+    structList.push(f);
+  };
+  for (const br of data.bridges || []) {
+    for (const [acc, cls] of bridgeDeck(br, heightAt)) {
+      if (!acc.pos.length) continue;
+      const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+      const f = finalize(g, cls);
+      if (terrain) withOff(f, (x, z, i) => acc.ref[i]);
+      structList.push(f);
+    }
+  }
+  for (const r of drapedRoads) { // große Straßen: scharfes Band auf dem Gelände (Höhe je Vertex aus dem Geländemodell)
+    const g = ribbon(densify(r.p, 5), r.w, 0.45, C.road + r.k);
+    if (g) { withOff(g, (x, z) => heightAt(x, z)); structList.push(g); }
+  }
+  for (const pt of data.portals || []) {
+    for (const [g, cls, ref] of portalGeoms(pt.x, pt.z, pt.dx, pt.dz, pt.w, heightAt)) addStruct(g, cls, ref);
+  }
+  const structures = lambertMesh(structList, { cast: true, receive: true });
+  if (terrain && structures) trackElevated(structures);
+
   // Bäume (Instanced)
   let trees = null;
   if (data.trees?.length) {
@@ -264,7 +294,7 @@ export function buildWorld(data, theme) {
   if (terrain && sport) trackElevated(sport);
 
   if (terrain) group.add(terrain.mesh); // statt land/water/roads (die werden gebacken)
-  for (const o of terrain ? [buildingMesh, trees, sport] : [land, water, roads, buildingMesh, trees, sport]) if (o) group.add(o);
+  for (const o of terrain ? [buildingMesh, trees, sport, structures] : [land, water, roads, buildingMesh, trees, sport, structures]) if (o) group.add(o);
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
@@ -279,7 +309,7 @@ export function buildWorld(data, theme) {
       if (!c) { c = new THREE.Color(paletteColor(pal, cls, v, zoning)); colorCache.set(key, c); }
       return c;
     };
-    for (const m of [land, water, roads, buildingMesh, trees, sport]) {
+    for (const m of [land, water, roads, buildingMesh, trees, sport, structures]) {
       if (!m) continue;
       const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color;
       for (let i = 0; i < co.count; i++) { const c = get(cl.getX(i), vr.getX(i)); co.setXYZ(i, c.r, c.g, c.b); }
@@ -321,7 +351,7 @@ export function buildWorld(data, theme) {
 
   return {
     group,
-    layers: { buildings: buildingMesh, roads: flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
+    layers: { buildings: buildingMesh, roads: structures ? { get visible() { return structures.visible; }, set visible(v) { structures.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, water: flatLayers.water, trees, sport },
     terrain, heightAt, setRelief, get relief() { return relief; },
     buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setZoning, setTreeDensity,
   };
