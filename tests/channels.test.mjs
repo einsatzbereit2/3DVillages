@@ -50,3 +50,11 @@ test('Sohlen-Suche: nahe Punkte ja, ferne nein', () => {
   const look = makeBedLookup([[{ x: 0, z: 0, bed: 5 }, { x: 4, z: 0, bed: 4.9 }]]);
   assert.equal(look(1, 1), 5); assert.equal(look(500, 500), null);
 });
+
+test('Straßenkorridor: Zufahrt zu einer Querung bleibt unverändert, daneben wird abgesenkt', () => {
+  const h = grid(() => 100);
+  carveChannels(h, tg, stream, [{ p: [80, 0, 80, 160], w: 6 }]);
+  assert.equal(at(h, 80, 88), 100, 'auf der Straße 8 m vom Bach');
+  assert.equal(at(h, 80, 72), 100);
+  assert.ok(at(h, 24, 80) < 100, 'weit entfernt von der Straße wird abgesenkt');
+});

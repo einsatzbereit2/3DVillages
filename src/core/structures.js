@@ -23,7 +23,7 @@ export function bridgeDeck(br, heightAt) {
   S.push({ x: P[(n - 1) * 2], z: P[(n - 1) * 2 + 1], d: len });
   if (len < 3) return [];
   const g0 = heightAt(S[0].x, S[0].z), g1 = heightAt(S[S.length - 1].x, S[S.length - 1].z), hw = br.w / 2 + 0.5;
-  let lift = 0;
+  let lift = 0.7 - 0.05 * br.k; // Deck beginnt genau auf Höhe der anschließenden Straßenbänder (gleicher Versatz wie in world.js)
   S.forEach((s, i) => {
     const a = S[Math.max(i - 1, 0)], b = S[Math.min(i + 1, S.length - 1)];
     let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;

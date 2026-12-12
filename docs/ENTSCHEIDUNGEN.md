@@ -332,3 +332,11 @@ Fehler aus Etappe 37 (Nutzer): An einer Straße sah der Bach aus, als flösse er
 - `build-data`: `findCrossings` über die Roh-OSM-Daten; Straßen mit `bridge=*`, die einen Bach kreuzen, werden ab 4 m als Deck gezeichnet (vorher ab 14 m). Neu in der Szene: `crossings`, `culvertMouths`; Wasserwege mit `tunnel=culvert` werden nicht mehr als Bach gezeichnet, sondern liefern Mündungen.
 - `culverts.js` (neu): Stirnwand + dunkle Öffnung, Fuß an der Sohle. `channels.js`: Optionen `cross` (Durchlass-Punkte aus OSM) und `mouths` (Gelände hinter der Mündung nicht absenken).
 - Grenzen: Unter kurzen Brücken bleibt das Gelände (Bach dort verdeckt, Deck mit Brüstung darüber); Furten nur erkannt, nicht gezeichnet; nur Headless-Screenshot mit künstlich eingesetzter Mündung geprüft, weil die echte Szene erst mit `npm run data` beim Nutzer entsteht.
+
+## Etappe 41 – Brücken sitzen bündig, Straßenenden geschlossen
+Nutzerbericht (Screenshots mit Überhöhung 2× und 1×): Brücke „hängt schief“, an den Straßen fehlen Ecken.
+- Überhöhung als Ursache geprüft und ausgeschlossen: an den Echtdaten liegt das Deck bei 1× und 2× gleich weit (≥ 0,5 m) über dem Gelände, Versatz zur Straße ≈ 0,1 m.
+- Ursache 1: Die Bachmulde (12 m je Seite) senkte auch die Zufahrtsstraßen vor der Brücke ab, das Deck blieb oben. Jetzt bleibt der **Straßenkorridor** (halbe Breite + 2,5 m, 4 m Übergang) bis 22 m von jeder Querung unverändert (`channels.js`, Test).
+- Ursache 2: Deck und Straßenband verwendeten verschiedene Höhen. Jetzt nutzt das Deck die Netzhöhe wie die Bänder, und es beginnt mit demselben Versatz (`0,7 − 0,05·Klasse`).
+- Fehlende Ecken: Straßenbänder enden stumpf, an Kreuzungen und Knicken blieben Keile. Neu: **runde Kappen** (`disc`) an jedem Bandende (+17 k Dreiecke bei „alle Straßen“, ≈ +5 %). An Brücken 3 cm tiefer, damit das Deck oben liegt.
+- Offen: Wo eine Brücke gegenüber der Straße abknickt, bleibt das Deck gerade; echte Prüfung nur mit den Daten des Nutzers.

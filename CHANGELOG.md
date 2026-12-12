@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 41 | 13.12.2026 | Brücken sitzen bündig (Straßenkorridor bleibt von der Bachmulde unberührt, gleiche Höhe wie Straßenband), runde Kappen an Straßenenden | Saubere Straßen und Brücken |
 | 40 | 12.12.2026 | Kreuzungen aus OSM-Tags: kurze Brücken über Bächen als Deck, Rohr-Eingänge (Stirnwand), `scene.crossings`/`culvertMouths` | Brücken und Rohre an Bächen |
 | 39 | 12.12.2026 | Bericht `npm run crossings` (Bach × Straße laut OSM-Tags) und `docs/OSM-DARSTELLUNG.md` | – (intern) |
 | 38 | 12.12.2026 | Bachbett korrigiert: Sohle fließt nie bergauf, Wasserband auf Sohlenhöhe, an Straßen „Durchlass“ statt Delle | Bäche fließen bergab |

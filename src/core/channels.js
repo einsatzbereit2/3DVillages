@@ -6,7 +6,8 @@
 // 2. Mulde: Rasterpunkte neben dem Bach werden auf Sohle − 1,2 m + Böschung abgesenkt. Das Raster ist grob (8 m), die Mulde deshalb
 //    breiter als der Bach, und tief genug, dass die Sohle auch zwischen den Rasterpunkten unter dem Wasserband liegt.
 // 3. Wo eine Straße oder Brücke den Bach quert, wird im Umkreis (6 m frei, bis 14 m Übergang) nicht abgesenkt (keine Dellen in
-//    Fahrbahnen): das Wasserband liegt dort unter dem Gelände, der Bach „läuft durch einen Durchlass“. Straßen, die nur
+//    Fahrbahnen); die Straße selbst bleibt bis 22 m von der Querung samt Randstreifen unverändert, damit die Zufahrten nicht
+//    in die Mulde sinken: das Wasserband liegt dort unter dem Gelände, der Bach „läuft durch einen Durchlass“. Straßen, die nur
 //    parallel verlaufen, schränken nichts ein.
 // Höhen dürfen dabei unter 0 sinken (die Grundfläche in world.js liegt dann tiefer).
 import { makeHeightAt } from './terrain.js';
@@ -105,7 +106,10 @@ export function carveChannels(h, tg, streams, avoid = [], { drop = 1.2, reach = 
       if (tgt < target[j * nx + i]) target[j * nx + i] = tgt;
     }
   }
-  const X = cross ?? findCrossings(streams, avoid), lim = keep + fade; // X: Kreuzungspunkte (aus OSM-Daten oder, ohne diese, aus der Geometrie)
+  const X = cross ?? findCrossings(streams, avoid), lim = keep + fade;
+  // Straßenkorridor an Querungen: Die Zufahrten zu Brücke/Durchlass dürfen nicht in die Mulde sinken (sonst hängt das Deck schief über der Straße)
+  const CORR = 22, roadSegs = [];
+  for (const r of avoid) for (let i = 0; i + 3 < r.p.length; i += 2) roadSegs.push([r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], (r.w || 4) / 2 + 2.5]); // X: Kreuzungspunkte (aus OSM-Daten oder, ohne diese, aus der Geometrie)
   let n = 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i;
@@ -114,6 +118,11 @@ export function carveChannels(h, tg, streams, avoid = [], { drop = 1.2, reach = 
     let dm = Infinity;
     for (const c of X) { const d = Math.hypot(x - c.x, z - c.z); if (d < dm) dm = d; }
     let f = dm >= lim ? 1 : smooth((dm - keep) / fade);
+    if (dm < CORR) for (const sg of roadSegs) { // nahe einer Querung: Straße samt Randstreifen unverändert, 4 m Übergang
+      if (x < Math.min(sg[0], sg[2]) - sg[4] - 4 || x > Math.max(sg[0], sg[2]) + sg[4] + 4 || z < Math.min(sg[1], sg[3]) - sg[4] - 4 || z > Math.max(sg[1], sg[3]) + sg[4] + 4) continue;
+      f = Math.min(f, smooth((distSeg(x, z, sg[0], sg[1], sg[2], sg[3]).d - sg[4]) / 4));
+      if (f <= 0) break;
+    }
     for (const m of mouths) { // Rohr: hinter der Mündung (unter der Straße) nicht absenken, davor (offener Bach) schon
       const t = (x - m.x) * m.dx + (z - m.z) * m.dz;
       const d = Math.hypot(x - m.x, z - m.z);

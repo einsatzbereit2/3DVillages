@@ -84,6 +84,18 @@ function ribbon(p, width, y, cls, across = 1) {
   return finalize(g, cls);
 }
 
+/** Runde Kappe (Scheibe) für das Ende eines Straßenbandes: schließt fehlende Ecken an Kreuzungen und Wegenden. */
+function disc(x, z, r, y, cls, seg = 10) {
+  const pos = [x, y, z], idx = [];
+  for (let i = 0; i < seg; i++) { const a = (i / seg) * Math.PI * 2; pos.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }
+  for (let i = 0; i < seg; i++) idx.push(0, 1 + ((i + 1) % seg), 1 + i); // Normale nach oben
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill(0).flatMap(() => [0, 1, 0]), 3));
+  g.setIndex(idx);
+  return finalize(g, cls);
+}
+
 function lambertMesh(geoms, { cast = false, receive = true, front = false } = {}) {
   const list = geoms.filter(Boolean);
   if (!list.length) return null;
@@ -248,7 +260,7 @@ export function buildWorld(data, theme, opts = {}) {
   // Brücken und Tunnelportale (immer 3D, auch mit Gelände)
   const structList = [];
   for (const br of data.bridges || []) {
-    for (const [acc, cls] of bridgeDeck(br, heightAt)) {
+    for (const [acc, cls] of bridgeDeck(br, terrain ? terrain.meshHeightAt : heightAt)) { // Netzhöhe wie die Straßenbänder: Deck und Zufahrt schließen bündig an
       if (!acc.pos.length) continue;
       const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
       const f = finalize(g, cls);
@@ -257,10 +269,18 @@ export function buildWorld(data, theme, opts = {}) {
     }
   }
   const meshAt = terrain ? terrain.meshHeightAt : heightAt; // Straßenbänder folgen dem gezeichneten Netz, nicht der glatten Höhenfläche
+  const bridgeEnds = (data.bridges || []).flatMap((br) => [[br.p[0], br.p[1]], [br.p[br.p.length - 2], br.p[br.p.length - 1]]]);
   const drapedList = []; // Straßenbänder auf dem Gelände (Höhe je Vertex aus dem Geländemodell); größere Klassen liegen höher (keine Überlagerung an Kreuzungen)
   drapedRoads.forEach((r, n) => { // je Straße ein winziger Höhenversatz: überlappende Straßen derselben Klasse flackern sonst (Z-Kampf)
     const g = ribbon(densify(r.p, 3), r.w, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, acrossFor(r.w));
     if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
+    for (const e of [0, r.p.length - 2]) { // runde Kappen an den Enden; an Brücken 3 cm tiefer, damit das Deck darüber liegt
+      const x = r.p[e], z = r.p[e + 1];
+      if (r.w < 2.5) continue;
+      const atBridge = bridgeEnds.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.5);
+      const c = disc(x, z, r.w / 2, 0.7 - 0.05 * r.k + 0.004 * (n % 11) - (atBridge ? 0.03 : 0), C.road + r.k);
+      withOff(c, (px, pz) => meshAt(px, pz)); drapedList.push(c);
+    }
   });
   const tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // flache Tunnel (Unterführungen) = Straße, ohne Portal
   for (const tu of tplan.road) {
