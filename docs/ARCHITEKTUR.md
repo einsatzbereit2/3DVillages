@@ -154,6 +154,9 @@ druckfreundlich) aus den Wörterbüchern, der Ortskonfiguration und dem Datensta
 immer „© OpenStreetMap-Mitwirkende“ (und „© BEV“, wenn Laserscan-Daten verwendet werden) und verlinkt die Seite.
 Feuerwehr-Variante: gleiche Seite plus interner Hinweis, `noindex`.
 
+**Neuigkeiten:** `scripts/build-news.mjs` erzeugt `neues.<sprache>.html` aus `news/*.md` (Logik in `scripts/lib/news.mjs`, Anleitung
+in `news/README.md`). Jede Variante bekommt nur ihre Artikel (`varianten:`), die Fußzeile verlinkt die Seite. Technische Änderungen: `CHANGELOG.md`.
+
 ## 10. Symbole, Nordpfeil, Menüs ausblenden
 
 - **Symbole** (`src/core/symbols.js`): schwebende, einfärbbare Billboards über Punkten. Die Glyphen werden im Code gezeichnet (kein externer Icon-Satz, keine Fremdlizenzen) und in einen Atlas gepackt (R = Scheibe, G = Glyphe). Die Farbe kommt aus dem Instanz-Attribut `iTint`: Kategorie-Farbe aus `KINDS` in `pois.js` oder eine eigene Farbe `c` je Punkt. Animation (Schweben, Herzschlag beim Defibrillator) läuft im Shader und ist bei „Bewegung reduzieren“ aus.

@@ -214,3 +214,10 @@ Anlass: Screenshots mit echten Daten (Leopoldsdorf). Die Fehler waren mit Demoda
 - **Modularisierung:** `classes.js` (Klassen-IDs), `structures.js` (Brücken/Portale), `drape.js`, `scripts/lib/roads.mjs`; `world.js` wird kleiner. Regel: Dateien ≈ 300 Zeilen, früher teilen.
 - **Kamera per URL:** `?cam=x,z[,Abstand]` (nur Zahlen) – für Tests und teilbare Ansichten.
 - Grenzen: Portale sind einfache Rahmen ohne Flügelmauern; Einschnitte des Geländes werden nicht nachmodelliert.
+
+## Etappe 26 – Neuigkeiten-Seite
+- Besucher erfahren auf `neues.<sprache>.html` in einfachen Worten, was sich verbessert hat. Technisch bleibt `CHANGELOG.md` (je Etappe eine Zeile), die Artikel stehen getrennt in `news/*.md`, weil Besucher andere Worte brauchen als Entwickler und nicht jede Etappe eine Nachricht ist (z. B. Etappe 22).
+- Statisch wie die Quellenseite: kein Server, kein CMS, kein JavaScript nötig. Ein Artikel ist eine Markdown-Datei mit kleinem Kopf (`titel`, `datum`, `etappen`, optional `varianten`, `orte`). Anleitung: `news/README.md`.
+- Sicherheit: nur ein kleiner Markdown-Ausschnitt, alles wird maskiert, Links nur http(s) oder relativ ins Modell. Interne Artikel nur mit `varianten: feuerwehr`; jede Sprachfassung muss die Variante freigeben. `verify-public` läuft nach dem Bau der Neuigkeiten.
+- Englisch ist optional; fehlt die Übersetzung, erscheint der deutsche Text mit Hinweis.
+- Offen: RSS/Atom-Feed, „Neu“-Hinweis im Modell selbst.

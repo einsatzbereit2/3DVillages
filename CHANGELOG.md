@@ -1,0 +1,35 @@
+# Changelog
+
+Technische Liste der Änderungen, je Etappe ein Branch (`etappe-<n>`). Für Besucher erklärt die Seite **Neuigkeiten**
+(Quelle: `news/*.md`) dieselben Änderungen in einfachen Worten. Hintergründe stehen in `docs/ENTSCHEIDUNGEN.md`.
+
+Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken, einen Artikel in `news/` schreiben.
+
+| Etappe | Datum | Änderung | Neuigkeiten |
+|---|---|---|---|
+| 26 | 12.12.2026 | Seite „Neuigkeiten“ (`neues.<sprache>.html`) aus `news/*.md`, Link in der Fußzeile, `CHANGELOG.md` | Neu: diese Seite |
+| 25 | 12.12.2026 | Echtdaten-Fixes: Bäume nicht auf Fahrbahnen, Brücken als gerade Rampe, Tunnelportale nur an Enden, große Straßen als Geometrie (`drape.js`), `?cam=` | Brücken, Tunnel und schärfere Straßen |
+| 24 | 12.12.2026 | Sonne und Mond: Mondstand und -phase, Mondlicht, Scheiben am Himmel, Auf-/Untergänge in der Zeitleiste; Brücken als 3D-Deck, Tunnelportale, Fahrbahnbreiten, Baumabstand | Sonne und Mond am Himmel; Brücken, Tunnel … |
+| 23 | 12.12.2026 | Handy-Layout: Ebenen als einklappbarer Knopf, Legende klappt mit | Mehr Platz für den Ort am Handy |
+| 22 | 11.12.2026 | Veröffentlichung: `pack:gemeinde`, `docs/DEPLOY.md` | – (intern) |
+| 21 | 11.12.2026 | Einrichtungen: Schule, Kindergarten, Supermarkt, Gemeindeamt, Post, Bank | Wo ist Hilfe, wo kann man einkehren? |
+| 20 | 11.12.2026 | Stil Foto: Himmel mit Wolken, Wasserglanz | Neuer Stil „Foto“ |
+| 19 | 11.12.2026 | Stil Foto: Bodenrauschen, Ambient Occlusion, natürlichere Farben | Neuer Stil „Foto“ |
+| 18 | 11.12.2026 | Golfplatz: Fairway, Abschlag, Grün, Fahnen | Der Boden bekommt Farbe … |
+| 17 | 11.12.2026 | Ebene Nutzung standardmäßig an | Der Boden bekommt Farbe … |
+| 16 | 11.12.2026 | Deponie und Kleingärten als eigene Flächen (Ebene Nutzung, Legende) | Der Boden bekommt Farbe … |
+| 15 | 11.12.2026 | Golf-Bunker nicht mehr als Spielplatz, Wasserhindernisse, Bericht auf BBox zugeschnitten | Der Boden bekommt Farbe … |
+| 14 | 11.12.2026 | Thema Unterwegs (Lokale, Sehenswürdigkeiten, Rast & Parks) | Wo ist Hilfe … |
+| 13 | 11.12.2026 | Ärzte, Zahnärzte, Apotheken, Trinkwasser in „Notfall & Gesundheit“ | Wo ist Hilfe … |
+| 12 | 11.12.2026 | Öffentliche Notfall-Ebene (Feuerwehr, Polizei, Rettung, Sirenen, Notrufsäulen) | Wo ist Hilfe … |
+| 11 | 11.12.2026 | Notfall und Service getrennt, Straßen ohne Thema | Wo ist Hilfe … |
+| 10 | 11.12.2026 | Layout: Ebenen links oben, Darstellung links unten, Seitenleiste schiebt herein, Auge | Neue Bedienung, Englisch und Themen |
+| 9 | 11.12.2026 | Ebenen-Register, Themen-Leiste, Chips im Hauptpanel, „Weitere Ebenen“ | Neue Bedienung … |
+| 8 | 11.12.2026 | Eigene Punkte der Gemeinde (`pois.json`) mit Validierung | Neue Bedienung … |
+| 7 | 11.12.2026 | Symbol-Modus, Nordpfeil, Auge; Müll & Altstoffe als eigene Ebene | Neue Bedienung … |
+| 6 | 11.12.2026 | Topbar, Seitenleiste, Hell/Dunkel, Quellenseite, Konfiguration (`ui.*`), Einbettungsmodus | Neue Bedienung … |
+| 5 | 11.12.2026 | Mehrsprachigkeit DE/EN | Neue Bedienung … |
+| 4 | 11.12.2026 | Gelände aus dem DTM, Stil Grau, Tests, CI | Spielplätze, Sportplätze und ein echtes Gelände |
+| 3 | 11.12.2026 | Spiel & Sport: Spielgeräte, Sportfelder, Parkplätze, Baumreihen | Spielplätze, Sportplätze … |
+| 2 | 10.12.2026 | Dachformen und Bäume aus dem Laserscan, Friedhof, Spielplatz, Haltestellen, Laternen, Suche, Inventur | Leopoldsdorf als Miniatur |
+| 1 | 10.12.2026 | Stile (Spielzeug, Realistisch, Einsatz), Qualitätsregler, `place.json`, mehrere Orte | Leopoldsdorf als Miniatur |

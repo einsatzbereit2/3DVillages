@@ -85,6 +85,10 @@ Die Datei steht in `.gitignore` und landet nur im Feuerwehr-Build.
 
 **Feuerwehr:** `dist/leopoldsdorf/feuerwehr` nicht öffentlich ablegen. Empfohlen: lokal vom Rechner/USB-Stick öffnen (`npx vite preview --mode feuerwehr`) oder auf einem Server **mit echter Zugriffskontrolle** (Login, VPN oder IP-Beschränkung). Ein „versteckter“ Link reicht nicht.
 
+## Neuigkeiten und Changelog
+
+Was sich geändert hat, steht technisch in `CHANGELOG.md`. Für Besucher gibt es die Seite **Neuigkeiten** (Link in der Fußzeile), gebaut aus `news/*.md`. Einen neuen Artikel schreiben: siehe `news/README.md`.
+
 ## Datenlage & Grenzen (bitte ehrlich kommunizieren)
 
 - Gebäudeumrisse, Straßen, Gleise, Gewässer, Bäume: OpenStreetMap, je nach Mapping-Stand vollständig oder lückenhaft.

@@ -86,7 +86,8 @@ export async function createApp(opts) {
     throw e;
   }
 
-  // Fußzeile: Urheberangaben bleiben immer sichtbar; Einzelheiten stehen auf der Seite quellen.<sprache>.html
+  // Fußzeile: Urheberangaben bleiben immer sichtbar; Einzelheiten stehen auf der Seite quellen.<sprache>.html,
+  // Neuigkeiten auf neues.<sprache>.html (aus news/*.md, siehe scripts/build-news.mjs)
   const legal = cfgUi.legal || {};
   ui.setFooter({
     credits: [
@@ -95,6 +96,7 @@ export async function createApp(opts) {
     ],
     links: [
       { text: t('ui.credit.sources'), href: `quellen.${lang}.html${uiMode === 'auto' ? '' : `?ui=${uiMode}`}` },
+      { text: t('ui.credit.news'), href: `neues.${lang}.html${uiMode === 'auto' ? '' : `?ui=${uiMode}`}` },
       ...[['ui.impressum', legal.impressum], ['ui.privacy', legal.datenschutz]].map(([k, v]) => ({ text: t(k), href: safeUrl(pick(v)) })).filter((l) => l.href),
     ],
   });
