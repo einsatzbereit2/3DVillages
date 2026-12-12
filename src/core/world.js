@@ -7,9 +7,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
 import { createTerrain } from './terrain.js';
+import { C } from './classes.js';
+import { densify, isDraped } from './drape.js';
+import { bridgeDeck, portalGeoms } from './structures.js';
 
-// Klassen-IDs (Vertex-Attribut "cls")
-const C = { field: 0, urban: 1, green: 2, wood: 3, pitch: 4, water: 5, stream: 6, cemetery: 7, playground: 8, golf: 9, road: 10, rail: 14, parking: 15, court: 16, mark: 17, device: 18, wall: 20, roof: 30, trunk: 40, crown: 41, resi: 50, comm: 51, indus: 52, landfill: 53, allot: 54, fairway: 55, ggreen: 56, tee: 57, dark: 58 };
 const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus], ['landfill', C.landfill], ['allot', C.allot], ['fairway', C.fairway], ['tee', C.tee], ['ggreen', C.ggreen]];
 
 // Höhenstaffelung flacher Ebenen (Meter), damit nichts flackert
@@ -120,69 +121,6 @@ function paletteColor(pal, cls, v, zoning) {
   return pal.treeCrown;
 }
 
-// ---- Brücken und Tunnelportale ----
-// Brückendeck: Band über dem Gelände. Die Höhe läuft linear zwischen den Geländehöhen an den Enden (Einschnitt) und hebt sich bei Bedarf,
-// damit unter dem Deck CLEAR Meter Platz bleiben. Rückgabe: Geometrien samt Bezugshöhe je Vertex (`ref`, vom Gelände abhängig).
-const CLEAR = [5, 5, 4, 2.5];
-const smooth = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };
-function bridgeDeck(br, heightAt) {
-  const P = br.p, n = P.length / 2;
-  if (n < 2) return [];
-  const S = []; // Abtastpunkte alle ca. 3 m
-  let len = 0;
-  for (let i = 0; i < n - 1; i++) {
-    const ax = P[i * 2], az = P[i * 2 + 1], bx = P[i * 2 + 2], bz = P[i * 2 + 3], l = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(l / 3));
-    for (let j = 0; j < m; j++) S.push({ x: ax + (bx - ax) * j / m, z: az + (bz - az) * j / m, d: len + l * j / m });
-    len += l;
-  }
-  S.push({ x: P[(n - 1) * 2], z: P[(n - 1) * 2 + 1], d: len });
-  if (len < 3) return [];
-  const g0 = heightAt(S[0].x, S[0].z), g1 = heightAt(S[S.length - 1].x, S[S.length - 1].z), clear = CLEAR[br.k] ?? 2.5, hw = br.w / 2 + 0.5, PAR = 0.55, TH = 0.9;
-  S.forEach((s, i) => {
-    const a = S[Math.max(i - 1, 0)], b = S[Math.min(i + 1, S.length - 1)];
-    let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-    s.nx = -tz; s.nz = tx;
-    const u = s.d / len, ref = g0 + (g1 - g0) * u;
-    s.ref = ref;
-    s.h = Math.max(0, heightAt(s.x, s.z) + clear - ref) * smooth(0, 4, s.d) * smooth(0, 4, len - s.d); // Anhebung über die Bezugshöhe
-  });
-  const mk = () => ({ pos: [], ref: [] });
-  const top = mk(), conc = mk();
-  const pt = (s, side, off, y) => [s.x + s.nx * side * off, y, s.z + s.nz * side * off];
-  const tri = (acc, a, b, c, dir, sa, sb, sc) => { // Dreieck so orientieren, dass die Normale zu `dir` zeigt
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const flip = nx * dir[0] + ny * dir[1] + nz * dir[2] < 0;
-    const v = flip ? [[a, sa], [c, sc], [b, sb]] : [[a, sa], [b, sb], [c, sc]];
-    for (const [p, s] of v) { acc.pos.push(p[0], p[1], p[2]); acc.ref.push(s.ref); }
-  };
-  const quad = (acc, a, sa, b, sb, c, sc, d, sd, dir) => { tri(acc, a, b, c, dir, sa, sb, sc); tri(acc, c, b, d, dir, sc, sb, sd); };
-  for (let i = 0; i < S.length - 1; i++) {
-    const s = S[i], t = S[i + 1];
-    for (const side of [1, -1]) {
-      const dirOut = [s.nx * side, 0, s.nz * side];
-      // Fahrbahn (innere Hälfte), Parapet (außen), Unterseite
-      quad(top, pt(s, side, 0, s.h), s, pt(t, side, 0, t.h), t, pt(s, side, hw - 0.35, s.h), s, pt(t, side, hw - 0.35, t.h), t, [0, 1, 0]);
-      quad(conc, pt(s, side, hw - 0.35, s.h + PAR), s, pt(t, side, hw - 0.35, t.h + PAR), t, pt(s, side, hw, s.h + PAR), s, pt(t, side, hw, t.h + PAR), t, [0, 1, 0]); // Parapetkrone
-      quad(conc, pt(s, side, hw, s.h - TH), s, pt(t, side, hw, t.h - TH), t, pt(s, side, hw, s.h + PAR), s, pt(t, side, hw, t.h + PAR), t, dirOut); // Außenwand
-      quad(conc, pt(s, side, hw - 0.35, s.h), s, pt(t, side, hw - 0.35, t.h), t, pt(s, side, hw - 0.35, s.h + PAR), s, pt(t, side, hw - 0.35, t.h + PAR), t, [-dirOut[0], 0, -dirOut[2]]); // Innenwand
-      quad(conc, pt(s, side, 0, s.h - TH), s, pt(t, side, 0, t.h - TH), t, pt(s, side, hw, s.h - TH), s, pt(t, side, hw, t.h - TH), t, [0, -1, 0]); // Unterseite
-    }
-  }
-  return [[top, C.road + Math.min(br.k, 3)], [conc, C.urban]];
-}
-// Tunnelportal an einem Ende: Betonrahmen mit dunkler Öffnung, ausgerichtet entlang der Straße
-function portalGeoms(x, z, dx, dz, w, heightAt) {
-  const rot = Math.atan2(dx, dz), ref = heightAt(x, z), out = [];
-  const box = (bw, bh, bd, oy, oz, cls) => {
-    const g = new THREE.BoxGeometry(bw, bh, bd);
-    g.rotateY(rot); g.translate(x + dx * oz, oy + bh / 2, z + dz * oz);
-    out.push([g, cls, ref]);
-  };
-  box(w + 3.2, 6, 1.2, 0, 0.6, C.urban);  // Rahmen
-  box(w + 0.4, 4.6, 1.0, 0, 0.9, C.dark); // Öffnung
-  return out;
-}
 
 export function buildWorld(data, theme) {
   const group = new THREE.Group();
@@ -235,7 +173,8 @@ export function buildWorld(data, theme) {
   // Straßen & Gleise
   const roadGeoms = [];
   const roadKeys = ['major', 'minor', 'service', 'path'];
-  for (const r of data.roads || []) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
+  const drapedRoads = terrain ? (data.roads || []).filter(isDraped) : [];
+  for (const r of data.roads || []) if (!drapedRoads.includes(r)) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
   for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
   let roads = lambertMesh(roadGeoms);
   let flatLayers = { land, water, roads };
@@ -308,13 +247,12 @@ export function buildWorld(data, theme) {
       structList.push(f);
     }
   }
-  for (const tu of data.tunnels || []) {
-    const P = tu.p, n = P.length / 2;
-    if (n < 2) continue;
-    for (const [ex, ez, ox, oz] of [[P[0], P[1], P[2], P[3]], [P[(n - 1) * 2], P[(n - 1) * 2 + 1], P[(n - 2) * 2], P[(n - 2) * 2 + 1]]]) {
-      const l = Math.hypot(ex - ox, ez - oz) || 1;
-      for (const [g, cls, ref] of portalGeoms(ex, ez, (ex - ox) / l, (ez - oz) / l, tu.w, heightAt)) addStruct(g, cls, ref);
-    }
+  for (const r of drapedRoads) { // große Straßen: scharfes Band auf dem Gelände (Höhe je Vertex aus dem Geländemodell)
+    const g = ribbon(densify(r.p, 5), r.w, 0.45, C.road + r.k);
+    if (g) { withOff(g, (x, z) => heightAt(x, z)); structList.push(g); }
+  }
+  for (const pt of data.portals || []) {
+    for (const [g, cls, ref] of portalGeoms(pt.x, pt.z, pt.dx, pt.dz, pt.w, heightAt)) addStruct(g, cls, ref);
   }
   const structures = lambertMesh(structList, { cast: true, receive: true });
   if (terrain && structures) trackElevated(structures);

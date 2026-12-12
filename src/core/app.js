@@ -133,6 +133,12 @@ export async function createApp(opts) {
   controls.maxPolarAngle = Math.PI * 0.47;
   controls.target.set(home.x, 0, home.z);
   camera.position.set(home.x - 380, 560, home.z + 640);
+  const camParam = (params.get('cam') || '').split(',').map(Number); // ?cam=x,z[,Abstand]: Ansicht auf eine Stelle (teilbar, nur Zahlen)
+  if (camParam.length >= 2 && camParam.slice(0, 2).every(Number.isFinite)) {
+    const [cx, cz, cd = 220] = camParam, d = Math.min(Math.max(cd || 220, 40), 3000);
+    controls.target.set(cx, world.heightAt(cx, cz) * world.relief, cz);
+    camera.position.set(cx - d * 0.45, controls.target.y + d * 0.65, cz + d * 0.8);
+  }
   controls.update();
 
   // ---------- Licht ----------

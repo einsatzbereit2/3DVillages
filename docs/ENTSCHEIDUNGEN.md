@@ -197,3 +197,13 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 - **Baumabstand** zu Straßen: Halbbreite + 2,2 m (vorher + 1,5 m).
 - Szene enthält neu `bridges`, `tunnels` (optional im Schema) → `npm run data` muss neu laufen.
 - Grenzen: nur mit Demodaten visuell geprüft; mit echten Daten prüft der Nutzer.
+
+## Etappe 25 – Echtdaten-Fixes: Bäume, Brücken, Portale, scharfe Straßen
+Anlass: Screenshots mit echten Daten (Leopoldsdorf). Die Fehler waren mit Demodaten nicht sichtbar.
+- **Bäume auf Straßen:** Laserscan-Bäume und kartierte Bäume wurden nur gegen "harte" Hindernisse geprüft, Straßen waren weich → Bäume standen auf der Fahrbahn. Jetzt `blocked(x, z, 'core')`: Fahrbahn + 0,8 m (Wege + 0,3 m) sperrt auch sie. Zufallsbäume behalten 2,2 m.
+- **Brücken:** Deck ist eine gerade Rampe zwischen den Geländehöhen an den Enden (vorher gewölbt). Brücken < 14 m (`MIN_BRIDGE_LEN`) bleiben flache Straße (Stege, Durchlässe).
+- **Tunnelportale:** OSM teilt Tunnel in Stücke; `tunnelPortals()` (scripts/lib/roads.mjs) setzt Portale nur an Enden ohne Nachbarstück. Szene-Feld `portals`. Höhe richtet sich nach dem Gelände über dem Tunnel (`portalHeight`), Rahmen 1 m versenkt.
+- **Scharfe Straßen:** Klasse 0/1 ab 6 m Breite werden als Geometrie über dem Gelände gezeichnet (`drape.js`, 5-m-Stützpunkte) statt in die Geländetextur gebacken (bei 1,8 m/Pixel unscharf). Kleinere Straßen bleiben gebacken (Speicher/Handy).
+- **Modularisierung:** `classes.js` (Klassen-IDs), `structures.js` (Brücken/Portale), `drape.js`, `scripts/lib/roads.mjs`; `world.js` wird kleiner. Regel: Dateien ≈ 300 Zeilen, früher teilen.
+- **Kamera per URL:** `?cam=x,z[,Abstand]` (nur Zahlen) – für Tests und teilbare Ansichten.
+- Grenzen: Portale sind einfache Rahmen ohne Flügelmauern; Einschnitte des Geländes werden nicht nachmodelliert.

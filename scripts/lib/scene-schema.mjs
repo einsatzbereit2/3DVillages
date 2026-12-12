@@ -12,7 +12,7 @@ export function validateScene(s) {
     if (!Array.isArray(bd.p) || bd.p.length < 6 || bd.p.length % 2) { err.push(`Gebäude ${bd.i}: Grundriss ungültig`); break; }
     if (!(bd.h > 0)) { err.push(`Gebäude ${bd.i}: Höhe fehlt`); break; }
   }
-  for (const k of ['bridges', 'tunnels']) if (s[k] !== undefined) arr(k);
+  for (const k of ['bridges', 'tunnels', 'portals']) if (s[k] !== undefined) arr(k);
   for (const k of ['roads', 'rails', 'waterways', 'trees', 'lamps', 'pois', 'places']) arr(k);
   need(s.land && typeof s.land === 'object', 'land fehlt');
   for (const p of s.pois || []) if (!(Number.isFinite(p.x) && Number.isFinite(p.z) && typeof p.k === 'string') || (p.c !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.c)) || (p.h !== undefined && !(p.h >= 0))) { err.push('pois: ungültiger Eintrag'); break; }
