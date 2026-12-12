@@ -8,7 +8,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
 | 26 | 12.12.2026 | Seite „Neuigkeiten“ (`neues.<sprache>.html`) aus `news/*.md`, Link in der Fußzeile, `CHANGELOG.md` | Neu: diese Seite |
-| 25 | 12.12.2026 | Echtdaten-Fixes: Bäume nicht auf Fahrbahnen, Brücken als gerade Rampe, Tunnelportale nur an Enden, große Straßen als Geometrie (`drape.js`), `?cam=` | Brücken, Tunnel und schärfere Straßen |
+| 25 | 12.12.2026 | Echtdaten-Fixes: Bäume nicht auf Fahrbahnen, Brücken als gerade Rampe, Tunnelportale nur an Enden, große Straßen als Geometrie (`drape.js`), `?cam=`; Kompass dreht exakt nach Norden | Brücken, Tunnel und schärfere Straßen |
 | 24 | 12.12.2026 | Sonne und Mond: Mondstand und -phase, Mondlicht, Scheiben am Himmel, Auf-/Untergänge in der Zeitleiste; Brücken als 3D-Deck, Tunnelportale, Fahrbahnbreiten, Baumabstand | Sonne und Mond am Himmel; Brücken, Tunnel … |
 | 23 | 12.12.2026 | Handy-Layout: Ebenen als einklappbarer Knopf, Legende klappt mit | Mehr Platz für den Ort am Handy |
 | 22 | 11.12.2026 | Veröffentlichung: `pack:gemeinde`, `docs/DEPLOY.md` | – (intern) |

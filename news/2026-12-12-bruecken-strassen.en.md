@@ -10,5 +10,6 @@ The real data for Leopoldsdorf revealed a few errors. They are now fixed.
 - **No more trees on the road:** trees now keep their distance from streets and paths.
 - **Road widths** fit better. The central reservation of the motorway is visible again, and street lights stand beside the road.
 - **Major roads** are crisp instead of blurry.
+- The **north arrow** now turns the view exactly to the north, even after large rotations.
 
 The tunnel entrances are simple frames and do not show every detail of the real structure.

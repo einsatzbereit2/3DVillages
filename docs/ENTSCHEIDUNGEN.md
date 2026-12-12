@@ -215,6 +215,9 @@ Anlass: Screenshots mit echten Daten (Leopoldsdorf). Die Fehler waren mit Demoda
 - **Kamera per URL:** `?cam=x,z[,Abstand]` (nur Zahlen) – für Tests und teilbare Ansichten.
 - Grenzen: Portale sind einfache Rahmen ohne Flügelmauern; Einschnitte des Geländes werden nicht nachmodelliert.
 
+## Etappe 25 – Kompass: exakt nach Norden
+Der Klick lief schon, drehte aber über eine lineare Vektor-Überblendung (bei großen Drehungen kollabiert der Abstand) und der Restschwung der Mausdämpfung verschob die Ansicht danach um einige Grad. Jetzt: Drehung des Azimuts auf kürzestem Weg (Abstand und Neigung bleiben), Dämpfung wird beim Klick geleert. Geprüft: Abweichung < 0,05° nach kleiner und großer Drehung.
+
 ## Etappe 26 – Neuigkeiten-Seite
 - Besucher erfahren auf `neues.<sprache>.html` in einfachen Worten, was sich verbessert hat. Technisch bleibt `CHANGELOG.md` (je Etappe eine Zeile), die Artikel stehen getrennt in `news/*.md`, weil Besucher andere Worte brauchen als Entwickler und nicht jede Etappe eine Nachricht ist (z. B. Etappe 22).
 - Statisch wie die Quellenseite: kein Server, kein CMS, kein JavaScript nötig. Ein Artikel ist eine Markdown-Datei mit kleinem Kopf (`titel`, `datum`, `etappen`, optional `varianten`, `orte`). Anleitung: `news/README.md`.
