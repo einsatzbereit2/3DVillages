@@ -185,3 +185,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 ## Etappe 22: Veröffentlichung
 - `npm run pack:gemeinde` baut die öffentliche Variante, lässt `verify-public` laufen und erzeugt `dist/<ort>-gemeinde.zip`. Das Skript packt nur `dist/<ort>/gemeinde` und bricht ab, wenn ein Dateiname nach Feuerwehr oder Hydrant aussieht. Anleitung in `docs/DEPLOY.md`.
 - Kein automatischer Upload: Zugangsdaten bleiben außerhalb von Repo und Chat. Ein `deploy`-Skript (rsync/lftp mit Schlüssel) folgt erst, wenn häufig aktualisiert wird.
+
+## Etappe 23: Handy-Layout
+- Rückmeldung vom echten Handy: Ebenen-Karte, Legende, Darstellung und Zeitleiste verdeckten rund drei Viertel der Karte.
+- Die Ebenen-Karte ist jetzt wie „Darstellung“ ein Knopf (breit ≥ 1000 px offen, sonst zu). Die Legende klappt mit ihr. Zeitleiste und Knöpfe sind kompakter.

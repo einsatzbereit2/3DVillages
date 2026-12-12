@@ -9,6 +9,7 @@ const ICON = {
   auto: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
 };
 const MODES = ['auto', 'light', 'dark'];
+ICON.layers = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5z"/><path d="m3 14 9 5 9-5"/></svg>';
 ICON.gear = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 ICON.eye = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
 ICON.eyeOff = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5c2 0 3.700.5 5.200 1.300M22 12s-3.600 6.500-10 6.500c-2 0-3.700-.5-5.200-1.300" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -54,9 +55,10 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       </div>
     </header>
     <nav class="topics card" aria-label="${esc(t('ui.topics'))}"></nav>
-    <div class="leftcol">
-      <section class="layers card" aria-label="${esc(t('ui.layers'))}">
-        <h4>${esc(t('ui.layers'))}</h4><div class="chips" role="group" aria-label="${esc(t('ui.layers'))}"></div>
+    <div class="leftcol${displayOpen ? '' : ' lc-closed'}">
+      <section class="layers card${displayOpen ? ' open' : ''}" aria-label="${esc(t('ui.layers'))}">
+        <button class="layers-toggle" type="button" aria-expanded="${displayOpen}" aria-controls="chips">${ICON.layers}<span>${esc(t('ui.layers'))}</span></button>
+        <div class="chips" id="chips" role="group" aria-label="${esc(t('ui.layers'))}"></div>
       </section>
       <section class="legend card" hidden></section>
     </div>
@@ -127,6 +129,9 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
   q('.drawer .close').addEventListener('click', () => setDrawer(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.classList.contains('drawer-open')) setDrawer(false); });
   drawer.inert = !drawerOpen;
+  // Ebenen (oben links): breit offen, schmal als Knopf – die Legende gehört dazu und klappt mit
+  const layersBtn = q('.layers-toggle');
+  layersBtn.addEventListener('click', () => { const o = !q('.layers').classList.contains('open'); q('.layers').classList.toggle('open', o); q('.leftcol').classList.toggle('lc-closed', !o); layersBtn.setAttribute('aria-expanded', String(o)); });
   // Darstellung (unten links)
   const dispBtn = q('.display-toggle');
   dispBtn.addEventListener('click', () => { const o = !q('.display').classList.contains('open'); q('.display').classList.toggle('open', o); dispBtn.setAttribute('aria-expanded', String(o)); });
