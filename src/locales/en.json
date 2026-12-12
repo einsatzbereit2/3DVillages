@@ -2,6 +2,8 @@
  "ui.layers": "Layers",
  "ui.display": "Display",
  "ui.style": "Style",
+ "ui.styleFallback": "Your device can't show the \"{from}\" style smoothly, so we're showing \"{to}\".",
+ "ui.styleKeep": "Use \"{from}\" anyway",
  "ui.quality": "Quality",
  "ui.relief": "Terrain",
  "ui.language": "Language",

@@ -224,3 +224,12 @@ Der Klick lief schon, drehte aber über eine lineare Vektor-Überblendung (bei g
 - Sicherheit: nur ein kleiner Markdown-Ausschnitt, alles wird maskiert, Links nur http(s) oder relativ ins Modell. Interne Artikel nur mit `varianten: feuerwehr`; jede Sprachfassung muss die Variante freigeben. `verify-public` läuft nach dem Bau der Neuigkeiten.
 - Englisch ist optional; fehlt die Übersetzung, erscheint der deutsche Text mit Hinweis.
 - Offen: RSS/Atom-Feed, „Neu“-Hinweis im Modell selbst.
+
+## Etappe 27 – Stil „Foto“ als Start, Schnellwahl, Anpassung an das Gerät
+- Gemeinde startet mit „Foto“ (`place.json` → `gemeinde.theme`), Feuerwehr bleibt bei „Einsatz“.
+- Schnellwahl: je Stil ein selbst gezeichnetes Symbol in der Kopfleiste, nur ab 1000 px Breite; schmal bleibt das Auswahlfeld unter „Darstellung“. Beide bleiben synchron.
+- Ein Stil kann einen leichteren Ersatz nennen (`fallback` in `themes.js`, derzeit nur Foto → Realistisch).
+  - **Beim Start:** Software-Grafik (SwiftShader, llvmpipe …), kein WebGL 2, Texturen < 4096 px oder `navigator.deviceMemory` < 4 GB → gleich der Ersatzstil.
+  - **Im Betrieb:** Reihenfolge bei < 30 Bildern/s: Hoch → Mittel → Ersatzstil → Niedrig. Schatten sind für den Eindruck wichtiger als Wolken, darum kommt der Stilwechsel vor „Niedrig“.
+  - Nur bei Qualität „Auto“, immer mit Hinweis und Knopf „Trotzdem …“. Wer selbst einen Stil wählt oder „Trotzdem“ drückt, bekommt keinen automatischen Wechsel mehr. Der automatische Wechsel steht nicht in der URL, nichts wird gespeichert.
+- Logik in `src/core/quality.js` (`weakDevice`, `nextStep`), Tests in `tests/quality.test.mjs`. Im Test mit SwiftShader (Headless-Chrome) greift der Startwechsel wie erwartet.

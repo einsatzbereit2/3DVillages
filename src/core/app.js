@@ -16,7 +16,7 @@ import { createSkyInfo } from './skyinfo.js';
 import { TiltShiftShader } from './tiltshift.js';
 import { buildUI } from './ui.js';
 import { buildPois } from './pois.js';
-import { LEVELS, ORDER, autoStart, createFpsWatch } from './quality.js';
+import { LEVELS, ORDER, autoStart, createFpsWatch, weakDevice, gpuInfo, nextStep } from './quality.js';
 import { LANGS, detectLang, createI18n } from './i18n.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -40,6 +40,8 @@ export async function createApp(opts) {
   const themeById = Object.fromEntries(themes.map((th) => [th.id, th]));
   // Auswahl per URL (?theme=…&q=…&relief=…&lang=…). Es wird bewusst nichts im Browser gespeichert (keine Cookies/LocalStorage).
   let theme = themeById[params.get('theme')] || themeById[defaultTheme] || themes[0];
+  let urlTheme = theme.id; // Wahl der Person (für die URL); ein automatischer Wechsel ändert sie nicht
+  let autoTheme = true;     // false, sobald jemand den Stil selbst wählt oder „trotzdem“ sagt
   const qParam = params.get('q');
   let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
   const POI_MODES = ['symbols', 'plaques'];
@@ -68,7 +70,7 @@ export async function createApp(opts) {
   });
   function updateUrl() {
     const u = new URL(location.href);
-    u.searchParams.set('theme', theme.id);
+    u.searchParams.set('theme', urlTheme);
     if (qualityChoice === 'auto') u.searchParams.delete('q'); else u.searchParams.set('q', qualityChoice);
     if (reliefChoice === DEFAULT_RELIEF) u.searchParams.delete('relief'); else u.searchParams.set('relief', reliefChoice);
     if (poiMode === 'symbols') u.searchParams.delete('poi'); else u.searchParams.set('poi', poiMode);
@@ -107,6 +109,13 @@ export async function createApp(opts) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; // erhält Farben, fängt helle Sommersonne ab
+  // Schwaches Gerät (Software-Grafik, kein WebGL 2, wenig Speicher)? Dann gleich mit dem leichteren Stil starten.
+  const startWeak = qualityChoice === 'auto' ? weakDevice(gpuInfo(renderer.getContext())) : '';
+  let pendingNotice = null;
+  if (startWeak && theme.fallback && themeById[theme.fallback]) {
+    pendingNotice = { from: theme, to: themeById[theme.fallback] };
+    theme = themeById[theme.fallback];
+  }
   renderer.toneMappingExposure = theme.light.exposure;
   container.prepend(renderer.domElement);
 
@@ -498,15 +507,30 @@ export async function createApp(opts) {
     world.terrain?.sync(renderer, LEVELS[level].terrainTex); // flache Ebenen neu backen, falls nötig
     if (LEVELS[level].post && composer) composer.render(); else renderer.render(scene, camera);
     if (qualityChoice === 'auto' && watch.tick(now)) {
-      const i = ORDER.indexOf(level);
-      if (i > 0) { level = ORDER[i - 1]; applyQuality(); }
+      // Hoch → Mittel → leichterer Stil (mit Hinweis) → Niedrig
+      const step = nextStep({ level, theme, themeIds: Object.keys(themeById), allowTheme: autoTheme });
+      if (step?.level) { level = step.level; applyQuality(); }
+      if (step?.theme) { const from = theme; autoSwitchTheme(from, themeById[step.theme]); }
     }
     requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange', () => watch.reset());
+  // Automatischer Stilwechsel: nur anzeigen, nicht in die URL schreiben; „trotzdem“ schaltet zurück und die Automatik ab.
+  function autoSwitchTheme(from, to) {
+    applyTheme(to); ui.look.setTheme(to.id); watch.reset();
+    notifySwitch(from, to);
+  }
+  function notifySwitch(from, to) {
+    const name = (th) => t(`theme.${th.id}`);
+    ui.notice(t('ui.styleFallback', { from: name(from), to: name(to) }), {
+      label: t('ui.styleKeep', { from: name(from) }),
+      run: () => { autoTheme = false; applyTheme(from); ui.look.setTheme(from.id); watch.reset(); },
+    });
+  }
   applyTheme();
   applyQuality();
-  ui.look.onTheme((id) => { applyTheme(themeById[id]); updateUrl(); });
+  if (pendingNotice) { ui.look.setTheme(theme.id); notifySwitch(pendingNotice.from, pendingNotice.to); }
+  ui.look.onTheme((id) => { autoTheme = false; urlTheme = id; applyTheme(themeById[id]); ui.look.setTheme(id); updateUrl(); });
   ui.uiMode.onChange((m) => { uiMode = m; applyUiMode(); updateUrl(); });
   ui.look.onLanguage((id) => { const u = new URL(location.href); u.searchParams.set('lang', id); location.assign(u); }); // Neuladen: einfach und robust
   ui.look.onPoi?.((id) => { poiMode = id; pois.setMode(id); updateUrl(); });

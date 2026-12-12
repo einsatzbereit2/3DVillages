@@ -9,6 +9,15 @@ const ICON = {
   auto: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
 };
 const MODES = ['auto', 'light', 'dark'];
+// Stil-Symbole für die Schnellwahl in der Kopfleiste (selbst gezeichnet, keine Icon-Bibliothek)
+const THEME_ICON = {
+  spielzeug: '<path d="M4 20V13h7v7zM13 20v-7h7v7z"/><path d="M5 11l3-5 3 5z"/><circle cx="16.5" cy="8" r="2.5"/>',
+  realistisch: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+  foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  grau: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  einsatz: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.500 1.500-3.500 2-5 1 1.500 2 2 2 2 0-3 .5-5 1-7z"/>',
+};
+const themeSvg = (id) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THEME_ICON[id] || '<circle cx="12" cy="12" r="7"/>'}</svg>`;
 ICON.layers = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5z"/><path d="m3 14 9 5 9-5"/></svg>';
 ICON.gear = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 ICON.eye = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
@@ -50,6 +59,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
         <ul class="results card" role="listbox"></ul>
       </div>
       <div class="tools">
+        ${themes.length > 1 ? `<div class="seg themebar" role="group" aria-label="${esc(t('ui.style'))}">${themes.map((th) => `<button type="button" data-theme="${esc(th.id)}" aria-pressed="${th.id === theme}" aria-label="${esc(th.label)}" title="${esc(th.label)}">${themeSvg(th.id)}</button>`).join('')}</div>` : ''}
         ${languages.length > 1 ? `<div class="seg" role="group" aria-label="${esc(t('ui.language'))}">${languages.map((l) => `<button type="button" data-lang="${esc(l.id)}" aria-pressed="${l.id === lang}" title="${esc(l.label)}">${esc(l.id.toUpperCase())}</button>`).join('')}</div>` : ''}
         <button class="iconbtn uimode" type="button"></button>
       </div>
@@ -92,6 +102,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
     <button class="compass card" type="button" aria-label="${esc(t('ui.north'))}" title="${esc(t('ui.north'))}"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g class="needle"><path d="M20 5l6 15H14z" fill="var(--accent)"/><path d="M20 35l-6-15h12z" fill="var(--muted)"/></g></svg><span class="n">N</span></button>
     <button class="eye card iconbtn" type="button" aria-pressed="false"></button>
     <footer class="attrib"></footer>
+    <div class="notice card" role="status" hidden><span class="msg"></span><button type="button" class="act" hidden></button><button type="button" class="close" aria-label="${esc(t('ui.close'))}">×</button></div>
     <div class="loading"><b>${esc(title)}</b><span class="msg">${esc(t('ui.loading'))}</span></div>`;
   root.appendChild(el);
   const q = (s) => el.querySelector(s);
@@ -212,12 +223,22 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
   let structureDirty = true;
   registry.onChange(() => { if (pending) return; pending = true; queueMicrotask(() => { pending = false; if (structureDirty) { structureDirty = false; renderStructure(); } else syncState(); }); });
 
-  const selLang = el.querySelectorAll('.seg button'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), selPoi = q('.sel-poi'), qinfo = q('.qinfo');
+  const themeBtns = el.querySelectorAll('.themebar button');
+  const selLang = el.querySelectorAll('.seg button[data-lang]'), selTheme = q('.sel-theme'), selQ = q('.sel-q'), selRelief = q('.sel-relief'), selPoi = q('.sel-poi'), qinfo = q('.qinfo');
 
   return {
     el,
     look: {
-      onTheme(fn) { selTheme?.addEventListener('change', () => fn(selTheme.value)); },
+      /** Stilwahl aus dem Auswahlfeld oder der Schnellwahl in der Kopfleiste */
+      onTheme(fn) {
+        selTheme?.addEventListener('change', () => fn(selTheme.value));
+        themeBtns.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') fn(b.dataset.theme); }));
+      },
+      /** Anzeige nachziehen (z. B. nach automatischem Wechsel), ohne onTheme auszulösen */
+      setTheme(id) {
+        if (selTheme) selTheme.value = id;
+        themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === id)));
+      },
       onQuality(fn) { selQ.addEventListener('change', () => fn(selQ.value)); },
       onRelief(fn) { selRelief?.addEventListener('change', () => fn(selRelief.value)); },
       onPoi(fn) { selPoi?.addEventListener('change', () => fn(selPoi.value)); },
@@ -264,6 +285,17 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       info.hidden = false;
     },
     hideInfo() { info.hidden = true; },
+    /** Kurzer Hinweis oben in der Mitte, optional mit einer Aktion. Verschwindet nach timeoutMs von selbst. */
+    notice(text, action, timeoutMs = 15000) {
+      const n = q('.notice'), act = n.querySelector('.act');
+      n.querySelector('.msg').textContent = text;
+      act.hidden = !action;
+      if (action) { act.textContent = action.label; act.onclick = () => { n.hidden = true; action.run(); }; }
+      n.querySelector('.close').onclick = () => (n.hidden = true);
+      n.hidden = false;
+      clearTimeout(n._timer);
+      if (timeoutMs) n._timer = setTimeout(() => (n.hidden = true), timeoutMs);
+    },
     time: { slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play'), sky: q('.timebar .sky') },
     setLoading(msg) { q('.loading .msg').textContent = msg; },
     hideLoading() { const l = q('.loading'); l.classList.add('done'); setTimeout(() => l.remove(), 800); },

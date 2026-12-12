@@ -123,6 +123,7 @@ export const foto = {
   ...realistisch,
   id: 'foto',
   label: 'Foto',
+  fallback: 'realistisch', // leichterer Stil, wenn das Gerät „Foto“ nicht flüssig schafft (siehe quality.js)
   palette: {
     ...realistisch.palette,
     ground: '#b9b08f', field: '#c9c28a', green: '#8fae62', wood: '#4f7a3f', golf: '#6f9f4a', fairway: '#8dbd5e', tee: '#98c668', ggreen: '#a8d374',

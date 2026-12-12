@@ -2,6 +2,8 @@
  "ui.layers": "Ebenen",
  "ui.display": "Darstellung",
  "ui.style": "Stil",
+ "ui.styleFallback": "Ihr Gerät schafft den Stil „{from}“ nicht flüssig. Wir zeigen darum „{to}“.",
+ "ui.styleKeep": "Trotzdem „{from}“",
  "ui.quality": "Qualität",
  "ui.relief": "Gelände",
  "ui.language": "Sprache",
