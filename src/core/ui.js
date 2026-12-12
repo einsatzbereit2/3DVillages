@@ -87,6 +87,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       <div class="drawer-head"><h4>${esc(t('ui.moreLayers'))}</h4><button class="close" type="button" aria-label="${esc(t('ui.close'))}">×</button></div>
       <div class="drawer-topics"></div>
       <div class="drawer-body"></div>
+      <section class="drawer-news" aria-label="${esc(t('news.title'))}"><h5>${esc(t('news.title'))}</h5><ul></ul><a class="all" target="_blank" rel="noopener">${esc(t('news.all'))}</a></section>
     </aside>
     <section class="info card" hidden>
       <button class="close" aria-label="${esc(t('ui.close'))}">×</button>
@@ -285,6 +286,14 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       info.hidden = false;
     },
     hideInfo() { info.hidden = true; },
+    /** Neuigkeiten in der Seitenleiste: items = [{ id, titel, datum }], href = Seite mit allen Artikeln */
+    setNews(items, href, lang) {
+      const box = q('.drawer-news');
+      box.querySelector('.all').href = href;
+      const fmt = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-AT', { day: 'numeric', month: 'short', timeZone: 'Europe/Vienna' });
+      box.querySelector('ul').innerHTML = (items || []).filter((a) => a && /^[\w-]+$/.test(a.id) && /^\d{4}-\d{2}-\d{2}$/.test(a.datum))
+        .map((a) => `<li><a href="${esc(href)}#${esc(a.id)}" target="_blank" rel="noopener"><time>${esc(fmt(a.datum))}</time>${esc(a.titel)}</a></li>`).join('');
+    },
     /** Kurzer Hinweis oben in der Mitte, optional mit einer Aktion. Verschwindet nach timeoutMs von selbst. */
     notice(text, action, timeoutMs = 15000) {
       const n = q('.notice'), act = n.querySelector('.act');

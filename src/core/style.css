@@ -187,3 +187,10 @@ body.embed .topbar > * { pointer-events: auto; }
   .info { bottom: 150px; left: 14px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .compass .needle, .drawer, .scrim { transition: none; } }
+/* Neuigkeiten in der Seitenleiste */
+.drawer-news { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); }
+.drawer-news ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.drawer-news li a { display: block; padding: 6px 0; color: var(--ink); text-decoration: none; line-height: 1.35; }
+.drawer-news li a:hover { color: var(--accent); }
+.drawer-news time { display: block; font-size: 11px; color: var(--muted); }
+.drawer-news .all { color: var(--accent); font-weight: 600; }

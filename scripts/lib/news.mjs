@@ -179,3 +179,8 @@ ${art || `<p>${esc(t('news.empty'))}</p>`}
 </html>
 `;
 }
+
+/** Kurzliste für die Seitenleiste im Modell (news.<sprache>.json): die neuesten n Artikel, nur Titel und Datum. */
+export function newsSummary(items, n = 3) {
+  return items.slice(0, n).map((a) => ({ id: a.id, titel: a.titel, datum: a.datum }));
+}

@@ -233,3 +233,6 @@ Der Klick lief schon, drehte aber über eine lineare Vektor-Überblendung (bei g
   - **Im Betrieb:** Reihenfolge bei < 30 Bildern/s: Hoch → Mittel → Ersatzstil → Niedrig. Schatten sind für den Eindruck wichtiger als Wolken, darum kommt der Stilwechsel vor „Niedrig“.
   - Nur bei Qualität „Auto“, immer mit Hinweis und Knopf „Trotzdem …“. Wer selbst einen Stil wählt oder „Trotzdem“ drückt, bekommt keinen automatischen Wechsel mehr. Der automatische Wechsel steht nicht in der URL, nichts wird gespeichert.
 - Logik in `src/core/quality.js` (`weakDevice`, `nextStep`), Tests in `tests/quality.test.mjs`. Im Test mit SwiftShader (Headless-Chrome) greift der Startwechsel wie erwartet.
+- **Startzeit 12:00** statt aktueller Uhrzeit: Am Abend wirkte der erste Eindruck sonst dunkel. Datum bleibt heute; `?t=HH:MM` gibt eine andere Uhrzeit vor.
+- **Neuigkeiten in der Seitenleiste:** `build-news` schreibt zusätzlich `news.<sprache>.json` (nur id, Titel, Datum der neuesten 3, je Variante gefiltert). Das Modell lädt die Datei vom eigenen Server; fehlt sie (Entwicklungsmodus), steht nur der Link „Alle Neuigkeiten“ da.
+

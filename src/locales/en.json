@@ -150,6 +150,7 @@
  "news.title": "What's new",
  "news.intro": "Recent improvements to the model, briefly explained.",
  "news.empty": "No news yet.",
+ "news.all": "All news →",
  "news.fallback": "This article is only available in German.",
  "ui.impressum": "Legal notice",
  "ui.privacy": "Privacy policy",

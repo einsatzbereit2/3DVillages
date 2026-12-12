@@ -150,6 +150,7 @@
  "news.title": "Neuigkeiten",
  "news.intro": "Was sich am Modell verändert hat, kurz erklärt.",
  "news.empty": "Noch keine Neuigkeiten.",
+ "news.all": "Alle Neuigkeiten →",
  "news.fallback": "Diesen Artikel gibt es nur auf Deutsch.",
  "ui.impressum": "Impressum",
  "ui.privacy": "Datenschutz",

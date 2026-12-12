@@ -7,7 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
-| 27 | 12.12.2026 | Gemeinde startet im Stil Foto; Stil-Schnellwahl (Symbole) in der Kopfleiste ab 1000 px; automatischer Wechsel auf leichteren Stil (`fallback`) bei schwachem Gerät oder Ruckeln, mit Hinweis und „Trotzdem“ | Das Modell startet im Stil „Foto“ |
+| 27 | 12.12.2026 | Gemeinde startet im Stil Foto; Stil-Schnellwahl (Symbole) in der Kopfleiste ab 1000 px; automatischer Wechsel auf leichteren Stil (`fallback`) bei schwachem Gerät oder Ruckeln, mit Hinweis und „Trotzdem“; Start um 12:00 (`?t=HH:MM`); neueste 3 Neuigkeiten in der Seitenleiste (`news.<sprache>.json`) | Das Modell startet im Stil „Foto“ – und zu Mittag |
 | 26 | 12.12.2026 | Seite „Neuigkeiten“ (`neues.<sprache>.html`) aus `news/*.md`, Link in der Fußzeile, `CHANGELOG.md` | Neu: diese Seite |
 | 25 | 12.12.2026 | Echtdaten-Fixes: Bäume nicht auf Fahrbahnen, Brücken als gerade Rampe, Tunnelportale nur an Enden, große Straßen als Geometrie (`drape.js`), `?cam=`; Kompass dreht exakt nach Norden | Brücken, Tunnel und schärfere Straßen |
 | 24 | 12.12.2026 | Sonne und Mond: Mondstand und -phase, Mondlicht, Scheiben am Himmel, Auf-/Untergänge in der Zeitleiste; Brücken als 3D-Deck, Tunnelportale, Fahrbahnbreiten, Baumabstand | Sonne und Mond am Himmel; Brücken, Tunnel … |

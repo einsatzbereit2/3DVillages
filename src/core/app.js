@@ -103,6 +103,11 @@ export async function createApp(opts) {
     ],
   });
 
+  // Neuigkeiten in der Seitenleiste: Kurzliste aus dem Build (news.<sprache>.json). Fehlt sie (z. B. im Entwicklungsmodus), bleibt nur der Link.
+  const newsHref = `neues.${lang}.html${uiMode === 'auto' ? '' : `?ui=${uiMode}`}`;
+  ui.setNews([], newsHref, lang);
+  fetch(`news.${lang}.json`).then((r) => (r.ok ? r.json() : [])).then((items) => ui.setNews(Array.isArray(items) ? items : [], newsHref, lang)).catch(() => {});
+
   // ---------- Renderer & Szene ----------
   const coarse = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -174,9 +179,11 @@ export async function createApp(opts) {
   const SUN_WARM = new THREE.Color(), SUN_DAY = new THREE.Color();
 
   // ---------- Zeit ----------
+  // Start um 12:00 (heller erster Eindruck, Sonne hoch). ?t=HH:MM gibt eine andere Uhrzeit vor (z. B. für geteilte Ansichten).
   const now = new Date();
+  const tParam = (params.get('t') || '').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
   const time = {
-    minutes: now.getHours() * 60 + now.getMinutes(),
+    minutes: tParam ? +tParam[1] * 60 + +tParam[2] : 12 * 60,
     date: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
     playing: false,
     speed: 18, // simulierte Minuten pro echte Sekunde

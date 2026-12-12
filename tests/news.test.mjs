@@ -1,7 +1,7 @@
 // Tests für die Neuigkeiten-Seite (scripts/lib/news.mjs). Aufruf: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArticle, markdown, inline, articleUrl, selectNews, renderNewsPage, loadNews } from '../scripts/lib/news.mjs';
+import { parseArticle, markdown, inline, articleUrl, selectNews, renderNewsPage, loadNews, newsSummary } from '../scripts/lib/news.mjs';
 
 const art = (head, body = 'Text.') => `---\n${head}\n---\n${body}\n`;
 
@@ -67,4 +67,11 @@ test('Neuigkeiten: alle Artikel im Ordner news/ sind gültig und öffentlich fre
     const html = renderNewsPage({ lang, otherLang: 'de', mode: 'gemeinde', title: 'T', items: selectNews(all, { mode: 'gemeinde', place: 'leopoldsdorf', lang }), dict: {} });
     assert.ok(!/hydrant/i.test(html), `Gemeinde-Seite (${lang}) erwähnt Hydranten`);
   }
+});
+test('Neuigkeiten: Kurzliste für die Seitenleiste enthält nur die neuesten drei, ohne Text', () => {
+  const sel = selectNews(items, { mode: 'gemeinde', place: 'leopoldsdorf', lang: 'de' });
+  const s = newsSummary(sel);
+  assert.equal(s.length, 3);
+  assert.deepEqual(Object.keys(s[0]).sort(), ['datum', 'id', 'titel']);
+  assert.ok(!JSON.stringify(newsSummary(selectNews(items, { mode: 'gemeinde', place: 'leopoldsdorf', lang: 'en' }), 9)).includes('Intern'));
 });

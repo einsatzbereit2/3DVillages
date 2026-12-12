@@ -1,8 +1,8 @@
-// Schreibt neues.<sprache>.html (Neuigkeiten) in den Build-Ordner. Aufruf: node scripts/build-news.mjs gemeinde|feuerwehr [--place=…]
+// Schreibt neues.<sprache>.html (Neuigkeiten) und news.<sprache>.json (neueste 3 für die Seitenleiste) in den Build-Ordner. Aufruf: node scripts/build-news.mjs gemeinde|feuerwehr [--place=…]
 // Die Artikel stehen in news/*.md (Anleitung: news/README.md). Jede Variante bekommt nur die Artikel, die für sie freigegeben sind.
 import fs from 'node:fs';
 import { loadPlace } from './lib/place.mjs';
-import { loadNews, selectNews, renderNewsPage } from './lib/news.mjs';
+import { loadNews, selectNews, renderNewsPage, newsSummary } from './lib/news.mjs';
 import { pickLang } from './lib/sources-page.mjs';
 
 const mode = process.argv.find((a) => a === 'gemeinde' || a === 'feuerwehr');
@@ -27,5 +27,6 @@ for (const lang of langs) {
     dict: read(`src/locales/${lang}.json`),
   });
   fs.writeFileSync(`${outDir}/neues.${lang}.html`, html);
+  fs.writeFileSync(`${outDir}/news.${lang}.json`, JSON.stringify(newsSummary(sel))); // Kurzliste für die Seitenleiste
 }
 console.log(`Neuigkeiten (${langs.join(', ')}, ${count} Artikel) → ${outDir}`);
