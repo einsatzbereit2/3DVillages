@@ -80,7 +80,7 @@ Hinweis: Wir übernehmen Prinzipien und Technik, keine Modelle, Texturen oder Te
 
 ## Etappe 4: Gelände und Stil Grau
 - Gelände aus dem **DTM** (nicht DSM: das DSM enthält Dächer und Kronen). Raster 8 m, relativ zum 5. Perzentil, Rand läuft auf 0 aus.
-- Überhöhung wählbar (Flach / 1× / 2× / 3×), Standard 2×; URL `?relief=`.
+- Überhöhung wählbar (Flach / 1× / 2× / 3×), Standard ab Etappe 42: 1× (Natürlich); URL `?relief=`.
 - Gebäude auf dem tiefsten Punkt ihres Grundrisses, Bäume/Punkte/Sportobjekte auf Geländehöhe.
 - Flache Ebenen werden in eine Textur gebacken und auf das Netz gelegt. Grenze: Texturauflösung (siehe ARCHITEKTUR.md).
 - Neuer Stil „Grau“ (Architekturmodell) in beiden Varianten.
@@ -340,3 +340,9 @@ Nutzerbericht (Screenshots mit Überhöhung 2× und 1×): Brücke „hängt schi
 - Ursache 2: Deck und Straßenband verwendeten verschiedene Höhen. Jetzt nutzt das Deck die Netzhöhe wie die Bänder, und es beginnt mit demselben Versatz (`0,7 − 0,05·Klasse`).
 - Fehlende Ecken: Straßenbänder enden stumpf, an Kreuzungen und Knicken blieben Keile. Neu: **runde Kappen** (`disc`) an jedem Bandende (+17 k Dreiecke bei „alle Straßen“, ≈ +5 %). An Brücken 3 cm tiefer, damit das Deck oben liegt.
 - Offen: Wo eine Brücke gegenüber der Straße abknickt, bleibt das Deck gerade; echte Prüfung nur mit den Daten des Nutzers.
+
+## Etappe 42 – Start mit Natürlich (1×), Laserhöhen prüfen
+- Standard-Überhöhung ist jetzt 1× („Natürlich“); 2× und 3× bleiben wählbar (`?relief=2`).
+- Nutzerbericht: Gebäudehöhen stimmen teilweise nicht. Analyse an der Echtszene (4891 Gebäude mit Laserhöhe): **659 (13 %) liegen genau auf der Untergrenze 2,5 m**, darunter 124 Häuser > 80 m² und 102 Gebäude mit ≥ 2 Stockwerken (Median Haus 5 m, aber Apartmenthaus mit 3 Stockwerken 2,5 m). Umgekehrt messen 27 Kleingebäude (< 60 m²) über 7 m (Bäume über dem Dach).
+- `scripts/lib/heights-check.mjs` (4 Tests): drei Regeln – Untergrenze bei großem Haus/Stockwerken, Widerspruch zu `building:levels` (> 3 m), Kleingebäude > 7 m. Trifft eine zu, gilt die **OSM-Schätzung** statt des Laserwerts (`e = 1`, Dach flach). Bei den Echtdaten betrifft das ≈ 477 Gebäude (10 %).
+- Offen/Grenze: Die Ursache der Untergrenze ist nicht geklärt (DSM/DTM-Kachel veraltet? Neubauten?). Die Schätzung (Haus ≈ 7 m) ist ein Kompromiss. Der Datenbau meldet die Zahl der ersetzten Höhen; zur Ursachenforschung bräuchte ich Adressen betroffener Gebäude.

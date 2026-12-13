@@ -12,6 +12,7 @@ import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { validateScene } from './lib/scene-schema.mjs';
 import { roadWidth, lineLength, MIN_BRIDGE_LEN, tunnelPortals } from './lib/roads.mjs';
 import { findCrossings } from './lib/crossings.mjs';
+import { checkHeight } from './lib/heights-check.mjs';
 import { parseCustomPois } from './lib/custom-pois.mjs';
 import { KINDS } from '../src/core/pois.js';
 import { makeProjection, area, centroid, pointInPoly, assembleRings, mulberry32, hash } from './lib/geo.mjs';
@@ -100,7 +101,7 @@ if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
     const toEN = toENscene;
     const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
     let applied = 0, skipped = 0;
-    const roofCount = [0, 0, 0, 0];
+    const roofCount = [0, 0, 0, 0], fallback = new Map();
     const why = new Map(), dbg = [];
     const wantDebug = process.argv.includes('--debug-roofs');
     const diffs = [];
@@ -127,6 +128,8 @@ if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
         h = roof.h;
       } else { const v = pts.map((q) => q[2]).sort((p, q) => p - q); h = pct(v, 0.75); }
       h = Math.min(Math.max(h, 2.5), 60);
+      const chk = checkHeight({ laser: h, est: b.h, lv: b.lv, area: Math.abs(area(ring)), label: b.l });
+      if (chk) { fallback.set(chk.why, (fallback.get(chk.why) || 0) + 1); continue; } // Laserwert unbrauchbar: OSM-Schätzung bleibt (b.e = 1)
       diffs.push({ id: b.i, d: h + (roof?.rise || 0) - b.h });
       b.h = r1(h); b.e = 0; b.ha = 1;
       if (roof && roof.type) { b.r = roof.type; b.ra = roof.angle; b.rr = r1(roof.rise); roofCount[roof.type]++; }
@@ -139,6 +142,7 @@ if (fs.existsSync(dtmFile) && fs.existsSync(dsmFile)) {
     }
     if (applied > 0) heightsSource = 'als';
     const mean = diffs.length ? diffs.reduce((s, x) => s + x.d, 0) / diffs.length : 0;
+    if (fallback.size) console.log('Laserhöhe unplausibel, OSM-Schätzung verwendet: ' + [...fallback.entries()].map(([k, v]) => `${v}× ${k}`).join(', '));
     console.log(`Dachformen: ${roofCount[1]} Sattel, ${roofCount[2]} Walm, ${roofCount[3]} Pult, ${roofCount[0]} flach`);
     if (why.size) console.log('  Gründe für „flach“: ' + [...why.entries()].sort((p, q) => q[1] - p[1]).map(([k, v]) => `${k} ${v}`).join(', '));
     if (dbg.length) {

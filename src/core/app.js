@@ -24,7 +24,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 /** Nur http(s)-Links aus der Konfiguration übernehmen (kein javascript:, data: …). Gegenstück: scripts/lib/sources-page.mjs */
 const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : '');
 const RELIEF_IDS = ['0', '1', '2', '3'];
-const DEFAULT_RELIEF = '2';
+const DEFAULT_RELIEF = '1'; // Natürlich (1×); Überhöhung ist wählbar
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
