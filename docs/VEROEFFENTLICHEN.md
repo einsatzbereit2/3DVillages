@@ -63,7 +63,7 @@ Im SFTP-Programm den Ordner `ext_scripts/leo3D/` auf den eigenen Rechner **herun
 ## 6. Hochladen (SFTP)
 1. Mit dem SFTP-Programm verbinden, in `ext_scripts/leo3D/` wechseln.
 2. **Variante A (empfohlen):** den **Inhalt** von `dist/leopoldsdorf/gemeinde/` hochladen (nicht den Ordner `gemeinde` selbst) und vorhandene Dateien überschreiben. Danach alte, nicht mehr gebrauchte Dateien in `assets/` löschen (die Dateinamen enthalten Prüfsummen, alte Versionen bleiben sonst liegen).
-3. **Variante B:** Zip hochladen, auf dem Server entpacken (Dateimanager des Providers) und den Ordnerinhalt nach `leo3D/` verschieben.
+3. **Variante B:** Zip hochladen, direkt in `leo3D/` entpacken (Dateimanager des Providers). Der Zip-Inhalt liegt bereits im Stammverzeichnis, es entsteht kein Unterordner.
 4. Reihenfolge: zuerst `assets/` und `places/`, **zuletzt `index.html`**, damit Besucher nie eine neue Startseite mit alten Dateien sehen.
 
 Kontrolle: In `leo3D/` liegen `index.html`, `assets/`, `places/` (Szene und Texte), `neues.de.html`, `neues.en.html`, `quellen.*.html`. Kein `feuerwehr`, kein `data`, kein `.env`.
