@@ -71,6 +71,8 @@ Breite und Länge (z. B. `48.110852, 16.391940`), oder die Adresszeile enthält 
   Dächer von Haus zu Haus, zieht eine Glitzerspur hinter sich her und lässt über jedem Dach ein Geschenk fallen. Das
   Geschenk bleibt 25 s auf dem Dach liegen. Das nächste Haus wählt der Zufallsgenerator unter den Wohnhäusern
   (OSM `house`, `apartments`, `residential`, `detached` …), 80–450 m entfernt, nicht eines der letzten 12. Kein `ort` nötig.
+  Tempo: kurze Sprünge etwa 24 m/s; weite Strecken (z. B. „hierher schicken“ quer durch den Ort) beschleunigt es sanft,
+  fliegt schnell und bremst vor dem Ziel wieder ab (`events/flugprofil.js`).
   Klick auf die Figur: Infokarte. Beim Start erscheint ein Hinweis mit Knopf **„Folgen“**: Die Kamera zoomt heran und
   fliegt mit, bis man die Karte mit der Maus bewegt.
   Solange das Christkind unterwegs ist, gibt es links neben dem Nordpfeil einen **Engel-Knopf** mit Menü:

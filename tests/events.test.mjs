@@ -96,3 +96,26 @@ test('Christkind: nur Wohnhäuser, nächstes Ziel 80–450 m entfernt und nicht 
   }
   assert.ok(homes.includes(pickNext(homes, homes[0], homes.slice(1), rand))); // nichts passt: trotzdem irgendein Haus
 });
+
+test('Christkind-Flugprofil: kurze Sprünge wie bisher, lange Strecken schneller, weich am Anfang und Ende', async () => {
+  const { flightPlan, travel, SPEED } = await import('../src/core/events/flugprofil.js');
+  // kurze Sprünge: Dauer wie bisher (Strecke / Tempo, mindestens 3 s)
+  assert.equal(flightPlan(240).dur, 240 / SPEED);
+  assert.equal(flightPlan(20).dur, 3);
+  // lange Strecken dauern deutlich kürzer als mit gleichbleibendem Tempo, aber länger als kurze
+  const long = flightPlan(3000);
+  assert.ok(long.dur < 3000 / SPEED / 2 && long.dur > flightPlan(500).dur, `Dauer ${long.dur}`);
+  assert.ok(long.r < 0.5 && long.r >= 0.3);
+  // stetig ansteigend und Dauer wächst mit der Strecke
+  let prev = 0;
+  for (let d = 100; d <= 6000; d += 100) { const { dur } = flightPlan(d); assert.ok(dur >= prev - 1e-9, `d=${d}`); prev = dur; }
+  for (const r of [0.5, 0.4, 0.3]) {
+    assert.ok(Math.abs(travel(0, r)) < 1e-9 && Math.abs(travel(1, r) - 1) < 1e-9);
+    let last = 0;
+    for (let i = 1; i <= 1000; i++) { const s = travel(i / 1000, r); assert.ok(s >= last - 1e-12); last = s; } // nie rückwärts
+    const v = (k) => (travel(k + 1e-4, r) - travel(k - 1e-4, r)) / 2e-4; // Geschwindigkeit
+    assert.ok(v(0.0001) < 0.01 && v(0.9999) < 0.01, 'Start und Ziel ohne Ruck');
+    assert.ok(Math.abs(v(r - 1e-3) - v(r + 1e-3)) < 0.02, 'weicher Übergang in den Reiseflug');
+    assert.ok(Math.abs(travel(0.5, r) - 0.5) < 1e-9, 'symmetrisch');
+  }
+});

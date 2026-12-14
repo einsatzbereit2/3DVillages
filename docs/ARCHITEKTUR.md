@@ -46,7 +46,7 @@ dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
 | `pois.js` | Haltestellen/Service-Marker, Laternen, Suche über Orte |
 | `themes.js` | Paletten, Himmel, Nebel, Licht je Stil |
 | `quality.js` | Qualitätsstufen und Bildraten-Überwachung |
-| `events.js`, `events/` | Ereignisse mit Zeitraum (`places/<ort>/events.json`): Prüfung und Zeitlogik ohne three.js; `events/index.js` schaltet Bausteine (`christbaum.js` + `stern.js`, `christkind.js` + Figur/Spur/`geschenke.js`, `feuerwerk.js`) nach der Zeitleiste und lädt sie erst bei Bedarf. Siehe `docs/EREIGNISSE.md` |
+| `events.js`, `events/` | Ereignisse mit Zeitraum (`places/<ort>/events.json`): Prüfung und Zeitlogik ohne three.js; `events/index.js` schaltet Bausteine (`christbaum.js` + `stern.js`, `christkind.js` + Figur/Spur/`geschenke.js`/`flugprofil.js`, `feuerwerk.js`) nach der Zeitleiste und lädt sie erst bei Bedarf. Siehe `docs/EREIGNISSE.md` |
 | `ui.js`, `style.css` | Oberfläche |
 
 ## 3. Wichtige Konzepte

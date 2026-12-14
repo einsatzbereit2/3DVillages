@@ -7,9 +7,10 @@ import { formatRange } from './format.js';
 import { buildFigure } from './christkind-figur.js';
 import { createTrail } from './christkind-spur.js';
 import { createGifts } from './geschenke.js';
+import { flightPlan, travel } from './flugprofil.js';
 
 const HOMES = new Set(['house', 'apartments', 'residential', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'farm']);
-const SPEED = 24, HOVER = 1.4, CRUISE = 18; // m/s, Sekunden über dem Dach, Flughöhe über den Dächern
+const HOVER = 1.4, CRUISE = 18; // Sekunden über dem Dach, Flughöhe über den Dächern (Tempo: flugprofil.js)
 
 /** Wohnhäuser mit Mittelpunkt und Dachhöhe (ohne Gelände) */
 export function homesFrom(buildings = []) {
@@ -46,7 +47,7 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
 
   const recent = [];
   let cur = homes.length ? homes[(Math.random() * homes.length) | 0] : { x: 0, z: 0, h: 6, p: [0, 0] };
-  let next = cur, from = null, to = null, t = 0, dur = 1, state = 'hover', hoverLeft = 0.5, dropped = true, sec = 0, arrive = null;
+  let next = cur, from = null, to = null, t = 0, dur = 1, ramp = 0.5, state = 'hover', hoverLeft = 0.5, dropped = true, sec = 0, arrive = null;
   const pos = new THREE.Vector3(cur.x, roofY(cur) + CRUISE * 0.6, cur.z);
   fig.group.position.copy(pos);
 
@@ -56,7 +57,7 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
     next = target || pickNext(homes, cur, recent);
     from = pos.clone();
     to = new THREE.Vector3(next.x, roofY(next) + CRUISE * 0.6, next.z);
-    dur = Math.max(3, from.distanceTo(to) / SPEED); t = 0; state = 'fly';
+    ({ dur, r: ramp } = flightPlan(from.distanceTo(to))); t = 0; state = 'fly';
   }
 
   const { t: tr, pick } = i18n;
@@ -100,7 +101,7 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
       if (reducedMotion || document.hidden) return;
       if (state === 'fly') {
         t += dt / dur;
-        const k = Math.min(t, 1), e = k * k * (3 - 2 * k); // sanft anfahren und abbremsen
+        const k = Math.min(t, 1), e = travel(k, ramp); // sanft anfahren, bei langen Strecken schnell reisen, sanft abbremsen
         pos.lerpVectors(from, to, e);
         pos.y += Math.sin(Math.PI * e) * (CRUISE + from.distanceTo(to) * 0.06); // Bogen über die Dächer
         const dx = to.x - from.x, dz = to.z - from.z;
