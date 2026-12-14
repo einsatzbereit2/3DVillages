@@ -12,14 +12,14 @@
     "id": "christkind-2026",
     "modul": "christkind",
     "titel": { "de": "Christkind", "en": "Christkind (Christmas angel)" },
-    "zeitraum": { "von": "2026-12-14", "bis": "2026-12-26" },
+    "zeitraum": { "von": "2026-12-14", "bis": "2026-12-25" },
     "varianten": ["gemeinde", "feuerwehr"]
   },
   {
     "id": "silvester-2026",
     "modul": "feuerwerk",
     "titel": { "de": "Silvesterfeuerwerk", "en": "New Year's fireworks" },
-    "zeitraum": { "von": "2026-12-31T23:30", "bis": "2027-01-01T00:45" },
+    "zeitraum": { "von": "2026-12-30", "bis": "2027-01-02" },
     "ort": { "lat": 48.110852, "lon": 16.39194 },
     "optionen": { "finale": "2027-01-01T00:00", "radius": 160 },
     "varianten": ["gemeinde", "feuerwehr"]

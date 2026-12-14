@@ -54,14 +54,17 @@ test('Varianten: ohne Angabe in beiden, sonst nur in der genannten', () => {
 });
 
 test('Feuerwerk: vereinzelt, dann Finale, dann abklingend, außerhalb nichts', () => {
-  const ev = parseEvents([fw], bbox).events[0], fin = wallMinutes('2027-01-01T00:00');
+  const ev = parseEvents([{ ...fw, zeitraum: { von: '2026-12-30', bis: '2027-01-02' } }], bbox).events[0], fin = wallMinutes('2027-01-01T00:00');
   const r = (s) => fireworkRate(wallMinutes(s), ev, fin);
-  assert.equal(r('2026-12-31T23:29'), 0);
-  assert.ok(r('2026-12-31T23:35') > 0 && r('2026-12-31T23:35') < 1);
+  assert.equal(r('2026-12-29T23:59'), 0);
+  assert.equal(r('2026-12-30T20:00'), 0.3); // vereinzelt an den Abenden davor
+  assert.ok(r('2026-12-31T23:35') > 0.3 && r('2026-12-31T23:35') < 1);
   assert.ok(r('2026-12-31T23:55') > r('2026-12-31T23:45'));
   assert.ok(r('2027-01-01T00:01') >= 3);
   assert.ok(r('2027-01-01T00:40') < r('2027-01-01T00:10'));
-  assert.equal(r('2027-01-01T00:46'), 0);
+  assert.equal(r('2027-01-01T02:00'), 0.3);
+  assert.equal(r('2027-01-02T23:59'), 0.3);
+  assert.equal(r('2027-01-03T00:00'), 0);
 });
 
 test('Infokarte: Zeitraum lesbar', () => {

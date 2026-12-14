@@ -42,7 +42,7 @@ export function buildFigure(size) {
     return pivot;
   });
   const glowMat = glowMaterial();
-  glowMat.uniforms.uSize.value = size * 1.9;
+  glowMat.uniforms.uSize.value = size * 2.6;
   const glow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 3.4 * s, 0], 3)), glowMat);
   glow.frustumCulled = false; glow.raycast = () => {}; // Schein ist nicht anklickbar
   for (const m of [robe, head, hair, halo]) m.castShadow = true;

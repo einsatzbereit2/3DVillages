@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 46 | 14.12.2026 | Feuerwerk 30.12.–2.1. an allen Abenden (nur bei Dunkelheit, Finale Silvester 0:00), Christkind bis 25.12. und 10 m groß, Hinweise beim Start eines Ereignisses mit „Folgen“ (Kamera fliegt mit) bzw. „Jetzt ansehen“ (`events/ui.js`), Dev-Server lädt `events.json`/`place.json` bei Änderung neu | Christkind folgen, Feuerwerk an mehreren Abenden |
 | 45 | 14.12.2026 | Ereignis-Baustein `christkind`: leuchtende Engelsfigur fliegt zu zufällig gewählten Wohnhäusern und wirft Geschenke ab (Glitzerspur, Flügelschlag); Eintrag 14.–26.12. | Das Christkind fliegt über den Ort |
 | 44 | 14.12.2026 | Name der Gemeinde-Version: „Unser Leopoldsdorf“ statt „Little Leopoldsdorf“ (`place.json`, README) | – |
 | 43 | 14.12.2026 | Ereignisse mit Zeitraum: `places/<ort>/events.json` (geprüft beim Build, `npm run events`), Bausteine Weihnachtsbaum (Lauflichter, drehender Stern mit Funken, hell ab Dämmerung) und Silvesterfeuerwerk (GPU-Funken, Knopf „Jetzt ansehen“), nur bei Bedarf geladen; `?d=JJJJ-MM-TT` | Weihnachtsbaum und Silvesterfeuerwerk |

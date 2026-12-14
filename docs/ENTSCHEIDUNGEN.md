@@ -374,3 +374,11 @@ Wunsch des Nutzers: ein leuchtendes Christkind, das animiert von Haus zu Haus fl
 - **Bewegung reduzieren:** kein Flug, keine Geschenke, keine Spur, Flügel still.
 - Grenzen: mit Demodaten und Software-Grafik geprüft. Bei großem Abstand ist die Figur klein; eine Funktion „Christkind folgen“ wäre ein möglicher nächster Schritt.
 
+## Etappe 46 – Ereignisse leichter finden
+Rückmeldung des Nutzers: Christkind nicht gefunden; Feuerwerk erschien nicht, als er den 31.12. wählte (die Zeitleiste stand auf 11 Uhr, das Feuerwerk lief nur 23:30–0:45).
+- **Feuerwerk über mehrere Abende** (Wunsch: 30.12.–2.1.): `fireworkRate` liefert im ganzen Zeitraum eine Grundrate (0,3/s) und um das Finale die bekannte Kurve; der Baustein lässt nur bei Dunkelheit Raketen steigen (Nachtfaktor aus dem Sonnenstand). Bei Tag gäbe ein Feuerwerk im Miniaturmaßstab kein Bild.
+- **Hinweis beim Start** jedes Ereignisses mit Hinweis (Christkind, Feuerwerk) statt nur am echten Kalendertag: Er erscheint auch, wenn man die Zeitleiste in den Zeitraum schiebt, je Ereignis einmal pro Besuch. Logik in `events/ui.js`, damit `app.js` nicht weiter wächst.
+- **„Christkind folgen“:** Die Kamera zieht weich hinter der Figur her und zoomt auf ~170 m; jede Mausbewegung (`controls` „start“) beendet das Folgen. Figur 10 m statt 7 m, Schein größer.
+- **Dev-Server** startet bei Änderungen an `events.json`/`place.json` neu – vorher wurden sie nur beim Start gelesen, was beim Ausprobieren verwirrt.
+- Christkind jetzt 14.–25.12. (Wunsch des Nutzers).
+

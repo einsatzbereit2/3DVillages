@@ -51,6 +51,14 @@ export default defineConfig(({ mode }) => {
         });
       },
     }, {
+      // Entwicklungsserver: Änderungen an events.json oder place.json sofort übernehmen (Neustart), sonst erst nach Strg+C
+      name: 'place-config-watch',
+      configureServer(server) {
+        const files = [evFile, path.join(here, 'places', id, 'place.json')];
+        server.watcher.add(files);
+        server.watcher.on('change', (f) => { if (files.includes(path.resolve(f))) server.restart(); });
+      },
+    }, {
       name: 'place-html',
       transformIndexHtml: (html) => html
         .replaceAll('%PLACE_TITLE%', typeof place.title === 'object' ? place.title.de : place.title).replaceAll('%PLACE_NAME%', place.name).replaceAll('%PLACE_PLZ%', cfg.plz || ''),

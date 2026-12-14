@@ -1,6 +1,7 @@
 // Silvesterfeuerwerk: Raketen steigen von zufälligen Stellen im Umkreis auf und zerplatzen in Kugel, Ring oder Weide.
 // Alle Funken liegen in einem Punkte-Puffer (Ringspeicher); die Bahn rechnet die Grafikkarte aus Startzeit,
 // Geschwindigkeit, Luftwiderstand und Schwerkraft. Neue Raketen schreiben nur ihren eigenen Abschnitt neu.
+// Zeitplan (events.js, fireworkRate): an allen Abenden im Zeitraum vereinzelt, rund um das Finale dicht; nur bei Dunkelheit.
 // Rücksicht: kein Ton, keine flächigen Blitze, höchstens zwei Blitze pro Sekunde; bei „Bewegung reduzieren“ aus.
 import * as THREE from 'three';
 import { fireworkRate, wallMinutes } from '../events.js';
@@ -62,7 +63,7 @@ export function create({ ev, x, z, groundY, i18n, reducedMotion, quality }) {
   obj.add(points);
   const radius = Math.min(Math.max(+ev.optionen.radius || 250, 30), 1500);
   const finale = Number.isNaN(wallMinutes(ev.optionen.finale)) ? (ev.from + ev.to) / 2 : wallMinutes(ev.optionen.finale);
-  let gy = groundY, nowMin = ev.from, sec = 0, acc = 0, head = 0, lo = Infinity, hi = -1, lastFlash = -9;
+  let gy = groundY, night = 1, nowMin = ev.from, sec = 0, acc = 0, head = 0, lo = Infinity, hi = -1, lastFlash = -9;
   const A = () => points.geometry.attributes;
 
   function put(p, v, c, start, life, size, kind) {
@@ -112,6 +113,7 @@ export function create({ ev, x, z, groundY, i18n, reducedMotion, quality }) {
     info,
     elevate(next) { gy = next; },
     setTime(min) { nowMin = min; },
+    setNight(n) { night = n; }, // Raketen nur, wenn es dunkel ist
     setQuality(next) {
       if (next === level) return;
       level = next; cap = CAPACITY[level] || CAPACITY.mittel; head = 0; lo = Infinity; hi = -1;
@@ -122,7 +124,7 @@ export function create({ ev, x, z, groundY, i18n, reducedMotion, quality }) {
       mat.uniforms.uTime.value = s;
       mat.uniforms.uScale.value = (renderer.domElement.height || 800) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
       if (reducedMotion || document.hidden) return;
-      acc += fireworkRate(nowMin, ev, finale) * Math.min(dt, 0.1) * (0.6 + Math.random() * 0.8);
+      acc += fireworkRate(nowMin, ev, finale) * Math.max(0, (night - 0.3) / 0.7) * Math.min(dt, 0.1) * (0.6 + Math.random() * 0.8);
       while (acc >= 1) { rocket(); acc -= 1; }
       flush();
     },

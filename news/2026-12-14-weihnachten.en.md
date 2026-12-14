@@ -8,7 +8,7 @@ For the Christmas season a large decorated Christmas tree stands in the town. A 
 
 ### How to try it
 - **Lights:** Drag the timeline to the evening. Click the tree to see how long it stays.
-- **Fireworks:** They start on 31 December at 23:30, with the climax at midnight. On New Year's Eve and New Year's morning the model offers a "Watch now" button. You can also [watch them in advance](./?d=2027-01-01&t=00%3A01).
+- **Fireworks:** From 30 December to 2 January rockets rise in the evenings and at night, with the climax at midnight on New Year's Eve. On these days the model offers a "Watch now" button. You can also [watch them in advance](./?d=2027-01-01&t=00%3A01).
 
 ### Good to know
 - The tree and the fireworks are **seasonal decoration in the model** and disappear by themselves after the season. They do not show where anything is actually set up or launched.

@@ -1,7 +1,7 @@
 // Ereignisse im Modell: schaltet Bausteine (Weihnachtsbaum, Feuerwerk …) nach der Uhrzeit der Zeitleiste ein und aus.
 // Die Bausteine werden erst geladen, wenn sie gebraucht werden (eigene Dateien, Vite teilt sie in eigene Pakete).
 // Konfiguration: places/<ort>/events.json (siehe docs/EREIGNISSE.md), Logik ohne three.js: ../events.js
-import { isActive, wallMinutes } from '../events.js';
+import { isActive } from '../events.js';
 
 const LOADERS = {
   christbaum: () => import('./christbaum.js'),
@@ -17,8 +17,9 @@ const LOADERS = {
  * @param o.buildings  data.buildings (für das Christkind: Wohnhäuser als Ziele)
  * @param o.i18n       Texte
  * @param o.reducedMotion  „Bewegung reduzieren“ im Betriebssystem
+ * @param o.onStart    (ev, inst) → wird aufgerufen, sobald ein Baustein läuft (Hinweise, Folgen)
  */
-export function createEvents({ scene, events = [], origin, world, buildings = [], i18n, reducedMotion = false }) {
+export function createEvents({ scene, events = [], origin, world, buildings = [], i18n, reducedMotion = false, onStart }) {
   const kx = 111320 * Math.cos((origin.lat * Math.PI) / 180), kz = 110574; // wie scripts/lib/geo.mjs
   const toXZ = (o) => (o ? [(o.lon - origin.lon) * kx, -(o.lat - origin.lat) * kz] : [world.center.x, world.center.z]);
   const groundY = (x, z) => world.heightAt(x, z) * world.relief;
@@ -44,6 +45,7 @@ export function createEvents({ scene, events = [], origin, world, buildings = []
       entry.inst.setTime?.(nowMin);
       scene.add(entry.inst.obj);
       entry.loading = false;
+      onStart?.(ev, entry.inst);
     } catch (e) {
       console.warn(`Ereignis ${ev.id}: Baustein ${ev.modul} konnte nicht geladen werden`, e);
     }
@@ -73,10 +75,7 @@ export function createEvents({ scene, events = [], origin, world, buildings = []
       each((i) => { const h = i.pick?.(ray); if (h && (!best || h.distance < best.distance)) best = h; });
       return best;
     },
-    /** Ereignisse, die zur echten Zeit `realMin` heute oder morgen stattfinden und einen Höhepunkt haben (Feuerwerk) */
-    highlights(realMin) {
-      return events.filter((ev) => ev.modul === 'feuerwerk' && realMin >= ev.from - 18 * 60 && realMin <= ev.to + 12 * 60)
-        .map((ev) => ({ ev, at: Number.isNaN(wallMinutes(ev.optionen?.finale)) ? Math.round((ev.from + ev.to) / 2) : wallMinutes(ev.optionen.finale), xz: toXZ(ev.ort) }));
-    },
+    /** Ort { lat, lon } → Modellkoordinaten [x, z] (ohne Ort: Mitte des Ausschnitts) */
+    toXZ,
   };
 }

@@ -19,6 +19,7 @@ import { buildPois } from './pois.js';
 import { LEVELS, ORDER, autoStart, createFpsWatch, weakDevice, gpuInfo, nextStep } from './quality.js';
 import { LANGS, detectLang, createI18n } from './i18n.js';
 import { createEvents } from './events/index.js';
+import { createEventUI } from './events/ui.js';
 import { modelMinutes } from './events.js';
 import { viewPose, poseAt } from './windrose.js';
 
@@ -493,21 +494,17 @@ export async function createApp(opts) {
   });
 
   // ---------- Ereignisse (Weihnachtsbaum, Feuerwerk …) aus places/<ort>/events.json ----------
-  events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, buildings: data.buildings, i18n, reducedMotion });
+  // Hinweise („Jetzt ansehen“, „Folgen“) und Kamera-Verfolgung: events/ui.js
+  const setWallTime = (min) => { // Wanduhr-Minuten → Zeitleiste (UTC-Felder, siehe events.js)
+    const d = new Date(min * 60000);
+    time.date = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); time.minutes = d.getUTCHours() * 60 + d.getUTCMinutes();
+    ui.time.date.value = toDateStr(time.date); time.playing = false; ui.time.play.textContent = '▶';
+    applyTime();
+  };
+  let eventUI = null;
+  events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, buildings: data.buildings, i18n, reducedMotion, onStart: (ev, inst) => eventUI.onStart(ev, inst) });
+  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, reducedMotion });
   pickers.push((ray) => { const h = events.pick(ray); return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } }; });
-  // Am Tag eines Feuerwerks (und am Morgen danach) einen Knopf anbieten, der direkt zum Höhepunkt springt
-  for (const hl of events.highlights(modelMinutes(now, now.getHours() * 60 + now.getMinutes())).slice(0, 1)) {
-    if (reducedMotion) break;
-    setTimeout(() => ui.notice(t('event.fireworkNotice', { name: pick(hl.ev.titel) || t('event.feuerwerk') }), {
-      label: t('event.fireworkGo'),
-      run: () => {
-        const d = new Date((hl.at + 1) * 60000); // eine Minute nach dem Höhepunkt (Wanduhr, daher UTC-Felder)
-        time.date = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); time.minutes = d.getUTCHours() * 60 + d.getUTCMinutes();
-        ui.time.date.value = toDateStr(time.date); time.playing = false; ui.time.play.textContent = '▶';
-        applyTime(); flyTo(hl.xz[0], hl.xz[1], 900);
-      },
-    }, 30000), 1500);
-  }
   applyTime();
 
   // ---------- Schleife ----------
@@ -534,6 +531,7 @@ export async function createApp(opts) {
       const dy = (world.heightAt(controls.target.x, controls.target.z) * world.relief - controls.target.y) * 0.12;
       controls.target.y += dy; camera.position.y += dy;
     }
+    eventUI?.frame(); // „Christkind folgen“
     controls.target.x = Math.min(Math.max(controls.target.x, clamp.minX), clamp.maxX);
     controls.target.z = Math.min(Math.max(controls.target.z, clamp.minZ), clamp.maxZ);
     controls.update();

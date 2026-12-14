@@ -279,8 +279,10 @@
  "event.feuerwerk": "Feuerwerk",
  "event.decoration": "Festschmuck im Modell – zeitlich begrenzt",
  "event.period": "Zu sehen",
- "event.fireworkNotice": "{name}: Um Mitternacht gibt es ein Feuerwerk über dem Ort.",
+ "event.fireworkNotice": "{name}: Abends steigen Raketen über dem Ort auf, der Höhepunkt ist um Mitternacht zu Silvester.",
  "event.fireworkGo": "Jetzt ansehen",
  "event.christkind": "Christkind",
- "event.christkindSub": "Bringt Geschenke zu zufällig gewählten Häusern – Festschmuck im Modell"
+ "event.christkindSub": "Bringt Geschenke zu zufällig gewählten Häusern – Festschmuck im Modell",
+ "event.christkindNotice": "{name} ist unterwegs und bringt Geschenke.",
+ "event.follow": "Folgen"
 }

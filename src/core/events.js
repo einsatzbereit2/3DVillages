@@ -101,16 +101,16 @@ export function forVariant(events, variant) {
 
 /**
  * Feuerwerk: wie viele Raketen pro (echter) Sekunde gerade aufsteigen.
- * Vor dem Finale vereinzelt und langsam mehr, in den ersten Minuten danach am dichtesten, dann abklingend.
+ * Im ganzen Zeitraum vereinzelt (wie in den Nächten um Silvester üblich); ab 30 Minuten vor dem Finale mehr,
+ * in den 4 Minuten ab dem Finale am dichtesten, danach 45 Minuten abklingend. Ob es dunkel genug ist, prüft der Baustein.
  * @param nowMin Wanduhr-Minuten, ev mit from/to, finaleMin (Standard: Mitte des Zeitraums)
  */
 export function fireworkRate(nowMin, ev, finaleMin = (ev.from + ev.to) / 2) {
   if (!isActive(ev, nowMin)) return 0;
-  const before = finaleMin - nowMin; // Minuten bis zum Finale
-  if (before > 10) return 0.35;
-  if (before > 0) return 0.35 + (1 - before / 10) * 1.4; // langsam steigern
-  const after = -before;
-  if (after < 4) return 3.2; // Finale
-  const rest = Math.max(ev.to - finaleMin - 4, 1);
-  return Math.max(0.15, 1.6 * (1 - (after - 4) / rest));
+  const d = nowMin - finaleMin; // Minuten seit dem Finale (negativ: davor)
+  if (d < -30 || d >= 45) return 0.3;
+  if (d < -10) return 0.35;
+  if (d < 0) return 0.35 + (1 + d / 10) * 1.4; // langsam steigern
+  if (d < 4) return 3.2; // Finale
+  return Math.max(0.3, 1.6 * (1 - (d - 4) / 41));
 }

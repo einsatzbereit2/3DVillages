@@ -1,6 +1,6 @@
 // Christkind: eine leuchtende kleine Engelsfigur fliegt von Haus zu Haus und lässt über jedem Dach ein Geschenk fallen.
 // Das nächste Haus wählt der Zufallsgenerator unter den Wohnhäusern (Abstand 80–450 m, die letzten 12 nicht nochmal).
-// Die Figur ist bewusst übergroß (Standard 7 m), damit man sie aus der Übersicht sieht – wie der Weihnachtsbaum.
+// Die Figur ist bewusst übergroß (Standard 10 m), damit man sie aus der Übersicht sieht – wie der Weihnachtsbaum.
 // Bei „Bewegung reduzieren“: Das Christkind schwebt ruhig über einem Haus, fliegt nicht und wirft nichts ab.
 import * as THREE from 'three';
 import { formatRange } from './format.js';
@@ -35,7 +35,7 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
   const homes = homesFrom(buildings);
   const obj = new THREE.Group();
   obj.name = `ereignis:${ev.id}`;
-  const size = Math.min(Math.max(+ev.optionen.groesse || 7, 2), 20);
+  const size = Math.min(Math.max(+ev.optionen.groesse || 10, 2), 20);
   const fig = buildFigure(size);
   const trail = createTrail(size, quality);
   const gifts = createGifts(size);
@@ -65,6 +65,8 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
 
   return {
     obj,
+    /** Position für „Christkind folgen“ */
+    target: fig.group.position,
     elevate(nextGroundY) { gy = nextGroundY; },
     setNight(n) { fig.setNight(n); trail.setNight(n); gifts.setNight(n); },
     setQuality(level) { trail.setQuality(level); },

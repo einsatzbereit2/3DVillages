@@ -8,6 +8,7 @@ places/<ort>/events.json
 ```
 
 Code muss dafür niemand ändern. Datei bearbeiten, `npm run build`, hochladen (wie bei den Neuigkeiten).
+Der Entwicklungsserver (`npm run dev:…`) startet bei Änderungen an `events.json` oder `place.json` von selbst neu.
 Außerhalb ihres Zeitraums tun Einträge nichts. Alte Einträge dürfen als Archiv stehen bleiben.
 
 ## Aufbau eines Eintrags
@@ -43,7 +44,7 @@ Außerhalb ihres Zeitraums tun Einträge nichts. Alte Einträge dürfen als Arch
 | Modul | Option | Bedeutung |
 |---|---|---|
 | `christbaum` | `hoehe` | Höhe in Metern (6–80, Standard 16; Leopoldsdorf-Test: 64) |
-| `christkind` | `groesse` | Höhe der Figur in Metern (2–20, Standard 7) |
+| `christkind` | `groesse` | Höhe der Figur in Metern (2–20, Standard 10) |
 | `feuerwerk` | `finale` | Zeitpunkt des Höhepunkts, muss im Zeitraum liegen (Standard: Mitte des Zeitraums) |
 | `feuerwerk` | `radius` | Abschussgebiet um `ort` in Metern (30–1500, Standard 250) |
 
@@ -70,10 +71,13 @@ Breite und Länge (z. B. `48.110852, 16.391940`), oder die Adresszeile enthält 
   Dächer von Haus zu Haus, zieht eine Glitzerspur hinter sich her und lässt über jedem Dach ein Geschenk fallen. Das
   Geschenk bleibt 25 s auf dem Dach liegen. Das nächste Haus wählt der Zufallsgenerator unter den Wohnhäusern
   (OSM `house`, `apartments`, `residential`, `detached` …), 80–450 m entfernt, nicht eines der letzten 12. Kein `ort` nötig.
-  Klick auf die Figur: Infokarte.
-- **Feuerwerk:** lautlos. Ab Beginn vereinzelte Raketen, in den 10 Minuten vor dem Finale mehr, in den 4 Minuten ab dem
-  Finale am dichtesten, danach abklingend. Höchstens 2 Lichtblitze pro Sekunde, keine flächigen Blitze.
-  Am Tag des Feuerwerks und bis zum Mittag danach bietet das Modell einen Knopf „Jetzt ansehen“ an.
+  Klick auf die Figur: Infokarte. Beim Start erscheint ein Hinweis mit Knopf **„Folgen“**: Die Kamera zoomt heran und
+  fliegt mit, bis man die Karte mit der Maus bewegt.
+- **Feuerwerk:** lautlos und **nur bei Dunkelheit** (Sonnenstand). Im ganzen Zeitraum abends und nachts vereinzelte
+  Raketen; ab 30 Minuten vor dem Finale mehr, in den 4 Minuten ab dem Finale am dichtesten, danach 45 Minuten abklingend.
+  Tagsüber steigt nichts auf – die Zeitleiste auf den Abend ziehen. Höchstens 2 Lichtblitze pro Sekunde, keine flächigen Blitze.
+  Sobald das Feuerwerk im Zeitraum liegt (beim Laden oder durch Schieben der Zeitleiste), bietet das Modell einen Knopf
+  „Jetzt ansehen“ an: Er springt eine Minute hinter das Finale und fliegt zum Abschussgebiet.
 - **„Bewegung reduzieren“** (Betriebssystem): kein Feuerwerk, die Lichter am Baum leuchten ruhig, der Stern steht still und sprüht keine Funken, das Christkind schwebt ruhig über einem Haus.
 - **Qualitätsstufe:** weniger Lichter und Funken auf „Niedrig“.
 
