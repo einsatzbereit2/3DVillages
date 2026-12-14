@@ -285,12 +285,13 @@
  "event.christkindSub": "Bringt Geschenke zu zufällig gewählten Häusern – Festschmuck im Modell",
  "event.christkindNotice": "{name} ist unterwegs und bringt Geschenke.",
  "event.follow": "Folgen",
- "event.giftHere": "Geschenk zu meinem Standort",
+ "event.giftHere": "Geschenk zu meiner Adresse",
  "event.sendHere": "🎁 Christkind hierher schicken",
  "event.giftDone": "Das Christkind hat ein Geschenk gebracht!",
- "event.gpsNone": "Dieser Browser kann den Standort nicht bestimmen. Suchen Sie Ihre Adresse und schicken Sie das Christkind über die Infokarte.",
- "event.gpsAsk": "Standort wird abgefragt … Er bleibt auf Ihrem Gerät und wird nicht gespeichert.",
- "event.gpsOutside": "Ihr Standort liegt nicht innerhalb von {name}. Suchen Sie eine Adresse und klicken Sie in der Infokarte auf „Christkind hierher schicken“.",
- "event.gpsOnTheWay": "Das Christkind ist auf dem Weg zu Ihnen!",
- "event.gpsDenied": "Kein Standort verfügbar. Suchen Sie Ihre Adresse und schicken Sie das Christkind über die Infokarte."
+ "event.giftHow": "Geben Sie oben Ihre Adresse ein und klicken Sie in der Infokarte auf „Christkind hierher schicken“.",
+ "ui.report": "Fehler melden",
+ "ui.reportSubject": "{title}: Fehler im Modell",
+ "info.report": "Fehler melden",
+ "info.reportSubject": "Fehler im Modell: {what}",
+ "info.reportBody": "Gebäude in OpenStreetMap: {osm}\n\nWas stimmt nicht?\n"
 }

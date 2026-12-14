@@ -142,6 +142,7 @@ Stil und Tageszeit. Zustände: Auto (Betriebssystem) · Hell · Dunkel.
   "ui": {
     "sidebar": "auto",            // auto (Desktop offen, Handy zu) | open | closed
     "mode": "auto",               // auto | light | dark
+    "fehlerMelden": "name@example.at", // E-Mail für „Fehler melden“ (Fußzeile, Infokarte); leer = kein Link
     "legal": {                    // Text oder { "de": …, "en": … }; leer = Link wird nicht angezeigt
       "impressum": "https://…", "datenschutz": { "de": "https://…", "en": "https://…" }
     }

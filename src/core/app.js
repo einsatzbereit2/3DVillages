@@ -26,6 +26,10 @@ import { viewPose, poseAt } from './windrose.js';
 const r1 = (v) => Math.round(v * 10) / 10;
 /** Nur http(s)-Links aus der Konfiguration übernehmen (kein javascript:, data: …). Gegenstück: scripts/lib/sources-page.mjs */
 const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : '');
+/** E-Mail-Adresse für „Fehler melden“ (place.json → <variante>.ui.fehlerMelden); ungültig → '' (Link entfällt) */
+const safeMail = (m) => (typeof m === 'string' && /^[^\s@"'<>?&,;:]+@[^\s@"'<>?&,;:]+\.[a-z]{2,}$/i.test(m.trim()) ? m.trim() : '');
+/** mailto-Link mit Betreff und Text (beides kodiert, damit Sonderzeichen in Adressen nichts kaputt machen) */
+const mailto = (to, subject, body) => `mailto:${to}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 const RELIEF_IDS = ['0', '1', '2', '3'];
 const DEFAULT_RELIEF = '1'; // Natürlich (1×); Überhöhung ist wählbar
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -34,7 +38,8 @@ const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0),
 
 export async function createApp(opts) {
   const { container, dataUrl, mode = 'gemeinde', themes, defaultTheme, messages } = opts;
-  const cfgUi = opts.ui || {}; // place.json → <variante>.ui: { sidebar, mode, legal }
+  const cfgUi = opts.ui || {}; // place.json → <variante>.ui: { sidebar, mode, fehlerMelden, legal }
+  const reportTo = safeMail(cfgUi.fehlerMelden); // „Fehler melden“ nur per E-Mail (keine Formulare, keine Cookies)
   const params = new URLSearchParams(location.search);
   const i18n = createI18n(detectLang(params.get('lang'), navigator.languages || [navigator.language]), messages);
   const { t, tr, pick, nameOf, lang } = i18n;
@@ -103,6 +108,7 @@ export async function createApp(opts) {
     links: [
       { text: t('ui.credit.sources'), href: `quellen.${lang}.html${uiMode === 'auto' ? '' : `?ui=${uiMode}`}` },
       { text: t('ui.credit.news'), href: `neues.${lang}.html${uiMode === 'auto' ? '' : `?ui=${uiMode}`}` },
+      ...(reportTo ? [{ text: t('ui.report'), href: mailto(reportTo, t('ui.reportSubject', { title })) }] : []),
       ...[['ui.impressum', legal.impressum], ['ui.privacy', legal.datenschutz]].map(([k, v]) => ({ text: t(k), href: safeUrl(pick(v)) })).filter((l) => l.href),
     ],
   });
@@ -364,6 +370,7 @@ export async function createApp(opts) {
     const bname = nameOf(b);
     const title = bname || b.a || kind;
     const sub = bname && b.a ? b.a : bname || b.a ? kind : '';
+    const osmUrl = `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`;
     ui.showInfo({
       title, sub,
       rows: [
@@ -374,7 +381,10 @@ export async function createApp(opts) {
         [t('info.elevation'), b.el !== undefined ? t('info.groundElevation', { m: b.el }) : undefined],
         [t('info.levels'), b.lv],
       ],
-      links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: t('info.osm') }],
+      links: [
+        { href: osmUrl, text: t('info.osm') },
+        ...(reportTo ? [{ href: mailto(reportTo, t('info.reportSubject', { what: [title, sub].filter(Boolean).join(', ') }), t('info.reportBody', { osm: osmUrl })), text: t('info.report') }] : []),
+      ],
       // z. B. „Christkind hierher schicken“; nach dem Klick schließt die Infokarte, damit man den Flug sieht
       actions: (eventUI?.buildingActions(world.bcx[idx], world.bcz[idx], b) || []).map((a) => ({ ...a, run: () => { clearSelection(); a.run(); } })),
     });
@@ -505,7 +515,7 @@ export async function createApp(opts) {
   };
   let eventUI = null;
   events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, buildings: data.buildings, i18n, reducedMotion, onStart: (ev, inst) => eventUI.onStart(ev, inst) });
-  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, bounds: world.bounds, placeName: data.name, reducedMotion });
+  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, reducedMotion });
   pickers.push((ray) => { const h = events.pick(ray); return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } }; });
   applyTime();
 

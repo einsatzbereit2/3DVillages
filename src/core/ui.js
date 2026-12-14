@@ -264,9 +264,9 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
     rose: { onPick(fn) { roseCb = fn; } },
     menus: { setHidden: setMenusHidden },
     sidebar: { set: setDrawer },
-    /** Fußzeile: credits/links = [{ text, href }] (nur http/https-Links) */
+    /** Fußzeile: credits/links = [{ text, href }] (http/https-Links in neuem Tab, mailto-Links ohne) */
     setFooter({ credits = [], links = [] }) {
-      const a = (x) => `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.text)}</a>`;
+      const a = (x) => `<a href="${esc(x.href)}"${x.href.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${esc(x.text)}</a>`;
       q('.attrib').innerHTML = [...credits.map(a), ...links.map(a)].join(' · ');
     },
     onSearch(fn) { searchCb = fn; },
@@ -294,10 +294,12 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       const acts = q('.info .actions'); // Knöpfe, z. B. „Christkind hierher schicken“ (Text als textContent, nie als HTML)
       acts.replaceChildren(...actions.map((a) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; b.onclick = a.run; return b; }));
       acts.hidden = !actions.length;
-      q('.info .links').innerHTML = links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(' · ');
+      q('.info .links').innerHTML = links.map((l) => `<a href="${esc(l.href)}"${l.href.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${esc(l.text)}</a>`).join(' · ');
       info.hidden = false;
     },
     hideInfo() { info.hidden = true; },
+    /** Suchfeld fokussieren (z. B. „Geschenk zu meiner Adresse“) */
+    focusSearch() { input.focus(); },
     /** Neuigkeiten in der Seitenleiste: items = [{ id, titel, datum }], href = Seite mit allen Artikeln */
     setNews(items, href, lang) {
       const box = q('.drawer-news');

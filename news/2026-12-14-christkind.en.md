@@ -9,5 +9,5 @@ Until Christmas Day the Christkind, Austria's Christmas angel, is out and about 
 ### Good to know
 - Which house comes next is decided **at random**. Each visit the Christkind flies a different route.
 - It is easiest to see at dusk, when it glows brightest. With the **"Follow"** button in the notice the camera flies along; click the figure to see its info card.
-- **A present for you:** With the angel button next to the north arrow the Christkind flies to your location if you are in Leopoldsdorf. Or search for your address and click "Send the Christkind here" in the info card. Your location stays on your device and is not stored.
+- **A present for you:** Search for your address and click "Send the Christkind here" in the info card. The angel button next to the north arrow ("Present to my address") takes you there too.
 - If "reduce motion" is turned on on your device, the Christkind hovers quietly above one house.

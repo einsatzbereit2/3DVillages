@@ -388,7 +388,7 @@ Wunsch des Nutzers: Icon zum Verfolgen; das Christkind soll per Klick zur GPS-Po
 - **Infokarte/Adresssuche:** funktioniert für alle (auch ohne Standortfreigabe, am PC, für Verwandte anderswo): Adresse suchen → „Christkind hierher schicken“. Dafür kann `ui.showInfo` jetzt Knöpfe (`actions`) anzeigen; Beschriftung als `textContent`.
 - **Ziel:** beim Standort das nächste Wohnhaus im Umkreis von 30 m (Geschenk aufs Dach), sonst der Boden; bei der Infokarte genau dieses Gebäude (jede Art). Danach geht der Zufallsflug weiter.
 - Geschenke landen jetzt auf dem First (`h + rr`), vorher auf der Traufe (sanken bei Satteldächern ein).
-- Hinweis für die Veröffentlichung: Die Datenschutzerklärung der Gemeinde sollte erwähnen, dass die Standortabfrage freiwillig ist und nur im Browser bleibt.
+- Hinweis für die Veröffentlichung: Die Datenschutzerklärung der Gemeinde sollte erwähnen, dass die Standortabfrage freiwillig ist und nur im Browser bleibt. (Überholt, siehe Etappe 50.)
 
 ## Etappe 48 – Christkind: Feinschliff nach erstem Test auf dem Handy
 Rückmeldung des Nutzers nach der Veröffentlichung (0.10.0, Handy):
@@ -402,3 +402,6 @@ Rückmeldung des Nutzers: am Handy fehlen Nordpfeil und Auge, am Desktop die Win
 - **Handy:** Seit Etappe 30 wurden Nordpfeil und Auge bei einer Höhe ≤ 640 px ausgeblendet (gedacht für Querformat). Handys im Hochformat erreichen mit Adress- und Navigationsleiste aber oft genau diese Höhe, daher fehlten sie. Statt auszublenden stehen in niedrigen Ansichten jetzt alle runden Knöpfe in einer Reihe (Nordpfeil, Windrose, Auge, Christkind), die Themenleiste rückt darunter. In höheren Ansichten: Reihe Nordpfeil, Windrose, Christkind; Auge darunter.
 - Geprüft per Playwright bei 1280×760, 412×640, 412×800 und 800×400: keine Überlappungen.
 
+## Etappe 50 – Ohne Standortabfrage, „Fehler melden“ per E-Mail
+- **Geolocation entfernt.** Entscheidung des Nutzers (14.12.2026): Wenn die Standortabfrage eine Datenschutzerklärung braucht, kommt sie raus. Das Modell wird vorerst auf der privaten Website des Nutzers veröffentlicht (22.12.2026), dort soll keine eigene Erklärung dafür nötig sein. Viel geht dabei nicht verloren: Über die Adresssuche und „Christkind hierher schicken“ kommt das Geschenk genauso ans eigene Haus, und das klappt auch am PC und ohne HTTPS. Der Menüpunkt heißt jetzt „Geschenk zu meiner Adresse“ und öffnet die Suche.
+- **„Fehler melden“** wie am 12.12. entschieden nur per `mailto:` (kein Formular, keine Cookies). Adresse in `place.json` unter `<variante>.ui.fehlerMelden` (derzeit nur Gemeinde: merlin@phase-2.info); leer oder ungültig = kein Link. Fußzeile: allgemeiner Betreff. Infokarte: Betreff mit Name/Adresse des Gebäudes, Text mit OSM-Link, damit die Meldung eindeutig ist. `mailto:`-Links öffnen ohne neuen Tab.

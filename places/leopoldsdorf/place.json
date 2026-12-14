@@ -21,6 +21,7 @@
     "ui": {
       "sidebar": "auto",
       "mode": "auto",
+      "fehlerMelden": "merlin@phase-2.info",
       "legal": {
         "impressum": "",
         "datenschutz": ""
