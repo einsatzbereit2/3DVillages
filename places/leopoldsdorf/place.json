@@ -23,8 +23,8 @@
       "mode": "auto",
       "fehlerMelden": "merlin@phase-2.info",
       "legal": {
-        "impressum": "",
-        "datenschutz": ""
+        "impressum": "https://www.phase-2.info/impressum/",
+        "datenschutz": "https://www.phase-2.info/datenschutzerklaerung/"
       }
     }
   },

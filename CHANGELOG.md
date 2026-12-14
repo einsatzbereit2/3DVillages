@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 53 | 14.12.2026 | Impressum und Datenschutzerklärung verlinkt (`place.json` → `gemeinde.ui.legal`): Fußzeile des Modells und Seite „Quellen & Hinweise“ zeigen auf die Seiten der privaten Website www.phase-2.info | – |
 | 52 | 14.12.2026 | Standortabfrage wieder eingebaut (nimmt den GPS-Teil von Etappe 50 zurück): Engel-Menü „Folgen“, „Geschenk zu meinem Standort“, „Geschenk zu meiner Adresse“; „Fehler melden“ und Flugprofil bleiben | Christkind zu sich schicken (wieder mit Standort) |
 | 51 | 14.12.2026 | Christkind-Flugprofil (`events/flugprofil.js`): bis 500 m wie bisher (~24 m/s), längere Strecken sanft beschleunigen, schnell reisen, sanft abbremsen; Dauer wächst nur mit d^0,45 (1 km 29 s statt 42 s, 3 km 47 s statt 125 s) | – |
 | 50 | 14.12.2026 | Standortabfrage (Geolocation) entfernt, damit keine Datenschutzerklärung dafür nötig ist: Engel-Menü „Geschenk zu meiner Adresse“ öffnet die Adresssuche (`ui.focusSearch`). „Fehler melden“ per `mailto:` in Fußzeile und Gebäude-Infokarte (Betreff mit Gebäude, Text mit OSM-Link), Adresse in `place.json` unter `ui.fehlerMelden` | Christkind zu sich schicken (angepasst) |
