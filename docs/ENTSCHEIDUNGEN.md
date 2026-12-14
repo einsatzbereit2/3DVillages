@@ -396,3 +396,9 @@ Rückmeldung des Nutzers nach der Veröffentlichung (0.10.0, Handy):
 - **Folgen von hinten** und mit mehr Abstand: Die Kamera gleitet an einen Punkt 190 m hinter (entgegen der Flugrichtung, `heading`) und 125 m über der Figur; Ziel und Kamera werden getrennt weich nachgezogen, so schwenkt die Ansicht bei jedem neuen Ziel sanft herum. Vorher: fester Blickwinkel, 170 m.
 - Meldung bei Standort außerhalb: „Ihr Standort liegt nicht innerhalb von {Ort}“ (Ortsname aus `scene.json`).
 
+## Etappe 49 – Runde Knöpfe oben rechts
+Rückmeldung des Nutzers: am Handy fehlen Nordpfeil und Auge, am Desktop die Windrose.
+- **Desktop:** Der Christkind-Knopf (Etappe 47) lag auf `right: 72px` – genau über der Windrose (Etappe 30). Jetzt links daneben (14 + 2 × 56 px).
+- **Handy:** Seit Etappe 30 wurden Nordpfeil und Auge bei einer Höhe ≤ 640 px ausgeblendet (gedacht für Querformat). Handys im Hochformat erreichen mit Adress- und Navigationsleiste aber oft genau diese Höhe, daher fehlten sie. Statt auszublenden stehen in niedrigen Ansichten jetzt alle runden Knöpfe in einer Reihe (Nordpfeil, Windrose, Auge, Christkind), die Themenleiste rückt darunter. In höheren Ansichten: Reihe Nordpfeil, Windrose, Christkind; Auge darunter.
+- Geprüft per Playwright bei 1280×760, 412×640, 412×800 und 800×400: keine Überlappungen.
+

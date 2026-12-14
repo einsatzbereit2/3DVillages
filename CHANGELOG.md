@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 49 | 14.12.2026 | Knöpfe oben rechts: Christkind-Knopf verdeckte am Desktop die Windrose und am Handy den Platz der Windrose; am Handy (Höhe ≤ 640 px, also auch Hochformat mit Browserleisten) waren Nordpfeil und Auge ausgeblendet – jetzt alle in einer Reihe | Nordpfeil und „Ausblenden“ wieder am Handy |
 | 48 | 14.12.2026 | Christkind: Infokarte schließt nach „hierher schicken“, Kamera folgt von hinten (190 m dahinter, 125 m darüber), Standort-Meldung nennt den Ort | – |
 | 47 | 14.12.2026 | Engel-Knopf neben dem Nordpfeil (Folgen, Geschenk zu meinem Standort per Geolocation, nur im Ausschnitt), „Christkind hierher schicken“ in der Gebäude-Infokarte (`showInfo` mit `actions`), Geschenke landen auf dem First | Christkind zu sich schicken |
 | 46 | 14.12.2026 | Feuerwerk 30.12.–2.1. an allen Abenden (nur bei Dunkelheit, Finale Silvester 0:00), Christkind bis 25.12. und 10 m groß, Hinweise beim Start eines Ereignisses mit „Folgen“ (Kamera fliegt mit) bzw. „Jetzt ansehen“ (`events/ui.js`), Dev-Server lädt `events.json`/`place.json` bei Änderung neu | Christkind folgen, Feuerwerk an mehreren Abenden |
