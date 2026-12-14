@@ -360,3 +360,8 @@ Wunsch des Nutzers: zu Weihnachten ein beleuchteter Christbaum, zu Neujahr ein F
 - **Test-Standort:** Der Baum steht vorerst auf dem Feld bei 48.110852, 16.391940 (Wunsch des Nutzers zum Testen). Den echten Standort trägt die Gemeinde in `events.json` ein.
 - Grenzen: nur mit Software-Grafik (Headless) geprüft, nicht auf echter GPU oder am Handy; Größen (Baum 16 m, Feuerwerk 110–190 m Höhe) sind Schätzwerte für die Lesbarkeit im Miniaturmaßstab.
 
+## Etappe 44 – Name „Unser Leopoldsdorf“
+- Die Gemeinde-Version heißt „Unser Leopoldsdorf“ (Wunsch des Nutzers). „Little Leopoldsdorf“ lehnte sich zu stark an „Little Graz“ an; der neue Name ist eigenständig und stellt die Bürger in den Mittelpunkt. Er gilt in beiden Sprachen (Eigenname).
+- Die Feuerwehr-Version heißt weiter „Ortsmodell Leopoldsdorf“, damit man die beiden nicht verwechselt.
+- Geändert wird nur `gemeinde.title` in `places/leopoldsdorf/place.json`; Kopfleiste, Browser-Tab, Neuigkeiten- und Quellenseite übernehmen ihn von dort.
+

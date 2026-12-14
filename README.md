@@ -1,4 +1,4 @@
-# Little Leopoldsdorf – 3D-Ortsmodell (2333)
+# Unser Leopoldsdorf – 3D-Ortsmodell (2333)
 
 Ein Ortsmodell im Stil von [Little Graz](https://littlegraz.at): eigene 3D-Engine auf Basis von three.js, gespeist aus OpenStreetMap-Daten, komplett statisch auslieferbar (kein Backend, keine Cookies, keine Tracker, keine Fremdserver).
 
