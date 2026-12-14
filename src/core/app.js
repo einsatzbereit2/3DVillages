@@ -527,7 +527,7 @@ export async function createApp(opts) {
       applyTime();
     }
     stepTween(now);
-    if (world.terrain) { // Kamerafokus folgt dem Gelände (weich)
+    if (world.terrain && !eventUI?.following) { // Kamerafokus folgt dem Gelände (weich); beim „Folgen“ nicht
       const dy = (world.heightAt(controls.target.x, controls.target.z) * world.relief - controls.target.y) * 0.12;
       controls.target.y += dy; camera.position.y += dy;
     }

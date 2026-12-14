@@ -44,7 +44,7 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
       if (!follow.obj.parent) { follow = null; return; } // Ereignis vorbei
       const p = follow.target, off = camera.position.clone().sub(controls.target);
       off.setLength(off.length() + (170 - off.length()) * 0.04); // langsam auf ~170 m heranzoomen
-      controls.target.lerp(p, 0.08);
+      controls.target.lerp(p, 0.08); // Fokus auf die Figur selbst (nicht den Boden darunter), damit sie in der Bildmitte bleibt
       camera.position.copy(controls.target).add(off);
     },
     get following() { return !!follow; },
