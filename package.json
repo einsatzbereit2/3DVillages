@@ -1,6 +1,6 @@
 {
   "name": "leopoldsdorf-3d",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "private": true,
   "type": "module",
   "description": "Little-Graz-artiges 3D-Ortsmodell (Start: Leopoldsdorf, 2333): getrennte Builds für Gemeinde (öffentlich) und Feuerwehr (intern), mehrere Orte möglich",

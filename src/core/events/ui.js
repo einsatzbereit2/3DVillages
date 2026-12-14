@@ -1,9 +1,10 @@
 // Bedienung rund um Ereignisse:
 // - Hinweise beim Start eines Ereignisses („Folgen“, „Jetzt ansehen“), je Ereignis einmal pro Besuch
-// - Christkind-Knopf neben dem Nordpfeil (nur solange es unterwegs ist) mit Menü: folgen / Geschenk zu meiner Adresse (→ Adresssuche)
+// - Christkind-Knopf neben dem Nordpfeil (nur solange es unterwegs ist) mit Menü: folgen / Geschenk zu meinem Standort / Geschenk zu meiner Adresse (→ Adresssuche)
 // - „Christkind hierher schicken“ in der Infokarte eines Gebäudes (auch nach der Adresssuche)
 // - Kamera-Verfolgung; Mausbewegung beendet sie
-// Datenschutz: keine Standortabfrage (Geolocation), seit Etappe 50 bewusst entfernt; das Geschenk läuft nur über Adresssuche und Infokarte.
+// Datenschutz: Der Standort wird nur nach Klick abgefragt (Browser fragt zusätzlich), nur im Browser verwendet, nicht gesendet und
+// nicht gespeichert (Etappe 52; in der Datenschutzerklärung beschrieben). Braucht HTTPS.
 import * as THREE from 'three';
 import { wallMinutes } from '../events.js';
 
@@ -19,8 +20,10 @@ const ANGEL = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true
  * @param o.setWallTime (Wanduhr-Minuten) → Zeitleiste dorthin stellen
  * @param o.flyTo       (x, z, Abstand) → Kamera dorthin fliegen
  * @param o.toXZ        Ort { lat, lon } → [x, z]
+ * @param o.bounds      Ausschnitt in Metern { minX, maxX, minZ, maxZ } (für „liegt der Standort im Ort?“)
+ * @param o.placeName   Name des Orts für Meldungen
  */
-export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ, reducedMotion }) {
+export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ, bounds, placeName = '', reducedMotion }) {
   const { t, pick } = i18n;
   const shown = new Set();
   let follow = null;   // verfolgter Baustein (hat .target)
@@ -35,7 +38,11 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
   const menu = document.createElement('div');
   menu.className = 'eventmenu card'; menu.hidden = true; menu.setAttribute('role', 'menu');
   const item = (label, run) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; b.onclick = () => { closeMenu(); run(); }; return b; };
-  menu.append(item(t('event.follow'), () => startFollow()), item(t('event.giftHere'), () => giftByAddress()));
+  menu.append(
+    item(t('event.follow'), () => startFollow()),
+    item(t('event.giftHere'), () => giftToMe()),
+    item(t('event.giftAddress'), () => giftByAddress()),
+  );
   ui.el.append(btn, menu);
   const closeMenu = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   btn.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button').focus(); });
@@ -52,6 +59,20 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
     if (!angel) return;
     setFollow(angel);
     angel.sendTo(x, z, building, () => ui.notice(t('event.giftDone'), null, 6000));
+  }
+
+  /** Geschenk zum Gerätestandort: nur nach Klick, nur im Ausschnitt; nächstes Wohnhaus ≤ 30 m (sendTo), sonst Boden */
+  function giftToMe() {
+    if (!angel) return;
+    if (!navigator.geolocation) { ui.notice(t('event.gpsNone'), null, 10000); return; }
+    ui.notice(t('event.gpsAsk'), null, 8000);
+    navigator.geolocation.getCurrentPosition((p) => {
+      const [x, z] = toXZ({ lat: p.coords.latitude, lon: p.coords.longitude });
+      const inside = x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+      if (!inside) { ui.notice(t('event.gpsOutside', { name: placeName }), null, 14000); return; }
+      ui.notice(t('event.gpsOnTheWay'), null, 6000);
+      send(x, z, null);
+    }, () => ui.notice(t('event.gpsDenied'), null, 12000), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
   /** Geschenk zur eigenen Adresse: Suchfeld öffnen, den Rest erledigt „Christkind hierher schicken“ in der Infokarte */

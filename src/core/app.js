@@ -515,7 +515,7 @@ export async function createApp(opts) {
   };
   let eventUI = null;
   events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, buildings: data.buildings, i18n, reducedMotion, onStart: (ev, inst) => eventUI.onStart(ev, inst) });
-  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, reducedMotion });
+  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, bounds: world.bounds, placeName: data.name, reducedMotion });
   pickers.push((ray) => { const h = events.pick(ray); return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } }; });
   applyTime();
 

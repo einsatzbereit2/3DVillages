@@ -77,8 +77,13 @@ Breite und Länge (z. B. `48.110852, 16.391940`), oder die Adresszeile enthält 
   fliegt mit, bis man die Karte mit der Maus bewegt.
   Solange das Christkind unterwegs ist, gibt es links neben dem Nordpfeil einen **Engel-Knopf** mit Menü:
   - **Folgen** (wie oben; die Kamera bleibt hinter und über der Figur und schwenkt bei jedem neuen Ziel mit),
+  - **Geschenk zu meinem Standort:** fragt nach Klick den Standort des Geräts ab (GPS/Browser). Liegt er im Ausschnitt,
+    fliegt das Christkind hin (auf das nächste Wohnhaus im Umkreis von 30 m, sonst auf den Boden), wirft ein Geschenk ab
+    und fliegt danach wieder zufällig weiter. Außerhalb des Ausschnitts kommt ein Hinweis auf die Adresssuche.
+    Der Standort bleibt im Browser: nicht gesendet, nicht gespeichert. Auf der Website braucht das HTTPS.
+    In der Datenschutzerklärung der Website ist das beschrieben (Etappe 52).
   - **Geschenk zu meiner Adresse:** setzt den Cursor ins Suchfeld und erklärt kurz, wie es weitergeht (Adresse suchen,
-    dann „Christkind hierher schicken“). Eine Standortabfrage (GPS) gibt es seit Etappe 50 bewusst nicht mehr.
+    dann „Christkind hierher schicken“).
   In der Infokarte jedes Gebäudes (auch nach der Adresssuche) gibt es **„Christkind hierher schicken“**; danach schließt
   die Infokarte und die Kamera folgt.
 - **Feuerwerk:** lautlos und **nur bei Dunkelheit** (Sonnenstand). Im ganzen Zeitraum abends und nachts vereinzelte
