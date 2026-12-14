@@ -42,7 +42,7 @@ Außerhalb ihres Zeitraums tun Einträge nichts. Alte Einträge dürfen als Arch
 ### Optionen
 | Modul | Option | Bedeutung |
 |---|---|---|
-| `christbaum` | `hoehe` | Höhe in Metern (6–40, Standard 16) |
+| `christbaum` | `hoehe` | Höhe in Metern (6–80, Standard 16; Leopoldsdorf-Test: 64) |
 | `feuerwerk` | `finale` | Zeitpunkt des Höhepunkts, muss im Zeitraum liegen (Standard: Mitte des Zeitraums) |
 | `feuerwerk` | `radius` | Abschussgebiet um `ort` in Metern (30–1500, Standard 250) |
 
@@ -60,13 +60,15 @@ Breite und Länge (z. B. `48.110852, 16.391940`), oder die Adresszeile enthält 
   Mit `&cam=x,z,abstand` lässt sich die Ansicht dazu wählen.
 
 ## Verhalten im Modell
-- **Christbaum:** Tanne mit Stern und Kugeln. Die Lichterkette geht in der Dämmerung an (Sonne unter etwa −3° bis +2°,
-  weich überblendet), funkelt langsam (unter 1 Hz) und wirft nachts einen warmen Schein auf den Boden.
+- **Christbaum:** Tanne mit Kugeln und Lichterkette, oben ein fünfzackiger Stern, der sich langsam dreht (eine Umdrehung
+  in etwa 7 s) und Lichtfunken sprüht. Die Lichter leuchten tagsüber schwach und werden in der Dämmerung hell (Sonne unter
+  etwa −3° bis +2°, weich überblendet). Helle Lichtwellen laufen langsam die Kette hinunter, dazu leises Funkeln
+  (unter 1 Hz). Nachts liegt ein warmer Schein am Boden.
   Klick auf den Baum: Infokarte mit Titel und Zeitraum.
 - **Feuerwerk:** lautlos. Ab Beginn vereinzelte Raketen, in den 10 Minuten vor dem Finale mehr, in den 4 Minuten ab dem
   Finale am dichtesten, danach abklingend. Höchstens 2 Lichtblitze pro Sekunde, keine flächigen Blitze.
   Am Tag des Feuerwerks und bis zum Mittag danach bietet das Modell einen Knopf „Jetzt ansehen“ an.
-- **„Bewegung reduzieren“** (Betriebssystem): kein Feuerwerk, die Lichter am Baum leuchten ruhig.
+- **„Bewegung reduzieren“** (Betriebssystem): kein Feuerwerk, die Lichter am Baum leuchten ruhig, der Stern steht still und sprüht keine Funken.
 - **Qualitätsstufe:** weniger Lichter und Funken auf „Niedrig“.
 
 ## Neues Modul anlegen (für Entwickler)
