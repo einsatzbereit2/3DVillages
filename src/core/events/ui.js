@@ -51,7 +51,7 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
 
   const setFollow = (inst) => { follow = inst; btn.classList.toggle('on', !!inst); };
   controls.addEventListener('start', () => setFollow(null));
-  const startFollow = () => { if (angel) setFollow(angel); };
+  const startFollow = () => { if (angel) { ui.hideNotice(); setFollow(angel); } };
   const later = (fn) => setTimeout(fn, 1200); // nach dem Ladebildschirm
 
   /** Christkind zu (x, z) schicken, mitfliegen, nach dem Abwurf kurz Bescheid geben */
@@ -104,7 +104,7 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
     },
     /** Knöpfe für die Infokarte eines Gebäudes (Mittelpunkt x, z; Gebäudedaten mit p und h) */
     buildingActions(x, z, b) {
-      return angel ? [{ label: t('event.sendHere'), run: () => send(x, z, b) }] : [];
+      return angel ? [{ label: t('event.sendHere'), run: () => { ui.hideNotice(); send(x, z, b); } }] : []; // Hinweis (z. B. „Adresse eingeben …“) ist erledigt
     },
     /** Jedes Bild vor controls.update(): Kamera weich hinter dem verfolgten Baustein herziehen */
     frame() {

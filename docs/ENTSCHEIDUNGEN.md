@@ -421,3 +421,9 @@ Wunsch des Nutzers: Bei „Christkind hierher schicken“ über eine weite Strec
 - Das Modell wird auf der privaten Website des Nutzers veröffentlicht (geplant unter `unserleopoldsdorf.phase-2.info`). Impressum (Offenlegung nach § 25 MedienG) und Datenschutzerklärung müssen von dort ständig leicht erreichbar sein. Sie liegen als WordPress-Seiten auf `www.phase-2.info` und beschreiben Blog und Modell gemeinsam (eine Quelle statt zweier Fassungen).
 - Links in `place.json` unter `gemeinde.ui.legal`: `https://www.phase-2.info/impressum/` und `https://www.phase-2.info/datenschutzerklaerung/`. Die Impressum-Seite hieß in WordPress noch `beispiel-seite`; der Nutzer stellt den Permalink auf `impressum` um.
 - Feuerwehr-Version bleibt ohne diese Links (intern).
+
+## Etappe 54 – Hinweis schließt beim Losschicken
+Rückmeldung des Nutzers (Handy, live): Nach „Christkind hierher schicken“ blieb oben der Hinweis „Adresse eingeben …“ stehen und verdeckte Nordpfeil-Reihe und Bild.
+- `ui.hideNotice()` schließt den Hinweis sofort; aufgerufen bei „Christkind hierher schicken“ und bei „Folgen“. Die Meldung „Geschenk gebracht“ nach dem Abwurf erscheint weiter.
+- Handy: Der Hinweis sitzt jetzt unter der Reihe der runden Knöpfe (statt über ihr) und links der Themenleiste; der Text nimmt die Breite (`.msg` flex), das × bleibt in derselben Zeile.
+

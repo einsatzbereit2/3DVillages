@@ -319,6 +319,8 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       clearTimeout(n._timer);
       if (timeoutMs) n._timer = setTimeout(() => (n.hidden = true), timeoutMs);
     },
+    /** Hinweis sofort schließen (z. B. wenn die beschriebene Aktion ausgeführt wurde) */
+    hideNotice() { const n = q('.notice'); clearTimeout(n._timer); n.hidden = true; },
     time: { slider: q('.slider'), clock: q('.clock'), date: q('.date'), play: q('.play'), sky: q('.timebar .sky') },
     setLoading(msg) { q('.loading .msg').textContent = msg; },
     hideLoading() { const l = q('.loading'); l.classList.add('done'); setTimeout(() => l.remove(), 800); },
