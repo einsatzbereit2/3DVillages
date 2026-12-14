@@ -73,7 +73,8 @@ Im Browser **mit Strg+Shift+R** (Cache umgehen) öffnen: `https://www.phase-2.in
 - [ ] Seite lädt über **HTTPS**, Modell erscheint, kein Dauer-Ladebalken.
 - [ ] F12 → Konsole: keine roten Fehler. F12 → Netzwerk: nur Anfragen an `phase-2.info`, **keine fremden Server**, keine Cookies (Anwendung → Cookies leer).
 - [ ] Unten rechts: © OpenStreetMap-Mitwirkende, © BEV (Laserscan), „Quellen & Hinweise“, „What's new“.
-- [ ] „What's new“ zeigt den Artikel „Bäche, Brücken und Straßen“.
+- [ ] „What's new“ zeigt die neuesten Artikel (ab 0.10.0: „Das Christkind fliegt über den Ort“, „Weihnachtsbaum und Silvesterfeuerwerk“).
+- [ ] Ereignisse (ab 0.10.0, nur in ihrem Zeitraum): Weihnachtsbaum steht und leuchtet abends; Hinweis „Christkind ist unterwegs“ → „Folgen“; Engel-Knopf neben dem Nordpfeil → „Geschenk zu meinem Standort“ fragt nach dem Standort (nur über HTTPS); Infokarte eines Hauses → „Christkind hierher schicken“. Feuerwerk testen mit `?d=2027-01-01&t=00%3A01`. Übersicht: `npm run events`.
 - [ ] Startansicht „Natürlich (1×)“, Umschalten auf 2× funktioniert.
 - [ ] Bach unter einer Brücke, Rohr-Eingang bei den Autobahn-Auffahrten, Straßen ohne fehlende Ecken.
 - [ ] Handy (oder Browser auf 390 px Breite): Bedienelemente erreichbar.
@@ -86,8 +87,8 @@ Im Browser **mit Strg+Shift+R** (Cache umgehen) öffnen: `https://www.phase-2.in
 
 ## 9. Abschluss
 ```bash
-git tag -a v0.7.14 -m "Veröffentlicht 2026-12-13"   # Version aus package.json
-git push origin v0.7.14
+git tag -a v0.10.0 -m "Veröffentlicht JJJJ-MM-TT"   # Version aus package.json
+git push origin v0.10.0
 ```
 Im `CHANGELOG.md` die Veröffentlichung vermerken (Datum, Version).
 
@@ -104,5 +105,6 @@ Im `CHANGELOG.md` die Veröffentlichung vermerken (Datum, Version).
 
 ## Rechtliches (vor einer größeren Verbreitung)
 - Impressum und Datenschutz: Links in `places/leopoldsdorf/place.json` unter `ui.legal`; Texte von der Gemeinde prüfen lassen (Claude ist keine Rechtsberatung).
+- Ab 0.10.0 gibt es eine freiwillige Standortabfrage (Christkind „Geschenk zu meinem Standort“). Sie bleibt im Browser; die Datenschutzerklärung sollte sie trotzdem erwähnen.
 - OSM-Hinweis (ODbL) und BEV-Quellenangabe (CC BY 4.0) müssen sichtbar bleiben.
 - Hinweis „künstlerische Darstellung, kein amtlicher Plan; nicht für Einsatzentscheidungen“ nicht entfernen.

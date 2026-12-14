@@ -2,7 +2,7 @@
   {
     "id": "christbaum-2026",
     "modul": "christbaum",
-    "titel": { "de": "Weihnachtsbaum (Test-Standort)", "en": "Christmas tree (test location)" },
+    "titel": { "de": "Weihnachtsbaum", "en": "Christmas tree" },
     "zeitraum": { "von": "2026-12-14", "bis": "2027-01-07" },
     "optionen": { "hoehe": 64 },
     "ort": { "lat": 48.110852, "lon": 16.39194 },
