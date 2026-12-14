@@ -280,5 +280,7 @@
  "event.decoration": "Festschmuck im Modell – zeitlich begrenzt",
  "event.period": "Zu sehen",
  "event.fireworkNotice": "{name}: Um Mitternacht gibt es ein Feuerwerk über dem Ort.",
- "event.fireworkGo": "Jetzt ansehen"
+ "event.fireworkGo": "Jetzt ansehen",
+ "event.christkind": "Christkind",
+ "event.christkindSub": "Bringt Geschenke zu zufällig gewählten Häusern – Festschmuck im Modell"
 }

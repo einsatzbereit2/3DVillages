@@ -9,6 +9,13 @@
     "varianten": ["gemeinde", "feuerwehr"]
   },
   {
+    "id": "christkind-2026",
+    "modul": "christkind",
+    "titel": { "de": "Christkind", "en": "Christkind (Christmas angel)" },
+    "zeitraum": { "von": "2026-12-14", "bis": "2026-12-26" },
+    "varianten": ["gemeinde", "feuerwehr"]
+  },
+  {
     "id": "silvester-2026",
     "modul": "feuerwerk",
     "titel": { "de": "Silvesterfeuerwerk", "en": "New Year's fireworks" },

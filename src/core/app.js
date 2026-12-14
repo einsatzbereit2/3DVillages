@@ -493,7 +493,7 @@ export async function createApp(opts) {
   });
 
   // ---------- Ereignisse (Weihnachtsbaum, Feuerwerk …) aus places/<ort>/events.json ----------
-  events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, i18n, reducedMotion });
+  events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, buildings: data.buildings, i18n, reducedMotion });
   pickers.push((ray) => { const h = events.pick(ray); return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } }; });
   // Am Tag eines Feuerwerks (und am Morgen danach) einen Knopf anbieten, der direkt zum Höhepunkt springt
   for (const hl of events.highlights(modelMinutes(now, now.getHours() * 60 + now.getMinutes())).slice(0, 1)) {

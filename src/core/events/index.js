@@ -6,6 +6,7 @@ import { isActive, wallMinutes } from '../events.js';
 const LOADERS = {
   christbaum: () => import('./christbaum.js'),
   feuerwerk: () => import('./feuerwerk.js'),
+  christkind: () => import('./christkind.js'),
 };
 
 /**
@@ -13,10 +14,11 @@ const LOADERS = {
  * @param o.events     Einträge aus __PLACE__.events (bereits geprüft und auf die Variante gefiltert)
  * @param o.origin     data.origin ({ lat, lon }) – Mitte des Ausschnitts
  * @param o.world      für heightAt, relief und center
+ * @param o.buildings  data.buildings (für das Christkind: Wohnhäuser als Ziele)
  * @param o.i18n       Texte
  * @param o.reducedMotion  „Bewegung reduzieren“ im Betriebssystem
  */
-export function createEvents({ scene, events = [], origin, world, i18n, reducedMotion = false }) {
+export function createEvents({ scene, events = [], origin, world, buildings = [], i18n, reducedMotion = false }) {
   const kx = 111320 * Math.cos((origin.lat * Math.PI) / 180), kz = 110574; // wie scripts/lib/geo.mjs
   const toXZ = (o) => (o ? [(o.lon - origin.lon) * kx, -(o.lat - origin.lat) * kz] : [world.center.x, world.center.z]);
   const groundY = (x, z) => world.heightAt(x, z) * world.relief;
@@ -37,7 +39,7 @@ export function createEvents({ scene, events = [], origin, world, i18n, reducedM
       const mod = await LOADERS[ev.modul]();
       if (running.get(ev.id) !== entry) return; // inzwischen wieder ausgeschaltet
       const [x, z] = toXZ(ev.ort);
-      entry.inst = mod.create({ ev, x, z, groundY, toXZ, i18n, reducedMotion, quality });
+      entry.inst = mod.create({ ev, x, z, groundY, toXZ, buildings, i18n, reducedMotion, quality });
       entry.inst.setNight?.(night);
       entry.inst.setTime?.(nowMin);
       scene.add(entry.inst.obj);

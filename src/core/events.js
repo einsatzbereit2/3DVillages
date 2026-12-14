@@ -10,6 +10,7 @@
 export const MODULES = {
   christbaum: { needsOrt: true },
   feuerwerk: { needsOrt: false },
+  christkind: { needsOrt: false },
 };
 export const VARIANTS = ['gemeinde', 'feuerwehr'];
 

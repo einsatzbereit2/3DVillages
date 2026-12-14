@@ -79,3 +79,17 @@ test('places/*/events.json sind gültig', () => {
     assert.deepEqual(parseEvents(JSON.parse(fs.readFileSync(file, 'utf8')), place.bbox).errors, [], file);
   }
 });
+
+test('Christkind: nur Wohnhäuser, nächstes Ziel 80–450 m entfernt und nicht kürzlich besucht', async () => {
+  const { homesFrom, pickNext } = await import('../src/core/events/christkind.js');
+  const sq = (x, z, l) => ({ l, h: 7, p: [x, z, x + 10, z, x + 10, z + 10, x, z + 10] });
+  const homes = homesFrom([sq(0, 0, 'house'), sq(200, 0, 'house'), sq(300, 0, 'apartments'), sq(30, 0, 'house'), sq(2000, 0, 'house'), sq(100, 0, 'church'), sq(150, 0, 'garage')]);
+  assert.equal(homes.length, 5); // Kirche und Garage fallen weg
+  assert.deepEqual([homes[0].x, homes[0].z], [5, 5]);
+  let seed = 1; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 50; i++) {
+    const n = pickNext(homes, homes[0], [homes[1]], rand);
+    assert.equal(n, homes[2]); // einziges Haus im Bereich, das nicht kürzlich besucht wurde
+  }
+  assert.ok(homes.includes(pickNext(homes, homes[0], homes.slice(1), rand))); // nichts passt: trotzdem irgendein Haus
+});

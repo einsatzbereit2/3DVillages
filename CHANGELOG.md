@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 45 | 14.12.2026 | Ereignis-Baustein `christkind`: leuchtende Engelsfigur fliegt zu zufällig gewählten Wohnhäusern und wirft Geschenke ab (Glitzerspur, Flügelschlag); Eintrag 14.–26.12. | Das Christkind fliegt über den Ort |
 | 44 | 14.12.2026 | Name der Gemeinde-Version: „Unser Leopoldsdorf“ statt „Little Leopoldsdorf“ (`place.json`, README) | – |
 | 43 | 14.12.2026 | Ereignisse mit Zeitraum: `places/<ort>/events.json` (geprüft beim Build, `npm run events`), Bausteine Weihnachtsbaum (Lauflichter, drehender Stern mit Funken, hell ab Dämmerung) und Silvesterfeuerwerk (GPU-Funken, Knopf „Jetzt ansehen“), nur bei Bedarf geladen; `?d=JJJJ-MM-TT` | Weihnachtsbaum und Silvesterfeuerwerk |
 | 42 | 13.12.2026 | Start mit Überhöhung 1× (Natürlich); unplausible Laser-Gebäudehöhen werden durch OSM-Schätzung ersetzt | Gebäudehöhen stimmen besser |

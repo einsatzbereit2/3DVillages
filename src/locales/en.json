@@ -280,5 +280,7 @@
  "event.decoration": "Seasonal decoration in the model – for a limited time",
  "event.period": "On display",
  "event.fireworkNotice": "{name}: fireworks over the town at midnight.",
- "event.fireworkGo": "Watch now"
+ "event.fireworkGo": "Watch now",
+ "event.christkind": "Christkind",
+ "event.christkindSub": "Brings presents to randomly chosen houses – seasonal decoration in the model"
 }

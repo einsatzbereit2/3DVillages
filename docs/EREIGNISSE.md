@@ -26,7 +26,7 @@ Außerhalb ihres Zeitraums tun Einträge nichts. Alte Einträge dürfen als Arch
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `id` | ja | eindeutiger Name: Kleinbuchstaben, Ziffern, Bindestrich |
-| `modul` | ja | welcher Baustein gezeigt wird: `christbaum`, `feuerwerk` |
+| `modul` | ja | welcher Baustein gezeigt wird: `christbaum`, `christkind`, `feuerwerk` |
 | `titel` | nein | Text für die Infokarte, als Text oder `{ "de": …, "en": … }` |
 | `zeitraum.von` / `zeitraum.bis` | ja | Beginn und Ende, **beide einschließlich** |
 | `ort` | beim Christbaum | Standort (`lat`, `lon`), muss im Ortsausschnitt liegen. Beim Feuerwerk die Mitte des Abschussgebiets (ohne Angabe: Ortsmitte) |
@@ -43,6 +43,7 @@ Außerhalb ihres Zeitraums tun Einträge nichts. Alte Einträge dürfen als Arch
 | Modul | Option | Bedeutung |
 |---|---|---|
 | `christbaum` | `hoehe` | Höhe in Metern (6–80, Standard 16; Leopoldsdorf-Test: 64) |
+| `christkind` | `groesse` | Höhe der Figur in Metern (2–20, Standard 7) |
 | `feuerwerk` | `finale` | Zeitpunkt des Höhepunkts, muss im Zeitraum liegen (Standard: Mitte des Zeitraums) |
 | `feuerwerk` | `radius` | Abschussgebiet um `ort` in Metern (30–1500, Standard 250) |
 
@@ -65,10 +66,15 @@ Breite und Länge (z. B. `48.110852, 16.391940`), oder die Adresszeile enthält 
   etwa −3° bis +2°, weich überblendet). Helle Lichtwellen laufen langsam die Kette hinunter, dazu leises Funkeln
   (unter 1 Hz). Nachts liegt ein warmer Schein am Boden.
   Klick auf den Baum: Infokarte mit Titel und Zeitraum.
+- **Christkind:** eine leuchtende Engelsfigur mit Heiligenschein und schlagenden Flügeln fliegt in einem Bogen über die
+  Dächer von Haus zu Haus, zieht eine Glitzerspur hinter sich her und lässt über jedem Dach ein Geschenk fallen. Das
+  Geschenk bleibt 25 s auf dem Dach liegen. Das nächste Haus wählt der Zufallsgenerator unter den Wohnhäusern
+  (OSM `house`, `apartments`, `residential`, `detached` …), 80–450 m entfernt, nicht eines der letzten 12. Kein `ort` nötig.
+  Klick auf die Figur: Infokarte.
 - **Feuerwerk:** lautlos. Ab Beginn vereinzelte Raketen, in den 10 Minuten vor dem Finale mehr, in den 4 Minuten ab dem
   Finale am dichtesten, danach abklingend. Höchstens 2 Lichtblitze pro Sekunde, keine flächigen Blitze.
   Am Tag des Feuerwerks und bis zum Mittag danach bietet das Modell einen Knopf „Jetzt ansehen“ an.
-- **„Bewegung reduzieren“** (Betriebssystem): kein Feuerwerk, die Lichter am Baum leuchten ruhig, der Stern steht still und sprüht keine Funken.
+- **„Bewegung reduzieren“** (Betriebssystem): kein Feuerwerk, die Lichter am Baum leuchten ruhig, der Stern steht still und sprüht keine Funken, das Christkind schwebt ruhig über einem Haus.
 - **Qualitätsstufe:** weniger Lichter und Funken auf „Niedrig“.
 
 ## Neues Modul anlegen (für Entwickler)

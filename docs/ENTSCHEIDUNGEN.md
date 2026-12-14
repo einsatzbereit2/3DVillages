@@ -365,3 +365,12 @@ Wunsch des Nutzers: zu Weihnachten ein beleuchteter Christbaum, zu Neujahr ein F
 - Die Feuerwehr-Version heißt weiter „Ortsmodell Leopoldsdorf“, damit man die beiden nicht verwechselt.
 - Geändert wird nur `gemeinde.title` in `places/leopoldsdorf/place.json`; Kopfleiste, Browser-Tab, Neuigkeiten- und Quellenseite übernehmen ihn von dort.
 
+## Etappe 45 – Christkind
+Wunsch des Nutzers: ein leuchtendes Christkind, das animiert von Haus zu Haus fliegt und Geschenke abwirft; Häuser per Zufall.
+- **Neuer Baustein** `christkind` im bestehenden Ereignis-System (Etappe 43), konfiguriert in `events.json`, ohne `ort`. Aufgeteilt in Figur (`christkind-figur.js`), Glitzerspur (`christkind-spur.js`), Geschenke (`geschenke.js`) und Flugsteuerung (`christkind.js`).
+- **Ziele:** nur Wohnhäuser aus `data.buildings` (Kategorie `l`), damit keine Geschenke auf Kirche, Feuerwehrhaus oder Garagen fallen. Zufällig, 80–450 m entfernt (sichtbare, nicht endlos lange Flüge), nicht eines der letzten 12. `Math.random`, nicht gespeichert – bei jedem Besuch eine andere Route. Ein Geschenk auf einem Dach sagt nichts über die Bewohner; die Infokarte nennt die Häuser „zufällig gewählt“.
+- **Flug:** sanftes Anfahren/Abbremsen, Bogen über die Dächer (18 m + 6 % der Strecke), 24 m/s, 1,4 s Schweben, Geschenk fällt mit Schwerkraft auf die Dachoberkante (tiefster Geländepunkt + Gebäudehöhe, wie `world.js`), bleibt 25 s, höchstens 10 gleichzeitig. Die Flugbahn weicht dem Christbaum nicht aus.
+- **Figur** 7 m hoch (bewusst übergroß wie der Baum), leuchtet selbst (emissive, nachts stärker) plus weicher Schein. Spur als Ringspeicher mit Teil-Uploads.
+- **Bewegung reduzieren:** kein Flug, keine Geschenke, keine Spur, Flügel still.
+- Grenzen: mit Demodaten und Software-Grafik geprüft. Bei großem Abstand ist die Figur klein; eine Funktion „Christkind folgen“ wäre ein möglicher nächster Schritt.
+
