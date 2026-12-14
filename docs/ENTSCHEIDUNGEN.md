@@ -382,3 +382,11 @@ Rückmeldung des Nutzers: Christkind nicht gefunden; Feuerwerk erschien nicht, a
 - **Dev-Server** startet bei Änderungen an `events.json`/`place.json` neu – vorher wurden sie nur beim Start gelesen, was beim Ausprobieren verwirrt.
 - Christkind jetzt 14.–25.12. (Wunsch des Nutzers).
 
+## Etappe 47 – Christkind zu sich schicken
+Wunsch des Nutzers: Icon zum Verfolgen; das Christkind soll per Klick zur GPS-Position fliegen (wenn in Leopoldsdorf), ein Geschenk abwerfen und dann wieder zufällig fliegen. Frage: GPS oder Adresssuche? → **Beides**:
+- **Standort (Geolocation):** schnell für Einheimische am Handy. Abfrage nur nach Klick, Ergebnis nur im Browser verwendet, nicht gesendet, nicht gespeichert (Regel 4 bleibt eingehalten). Nur innerhalb des Ausschnitts (`world.bounds`), sonst Hinweis auf die Adresssuche. Braucht HTTPS (localhost geht).
+- **Infokarte/Adresssuche:** funktioniert für alle (auch ohne Standortfreigabe, am PC, für Verwandte anderswo): Adresse suchen → „Christkind hierher schicken“. Dafür kann `ui.showInfo` jetzt Knöpfe (`actions`) anzeigen; Beschriftung als `textContent`.
+- **Ziel:** beim Standort das nächste Wohnhaus im Umkreis von 30 m (Geschenk aufs Dach), sonst der Boden; bei der Infokarte genau dieses Gebäude (jede Art). Danach geht der Zufallsflug weiter.
+- Geschenke landen jetzt auf dem First (`h + rr`), vorher auf der Traufe (sanken bei Satteldächern ein).
+- Hinweis für die Veröffentlichung: Die Datenschutzerklärung der Gemeinde sollte erwähnen, dass die Standortabfrage freiwillig ist und nur im Browser bleibt.
+

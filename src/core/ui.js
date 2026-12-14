@@ -92,7 +92,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
     </aside>
     <section class="info card" hidden>
       <button class="close" aria-label="${esc(t('ui.close'))}">×</button>
-      <h3></h3><div class="sub"></div><dl></dl><div class="links"></div>
+      <h3></h3><div class="sub"></div><dl></dl><div class="actions"></div><div class="links"></div>
     </section>
     <div class="timebar card">
       <button class="play" aria-label="${esc(t('ui.play'))}">▶</button>
@@ -287,10 +287,13 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       },
     },
 
-    showInfo({ title, sub, rows = [], links = [] }) {
+    showInfo({ title, sub, rows = [], links = [], actions = [] }) {
       q('.info h3').textContent = title;
       q('.info .sub').textContent = sub || '';
       q('.info dl').innerHTML = rows.filter((r) => r[1] !== undefined && r[1] !== '').map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+      const acts = q('.info .actions'); // Knöpfe, z. B. „Christkind hierher schicken“ (Text als textContent, nie als HTML)
+      acts.replaceChildren(...actions.map((a) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; b.onclick = a.run; return b; }));
+      acts.hidden = !actions.length;
       q('.info .links').innerHTML = links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(' · ');
       info.hidden = false;
     },

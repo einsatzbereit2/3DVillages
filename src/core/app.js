@@ -375,6 +375,7 @@ export async function createApp(opts) {
         [t('info.levels'), b.lv],
       ],
       links: [{ href: `https://www.openstreetmap.org/${b.i > 0 ? 'way' : 'relation'}/${Math.abs(b.i)}`, text: t('info.osm') }],
+      actions: eventUI?.buildingActions(world.bcx[idx], world.bcz[idx], b) || [], // z. B. „Christkind hierher schicken“
     });
     if (fly) flyTo(world.bcx[idx], world.bcz[idx], 160);
   }
@@ -503,7 +504,7 @@ export async function createApp(opts) {
   };
   let eventUI = null;
   events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, buildings: data.buildings, i18n, reducedMotion, onStart: (ev, inst) => eventUI.onStart(ev, inst) });
-  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, reducedMotion });
+  eventUI = createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ: events.toXZ, bounds: world.bounds, reducedMotion });
   pickers.push((ray) => { const h = events.pick(ray); return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } }; });
   applyTime();
 

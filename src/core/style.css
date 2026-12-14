@@ -81,6 +81,18 @@ html, body { margin: 0; height: 100%; background: var(--paper); font-family: var
 .info dt { color: var(--muted); }
 .info dd { margin: 0; }
 .info .links { margin-top: 10px; font-size: 12px; }
+.info .actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.info .actions[hidden] { display: none; }
+.info .actions button { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+/* Christkind-Knopf neben dem Nordpfeil (nur solange das Christkind unterwegs ist), mit kleinem Menü */
+.eventbtn { right: 72px; top: calc(var(--topbar-h) + 14px + env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #d4a017; cursor: pointer; z-index: 6; }
+.eventbtn[hidden], .eventmenu[hidden] { display: none; }
+.eventbtn:hover, .eventbtn[aria-expanded="true"], .eventbtn.on { border-color: var(--accent); }
+.eventbtn.on { box-shadow: 0 0 0 3px color-mix(in srgb, #f3c742 55%, transparent); }
+.eventmenu { right: 72px; top: calc(var(--topbar-h) + 70px + env(safe-area-inset-top)); z-index: 11; padding: 6px; display: grid; gap: 4px; min-width: 220px; }
+.eventmenu button { text-align: left; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.eventmenu button:hover, .eventmenu button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ui-hidden .eventbtn, .ui-hidden .eventmenu { display: none; }
 .info a { color: var(--accent); }
 .info .close { position: absolute; top: 8px; right: 10px; width: 26px; height: 26px; border: 0; background: transparent; font-size: 18px; cursor: pointer; color: var(--muted); }
 
@@ -244,6 +256,8 @@ body.embed .topbar > * { pointer-events: auto; }
   .info { bottom: calc(110px + env(safe-area-inset-bottom)); }
   .compass { top: calc(var(--topbar-h) + 8px + env(safe-area-inset-top)); width: 44px; height: 44px; right: 10px; }
   .eye { top: calc(var(--topbar-h) + 58px + env(safe-area-inset-top)); width: 44px; height: 44px; right: 10px; }
+  .eventbtn { top: calc(var(--topbar-h) + 8px + env(safe-area-inset-top)); width: 44px; height: 44px; right: 62px; }
+  .eventmenu { top: calc(var(--topbar-h) + 58px + env(safe-area-inset-top)); right: 10px; }
   .topics { right: 10px; top: calc(var(--topbar-h) + 108px + env(safe-area-inset-top)); gap: 2px; padding: 3px; /* nie über die Zeitleiste hinaus, sonst scrollen */
     max-height: calc(100dvh - var(--topbar-h) - 108px - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; scrollbar-width: none; }
   .topic, .topics .topic { width: 40px; height: 40px; }

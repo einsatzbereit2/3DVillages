@@ -18,7 +18,7 @@ export function homesFrom(buildings = []) {
     if (!HOMES.has(b.l) || !b.p || b.p.length < 6) continue;
     let sx = 0, sz = 0; const n = b.p.length / 2;
     for (let i = 0; i < b.p.length; i += 2) { sx += b.p[i]; sz += b.p[i + 1]; }
-    out.push({ x: sx / n, z: sz / n, h: b.h || 6, p: b.p });
+    out.push({ x: sx / n, z: sz / n, h: (b.h || 6) + (b.rr || 0), p: b.p }); // h: Traufe, rr: Dachaufbau bis zum First
   }
   return out;
 }
@@ -46,14 +46,14 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
 
   const recent = [];
   let cur = homes.length ? homes[(Math.random() * homes.length) | 0] : { x: 0, z: 0, h: 6, p: [0, 0] };
-  let next = cur, from = null, to = null, t = 0, dur = 1, state = 'hover', hoverLeft = 0.5, dropped = true, sec = 0;
+  let next = cur, from = null, to = null, t = 0, dur = 1, state = 'hover', hoverLeft = 0.5, dropped = true, sec = 0, arrive = null;
   const pos = new THREE.Vector3(cur.x, roofY(cur) + CRUISE * 0.6, cur.z);
   fig.group.position.copy(pos);
 
-  function startFlight() {
-    if (!homes.length) return;
-    recent.push(cur); if (recent.length > 12) recent.shift();
-    next = pickNext(homes, cur, recent);
+  function startFlight(target) {
+    if (!homes.length && !target) return;
+    if (!target) { recent.push(cur); if (recent.length > 12) recent.shift(); }
+    next = target || pickNext(homes, cur, recent);
     from = pos.clone();
     to = new THREE.Vector3(next.x, roofY(next) + CRUISE * 0.6, next.z);
     dur = Math.max(3, from.distanceTo(to) / SPEED); t = 0; state = 'fly';
@@ -67,6 +67,27 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
     obj,
     /** Position für „Christkind folgen“ */
     target: fig.group.position,
+    /**
+     * Wunschziel: zu (x, z) fliegen, ein Geschenk abwerfen, danach wieder zufällig weiter.
+     * Mit Gebäude ({ p, h }) landet es auf dessen Dach; ohne wird das nächste Wohnhaus im Umkreis von 30 m genommen,
+     * sonst landet es auf dem Boden. onArrive: wird nach dem Abwurf aufgerufen.
+     */
+    sendTo(x, z, building, onArrive) {
+      let target = building ? { x, z, h: (building.h || 6) + (building.rr || 0), p: building.p } : null;
+      if (!target) {
+        let best = null, bd = 30;
+        for (const h of homes) { const d = Math.hypot(h.x - x, h.z - z); if (d < bd) { bd = d; best = h; } }
+        target = best || { x, z, h: 0, p: [x, z] };
+      }
+      arrive = onArrive || null;
+      if (reducedMotion) { // ohne Flug: direkt darüber, Geschenk liegt sofort
+        cur = target; pos.set(target.x, roofY(target) + CRUISE * 0.6, target.z); fig.group.position.copy(pos);
+        gifts.drop(target.x, roofY(target), target.z, roofY(target), sec);
+        if (arrive) { const cb = arrive; arrive = null; setTimeout(cb, 300); }
+        return;
+      }
+      startFlight(target);
+    },
     elevate(nextGroundY) { gy = nextGroundY; },
     setNight(n) { fig.setNight(n); trail.setNight(n); gifts.setNight(n); },
     setQuality(level) { trail.setQuality(level); },
@@ -86,7 +107,10 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
         if (k >= 1) { cur = next; state = 'hover'; hoverLeft = HOVER; dropped = false; fig.group.rotation.x = 0; }
       } else {
         hoverLeft -= dt;
-        if (!dropped && hoverLeft < HOVER * 0.6) { gifts.drop(pos.x, pos.y - size * 0.3, pos.z, roofY(cur), s); dropped = true; }
+        if (!dropped && hoverLeft < HOVER * 0.6) {
+          gifts.drop(pos.x, pos.y - size * 0.3, pos.z, roofY(cur), s); dropped = true;
+          if (arrive) { const cb = arrive; arrive = null; setTimeout(cb, 900); } // nach der Landung des Geschenks
+        }
         if (hoverLeft <= 0) startFlight();
       }
       fig.group.position.set(pos.x, pos.y + Math.sin(s * 2.1) * size * 0.06, pos.z);
