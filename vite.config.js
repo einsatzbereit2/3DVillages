@@ -8,6 +8,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { parseEvents, forVariant } from './src/core/events.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -18,7 +19,15 @@ export default defineConfig(({ mode }) => {
   if (!fs.existsSync(file)) throw new Error(`Ort "${id}" nicht gefunden: ${file}`);
   const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
   const own = cfg[m] || {};
-  const place = { id: cfg.id, name: cfg.name, plz: cfg.plz, title: own.title || cfg.name, subtitle: own.subtitle || '', theme: own.theme, ui: own.ui || {}, render: { ...(cfg.render || {}), ...(own.render || {}) } };
+  // Ereignisse mit Zeitraum (places/<ort>/events.json, optional). Fehler brechen den Build mit einer deutschen Meldung ab.
+  const evFile = path.join(here, 'places', id, 'events.json');
+  let events = [];
+  if (fs.existsSync(evFile)) {
+    const parsed = parseEvents(JSON.parse(fs.readFileSync(evFile, 'utf8')), cfg.bbox);
+    if (parsed.errors.length) throw new Error('\n' + parsed.errors.join('\n'));
+    events = forVariant(parsed.events, m);
+  }
+  const place = { events, id: cfg.id, name: cfg.name, plz: cfg.plz, title: own.title || cfg.name, subtitle: own.subtitle || '', theme: own.theme, ui: own.ui || {}, render: { ...(cfg.render || {}), ...(own.render || {}) } };
   return {
     root: path.join(here, 'src', m),
     base: './',

@@ -1,0 +1,81 @@
+// Tests für Ereignisse mit Zeitraum (src/core/events.js)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { wallMinutes, modelMinutes, isActive, parseEvents, forVariant, fireworkRate, formatWall } from '../src/core/events.js';
+import { formatRange } from '../src/core/events/format.js';
+
+const bbox = { south: 48.095452, west: 16.373234, north: 48.12869, east: 16.41778 };
+const tree = { id: 'baum', modul: 'christbaum', zeitraum: { von: '2026-11-29', bis: '2027-01-06' }, ort: { lat: 48.110852, lon: 16.39194 } };
+const fw = { id: 'silvester', modul: 'feuerwerk', zeitraum: { von: '2026-12-31T23:30', bis: '2027-01-01T00:45' }, optionen: { finale: '2027-01-01T00:00' }, varianten: ['gemeinde'] };
+
+test('Wanduhrzeit: Datum, Uhrzeit, ungültige Angaben', () => {
+  assert.equal(wallMinutes('2026-12-24T18:30') - wallMinutes('2026-12-24'), 18 * 60 + 30);
+  assert.equal(wallMinutes('2026-12-24', { end: true }) - wallMinutes('2026-12-24'), 23 * 60 + 59);
+  for (const bad of ['2026-02-30', '2026-13-01', '24.12.2026', '2026-12-24T24:00', '2026-12-24 18:00', '', undefined]) assert.ok(Number.isNaN(wallMinutes(bad)), String(bad));
+  assert.equal(formatWall(wallMinutes('2026-12-31T23:30')), '2026-12-31T23:30');
+});
+
+test('Modellzeit wird wie die Wanduhr gezählt (unabhängig von der Zeitzone des Browsers)', () => {
+  assert.equal(modelMinutes(new Date(2026, 11, 31), 23 * 60 + 59.7), wallMinutes('2026-12-31T23:59'));
+  assert.equal(modelMinutes(new Date(2027, 2, 28), 2 * 60 + 30), wallMinutes('2027-03-28T02:30')); // Umstellung auf Sommerzeit egal
+});
+
+test('Zeitraum: beide Tage einschließlich, über den Jahreswechsel', () => {
+  const { events, errors } = parseEvents([tree], bbox);
+  assert.deepEqual(errors, []);
+  const ev = events[0];
+  assert.ok(!isActive(ev, wallMinutes('2026-11-28T23:59')));
+  assert.ok(isActive(ev, wallMinutes('2026-11-29T00:00')));
+  assert.ok(isActive(ev, wallMinutes('2027-01-01T12:00')));
+  assert.ok(isActive(ev, wallMinutes('2027-01-06T23:59')));
+  assert.ok(!isActive(ev, wallMinutes('2027-01-07T00:00')));
+});
+
+test('Prüfung meldet Fehler auf Deutsch', () => {
+  const errs = (e) => parseEvents([e], bbox).errors.join('\n');
+  assert.match(errs({ ...tree, zeitraum: { von: '2026-11-29', bis: '2026-11-06' } }), /"bis" \(2026-11-06\) liegt vor "von"/);
+  assert.match(errs({ ...tree, modul: 'feuerwek' }), /Modul "feuerwek" gibt es nicht\. Vorhanden: christbaum, feuerwerk/);
+  assert.match(errs({ ...tree, ort: undefined }), /braucht einen "ort"/);
+  assert.match(errs({ ...tree, ort: { lat: 48.2, lon: 16.37 } }), /außerhalb des Ortsausschnitts/);
+  assert.match(errs({ ...tree, id: 'Baum 1' }), /"id"/);
+  assert.match(errs({ ...tree, varianten: ['alle'] }), /"varianten"/);
+  assert.match(errs({ ...fw, optionen: { finale: '2027-01-01T03:00' } }), /nicht im Zeitraum/);
+  assert.match(parseEvents([tree, tree], bbox).errors.join(), /mehrfach/);
+  assert.match(parseEvents({}, bbox).errors.join(), /Liste/);
+  assert.equal(parseEvents([tree, { ...tree, id: 'x', modul: 'nix' }], bbox).events.length, 0); // bei Fehlern nichts übernehmen
+});
+
+test('Varianten: ohne Angabe in beiden, sonst nur in der genannten', () => {
+  const { events } = parseEvents([tree, fw], bbox);
+  assert.deepEqual(forVariant(events, 'gemeinde').map((e) => e.id), ['baum', 'silvester']);
+  assert.deepEqual(forVariant(events, 'feuerwehr').map((e) => e.id), ['baum']);
+  assert.ok(!('varianten' in forVariant(events, 'gemeinde')[0]));
+});
+
+test('Feuerwerk: vereinzelt, dann Finale, dann abklingend, außerhalb nichts', () => {
+  const ev = parseEvents([fw], bbox).events[0], fin = wallMinutes('2027-01-01T00:00');
+  const r = (s) => fireworkRate(wallMinutes(s), ev, fin);
+  assert.equal(r('2026-12-31T23:29'), 0);
+  assert.ok(r('2026-12-31T23:35') > 0 && r('2026-12-31T23:35') < 1);
+  assert.ok(r('2026-12-31T23:55') > r('2026-12-31T23:45'));
+  assert.ok(r('2027-01-01T00:01') >= 3);
+  assert.ok(r('2027-01-01T00:40') < r('2027-01-01T00:10'));
+  assert.equal(r('2027-01-01T00:46'), 0);
+});
+
+test('Infokarte: Zeitraum lesbar', () => {
+  const [ev] = parseEvents([tree], bbox).events;
+  assert.match(formatRange(ev, 'de'), /^29\. Nov\. 2026 – 6\. J(ä|a)n\. 2027$/); // de-AT: „Jän.“
+  const [f] = parseEvents([fw], bbox).events;
+  assert.match(formatRange(f, 'de'), /23:30.*00:45/);
+});
+
+test('places/*/events.json sind gültig', () => {
+  for (const id of fs.readdirSync('places')) {
+    const file = `places/${id}/events.json`;
+    if (!fs.existsSync(file)) continue;
+    const place = JSON.parse(fs.readFileSync(`places/${id}/place.json`, 'utf8'));
+    assert.deepEqual(parseEvents(JSON.parse(fs.readFileSync(file, 'utf8')), place.bbox).errors, [], file);
+  }
+});

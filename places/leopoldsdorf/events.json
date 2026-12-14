@@ -1,0 +1,19 @@
+[
+  {
+    "id": "christbaum-2026",
+    "modul": "christbaum",
+    "titel": { "de": "Weihnachtsbaum (Test-Standort)", "en": "Christmas tree (test location)" },
+    "zeitraum": { "von": "2026-12-14", "bis": "2027-01-06" },
+    "ort": { "lat": 48.110852, "lon": 16.39194 },
+    "varianten": ["gemeinde", "feuerwehr"]
+  },
+  {
+    "id": "silvester-2026",
+    "modul": "feuerwerk",
+    "titel": { "de": "Silvesterfeuerwerk", "en": "New Year's fireworks" },
+    "zeitraum": { "von": "2026-12-31T23:30", "bis": "2027-01-01T00:45" },
+    "ort": { "lat": 48.110852, "lon": 16.39194 },
+    "optionen": { "finale": "2027-01-01T00:00", "radius": 160 },
+    "varianten": ["gemeinde", "feuerwehr"]
+  }
+]

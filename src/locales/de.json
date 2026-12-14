@@ -274,5 +274,11 @@
  "sky.phase.4": "Vollmond",
  "sky.phase.5": "abnehmender Mond",
  "sky.phase.6": "letztes Viertel",
- "sky.phase.7": "abnehmende Sichel"
+ "sky.phase.7": "abnehmende Sichel",
+ "event.christbaum": "Weihnachtsbaum",
+ "event.feuerwerk": "Feuerwerk",
+ "event.decoration": "Festschmuck im Modell – zeitlich begrenzt",
+ "event.period": "Zu sehen",
+ "event.fireworkNotice": "{name}: Um Mitternacht gibt es ein Feuerwerk über dem Ort.",
+ "event.fireworkGo": "Jetzt ansehen"
 }

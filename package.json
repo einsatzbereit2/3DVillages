@@ -1,6 +1,6 @@
 {
   "name": "leopoldsdorf-3d",
-  "version": "0.7.14",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Little-Graz-artiges 3D-Ortsmodell (Start: Leopoldsdorf, 2333): getrennte Builds für Gemeinde (öffentlich) und Feuerwehr (intern), mehrere Orte möglich",
@@ -19,6 +19,7 @@
     "inventory": "node scripts/inventory.mjs",
     "test": "node --test tests/*.test.mjs",
     "landuse": "node scripts/landuse-report.mjs",
+    "events": "node scripts/events-report.mjs",
     "crossings": "node scripts/crossings-report.mjs"
   },
   "dependencies": {

@@ -35,6 +35,7 @@ export const NEWS_ICONS = {
   himmel: '<circle cx="8" cy="8" r="2.800"/><path d="M8 2.500v1M8 12.500v1M2.500 8h1M12.500 8h1M4.100 4.100l.7.7M11.200 4.100l-.7.7M4.100 11.900l.7-.7"/><path d="M21 15.500a6 6 0 1 1-6.500-6.500 4.700 4.700 0 0 0 6.500 6.500z"/>',
   bruecke: '<path d="M2 8h20M2 8v9h3a7 7 0 0 1 14 0h3V8"/><path d="M3 21c1.500-1 3-1 4.500 0s3 1 4.500 0 3-1 4.500 0 3 1 4.500 0"/>',
   stil: '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2 0-1.500-1.500-1.500-1.500-3S14 14 16 14h2a3 3 0 0 0 3-3c0-4.500-4-8-9-8z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.500" r="1"/>',
+  fest: '<path d="M12 2.500l1 2-1 .7-1-.7z"/><path d="M12 5L7 11h3l-4.500 5.500h4L5 21h14l-4.500-4.500h4L14 11h3z"/><path d="M12 21v1.500"/>',
   einsatz: '<path d="M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2.500 1.500-3.500 2-5 1 1.500 2 2 2 2 0-3 .5-5 1-7z"/>',
 };
 export const newsIcon = (id, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NEWS_ICONS[id] || NEWS_ICONS.neu}</svg>`;

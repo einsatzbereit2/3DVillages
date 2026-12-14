@@ -13,4 +13,5 @@ createApp({
   defaultTheme: __PLACE__.theme,
   ui: __PLACE__.ui,
   render: __PLACE__.render,
+  events: __PLACE__.events, // Ereignisse mit Zeitraum (places/<ort>/events.json)
 });

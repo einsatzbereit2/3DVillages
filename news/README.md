@@ -40,7 +40,7 @@ Danach Absätze, Listen und Zwischentitel:
 
 ## Symbole
 
-`neu` (Stern), `ort` (Landschaft), `spiel` (Spielplatz), `bedienung` (Regler), `notfall` (Schild mit Kreuz), `flaechen` (Blatt), `foto` (Kamera), `handy`, `himmel` (Sonne und Mond), `bruecke`, `stil` (Farbpalette), `einsatz` (Flamme, nur Feuerwehr).
+`neu` (Stern), `ort` (Landschaft), `spiel` (Spielplatz), `bedienung` (Regler), `notfall` (Schild mit Kreuz), `flaechen` (Blatt), `foto` (Kamera), `handy`, `himmel` (Sonne und Mond), `bruecke`, `stil` (Farbpalette), `fest` (Weihnachtsbaum, für Ereignisse), `einsatz` (Flamme, nur Feuerwehr).
 Neues Symbol: in `scripts/lib/news.mjs` unter `NEWS_ICONS` ergänzen (selbst gezeichnet, 24er-Raster, nur Linien). Ein unbekanntes Symbol bricht den Build ab.
 
 ## Regeln

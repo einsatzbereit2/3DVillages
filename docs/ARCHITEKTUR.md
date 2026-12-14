@@ -46,6 +46,7 @@ dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
 | `pois.js` | Haltestellen/Service-Marker, Laternen, Suche über Orte |
 | `themes.js` | Paletten, Himmel, Nebel, Licht je Stil |
 | `quality.js` | Qualitätsstufen und Bildraten-Überwachung |
+| `events.js`, `events/` | Ereignisse mit Zeitraum (`places/<ort>/events.json`): Prüfung und Zeitlogik ohne three.js; `events/index.js` schaltet Bausteine (`christbaum.js`, `feuerwerk.js`) nach der Zeitleiste und lädt sie erst bei Bedarf. Siehe `docs/EREIGNISSE.md` |
 | `ui.js`, `style.css` | Oberfläche |
 
 ## 3. Wichtige Konzepte
@@ -89,6 +90,7 @@ Dach- und Baumhöhen. Siehe `ENTSCHEIDUNGEN.md`.
 - **Neue Punktart (POI):** in `scripts/build-data.mjs` (`POI_KIND`) und `src/core/pois.js` (`KINDS`) eintragen.
 - **Neue Fläche (Landnutzung):** `landKind()` in `build-data.mjs`; Klasse/Farbe in `world.js` und `themes.js`.
 - **Neue Ebene (Schalter):** Mesh in `world.js` erzeugen, in `layers` zurückgeben, Eintrag in `layerDefs` (`app.js`).
+- **Neues Ereignis (Baum, Feuerwerk …):** Eintrag in `places/<id>/events.json`, kein Code. Neuer Baustein: siehe `docs/EREIGNISSE.md`.
 - **Neues Datenfeld in `scene.json`:** Schreiben in `build-data.mjs`, Prüfung in `scene-schema.mjs`, Test in `tests/`.
 
 ## 6. Skalierung und Leistung

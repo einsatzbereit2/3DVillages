@@ -18,6 +18,8 @@ import { buildUI } from './ui.js';
 import { buildPois } from './pois.js';
 import { LEVELS, ORDER, autoStart, createFpsWatch, weakDevice, gpuInfo, nextStep } from './quality.js';
 import { LANGS, detectLang, createI18n } from './i18n.js';
+import { createEvents } from './events/index.js';
+import { modelMinutes } from './events.js';
 import { viewPose, poseAt } from './windrose.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -184,9 +186,10 @@ export async function createApp(opts) {
   // Start um 12:00 (heller erster Eindruck, Sonne hoch). ?t=HH:MM gibt eine andere Uhrzeit vor (z. B. für geteilte Ansichten).
   const now = new Date();
   const tParam = (params.get('t') || '').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  const dParam = (params.get('d') || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); // ?d=JJJJ-MM-TT: anderes Datum (z. B. zum Testen von Ereignissen)
   const time = {
     minutes: tParam ? +tParam[1] * 60 + +tParam[2] : 12 * 60,
-    date: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+    date: dParam ? new Date(+dParam[1], +dParam[2] - 1, +dParam[3]) : new Date(now.getFullYear(), now.getMonth(), now.getDate()),
     playing: false,
     speed: 18, // simulierte Minuten pro echte Sekunde
   };
@@ -194,7 +197,7 @@ export async function createApp(opts) {
   const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   ui.time.date.value = toDateStr(time.date);
 
-  let pois = null;
+  let pois = null, events = null;
   const sunDirTmp = new THREE.Vector3(), sunTrue = new THREE.Vector3(), moonTrue = new THREE.Vector3();
   const skyInfo = createSkyInfo(ui, t, data.origin);
   function applyTime() {
@@ -229,6 +232,7 @@ export async function createApp(opts) {
     skyDome.setSky(sky, sunDirTmp, day);
     world.terrain?.setSky(sky, sunDirTmp, day);
     pois?.setNight(1 - day);
+    events?.setTime(modelMinutes(time.date, time.minutes), 1 - smooth(-0.05, 0.03, sinAlt)); // Lichter ab der Dämmerung
     const m = Math.floor(time.minutes);
     ui.time.slider.value = m;
     ui.time.clock.textContent = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
@@ -332,6 +336,7 @@ export async function createApp(opts) {
     if (!q.post) appliedSamples = -1;
     world.setTreeDensity(q.trees);
     pois?.setDensity(q.trees);
+    events?.setQuality(level);
     resize();
     ui.look.setQualityInfo(qualityChoice === 'auto' ? t('ui.autoInfo', { level: t(`quality.${level}`) }) : '');
     watch.reset();
@@ -468,6 +473,7 @@ export async function createApp(opts) {
   function applyRelief() {
     world.setRelief(+reliefChoice);
     pois.elevate(world.heightAt, world.relief);
+    events?.elevate();
   }
   applyRelief();
   ui.look.showRelief(!!world.terrain);
@@ -485,6 +491,24 @@ export async function createApp(opts) {
     const to = viewPose({ bounds: world.bounds, center: world.center, deg, groundY: (x, z) => world.heightAt(x, z) * world.relief });
     tween = { pose: { from, to }, start: performance.now(), dur: 2200 };
   });
+
+  // ---------- Ereignisse (Weihnachtsbaum, Feuerwerk …) aus places/<ort>/events.json ----------
+  events = createEvents({ scene, events: opts.events || [], origin: data.origin, world, i18n, reducedMotion });
+  pickers.push((ray) => { const h = events.pick(ray); return h && { distance: h.distance, select: () => { clearSelection(); ui.showInfo(h.info); } }; });
+  // Am Tag eines Feuerwerks (und am Morgen danach) einen Knopf anbieten, der direkt zum Höhepunkt springt
+  for (const hl of events.highlights(modelMinutes(now, now.getHours() * 60 + now.getMinutes())).slice(0, 1)) {
+    if (reducedMotion) break;
+    setTimeout(() => ui.notice(t('event.fireworkNotice', { name: pick(hl.ev.titel) || t('event.feuerwerk') }), {
+      label: t('event.fireworkGo'),
+      run: () => {
+        const d = new Date((hl.at + 1) * 60000); // eine Minute nach dem Höhepunkt (Wanduhr, daher UTC-Felder)
+        time.date = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); time.minutes = d.getUTCHours() * 60 + d.getUTCMinutes();
+        ui.time.date.value = toDateStr(time.date); time.playing = false; ui.time.play.textContent = '▶';
+        applyTime(); flyTo(hl.xz[0], hl.xz[1], 900);
+      },
+    }, 30000), 1500);
+  }
+  applyTime();
 
   // ---------- Schleife ----------
   const clamp = world.bounds;
@@ -515,6 +539,7 @@ export async function createApp(opts) {
     controls.update();
     ui.compass.set(THREE.MathUtils.radToDeg(controls.getAzimuthalAngle()));
     pois?.update(now / 1000, camera, renderer.domElement.clientHeight * renderer.getPixelRatio());
+    events?.update(now / 1000, dt, camera, renderer);
     const dist = camera.position.distanceTo(controls.target);
     camera.near = Math.min(Math.max(dist * 0.03, 1), 200);
     camera.far = dist * 14 + 6000;

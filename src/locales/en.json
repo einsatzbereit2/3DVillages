@@ -274,5 +274,11 @@
  "sky.phase.4": "Full moon",
  "sky.phase.5": "Waning gibbous",
  "sky.phase.6": "Last quarter",
- "sky.phase.7": "Waning crescent"
+ "sky.phase.7": "Waning crescent",
+ "event.christbaum": "Christmas tree",
+ "event.feuerwerk": "Fireworks",
+ "event.decoration": "Seasonal decoration in the model – for a limited time",
+ "event.period": "On display",
+ "event.fireworkNotice": "{name}: fireworks over the town at midnight.",
+ "event.fireworkGo": "Watch now"
 }
