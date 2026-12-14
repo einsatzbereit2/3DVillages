@@ -7,6 +7,7 @@ Neue Etappe: hier einen Eintrag ergänzen und, wenn Besucher etwas davon merken,
 
 | Etappe | Datum | Änderung | Neuigkeiten |
 |---|---|---|---|
+| 55 | 15.12.2026 | Straßen-Höhenprofil: `build-data` rechnet aus dem 1-m-DTM Höhen je Straße/Brücke/Tunnel (`h`, `profileStep`, `scripts/lib/road-profile.mjs`); Viewer zeichnet Fahrbahnen quer eben mit Schürzen und senkt das Gelände darunter ab (`src/core/profile.js`); kurze Tunnel = Unterführung gerade durch, ohne Portale; Brückendecks auf Profilhöhe | Ruhigere Straßen im Gelände |
 | 54 | 14.12.2026 | Hinweisfenster schließt, sobald das Christkind losgeschickt wird oder man ihm folgt (`ui.hideNotice`); am Handy sitzt der Hinweis unter der Knopfreihe statt darüber, das × bleibt in der Zeile | – |
 | 53 | 14.12.2026 | Impressum und Datenschutzerklärung verlinkt (`place.json` → `gemeinde.ui.legal`): Fußzeile des Modells und Seite „Quellen & Hinweise“ zeigen auf die Seiten der privaten Website www.phase-2.info | – |
 | 52 | 14.12.2026 | Standortabfrage wieder eingebaut (nimmt den GPS-Teil von Etappe 50 zurück): Engel-Menü „Folgen“, „Geschenk zu meinem Standort“, „Geschenk zu meiner Adresse“; „Fehler melden“ und Flugprofil bleiben | Christkind zu sich schicken (wieder mit Standort) |

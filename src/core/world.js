@@ -6,13 +6,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildRoofGeometry } from './roofs.js';
 import { sportGeoms } from './sport.js';
-import { createTerrain } from './terrain.js';
+import { createTerrain, makeFade, makeHeightAt } from './terrain.js';
 import { carveChannels } from './channels.js';
 import { C } from './classes.js';
 import { densify, isDraped, resolveRoadMode, acrossFor } from './drape.js';
 import { bridgeDeck } from './structures.js';
 import { culvertMouth } from './culverts.js';
 import { portalParts, tunnelPlan } from './portals.js';
+import { PROFILE_STEP, profileAt, profileRibbon, carveRoads, polyLength } from './profile.js';
 
 const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus], ['landfill', C.landfill], ['allot', C.allot], ['fairway', C.fairway], ['tee', C.tee], ['ggreen', C.ggreen]];
 
@@ -150,8 +151,17 @@ export function buildWorld(data, theme, opts = {}) {
   // Bachbett: Mulde im Gelände, nur wenn Bäche als Band gezeichnet werden; an Straßen und Brücken nicht
   let bedAt = null; // Sohlenhöhe der Bäche (aus carveChannels)
   const crossPts = (data.crossings || []).filter((c) => c.k !== 'ford'); // aus OSM: Brücke/Rohr/ungeklärt = Bach unten durch; Furt = Wasser über der Straße (noch nicht dargestellt)
-  const carve = roadMode !== 'baked' && data.waterways?.length ? (h, tg) => {
-    bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []), ...(data.bridges || [])], { cross: data.crossings ? crossPts : null, mouths: data.culvertMouths || [] }).bedAt;
+  // Straßen-Höhenprofile (Etappe 55, profile.js): Fahrbahnhöhe aus scene.json statt aus dem Geländenetz; Randauslauf wie das Raster
+  const fade = makeFade(b), pStep = data.profileStep || PROFILE_STEP;
+  const profOf = (r) => { if (!Array.isArray(r.h)) return null; const f = profileAt(r.h, polyLength(r.p), pStep); return (s, x, z) => Math.max(f(s), 0) * fade(x, z); };
+  const profiledRoads = data.terrainGrid ? (data.roads || []).filter((r) => r.h && isDraped(r, roadMode)) : [];
+  const wantChannels = roadMode !== 'baked' && data.waterways?.length, wantRoads = profiledRoads.length || (data.tunnels || []).some((t) => t.h);
+  let tplan = null; // Tunnel: Unterführung, flache Straße oder Bergtunnel (portals.js) – mit dem Gelände vor dem Absenken bestimmt
+  const carve = wantChannels || wantRoads ? (h, tg) => {
+    tplan = tunnelPlan(data.tunnels || [], data.portals || [], makeHeightAt(tg, h.slice()));
+    if (wantChannels) bedAt = carveChannels(h, tg, data.waterways, [...(data.roads || []), ...(data.bridges || [])], { cross: data.crossings ? crossPts : null, mouths: data.culvertMouths || [] }).bedAt;
+    // danach: Gelände unter Straßen und Unterführungen höchstens auf Fahrbahnhöhe (nur absenken, nie anheben)
+    carveRoads(h, tg, [...profiledRoads, ...tplan.under].map((r) => ({ p: r.p, w: r.w, at: profOf(r) })));
   } : null;
   const terrain = createTerrain(data.terrainGrid, b, { carve });
   const heightAt = terrain ? terrain.heightAt : () => 0;
@@ -180,7 +190,7 @@ export function buildWorld(data, theme, opts = {}) {
     new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2),
     new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
-  ground.position.set(cx, terrain ? (carve ? -3 : -0.3) : -0.05, cz); // mit Bachbetten liegt der Boden tiefer, sonst deckt er die Mulde zu
+  ground.position.set(cx, terrain ? (carve ? -3 : -0.3) : -0.05, cz); // mit Bachbetten/Einschnitten liegt der Boden tiefer, sonst deckt er die Mulde zu
   ground.receiveShadow = true;
   group.add(ground);
 
@@ -260,7 +270,9 @@ export function buildWorld(data, theme, opts = {}) {
   // Brücken und Tunnelportale (immer 3D, auch mit Gelände)
   const structList = [];
   for (const br of data.bridges || []) {
-    for (const [acc, cls] of bridgeDeck(br, terrain ? terrain.meshHeightAt : heightAt)) { // Netzhöhe wie die Straßenbänder: Deck und Zufahrt schließen bündig an
+    const bp = terrain && profOf(br), bl = polyLength(br.p), bn = br.p.length;
+    const ends = bp ? [bp(0, br.p[0], br.p[1]), bp(bl, br.p[bn - 2], br.p[bn - 1])] : null; // Enden = Profil der Zufahrten (gleiche Knotenhöhe)
+    for (const [acc, cls] of bridgeDeck(br, terrain ? terrain.meshHeightAt : heightAt, ends)) { // Netzhöhe wie die Straßenbänder: Deck und Zufahrt schließen bündig an
       if (!acc.pos.length) continue;
       const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
       const f = finalize(g, cls);
@@ -271,7 +283,24 @@ export function buildWorld(data, theme, opts = {}) {
   const meshAt = terrain ? terrain.meshHeightAt : heightAt; // Straßenbänder folgen dem gezeichneten Netz, nicht der glatten Höhenfläche
   const bridgeEnds = (data.bridges || []).flatMap((br) => [[br.p[0], br.p[1]], [br.p[br.p.length - 2], br.p[br.p.length - 1]]]);
   const drapedList = []; // Straßenbänder auf dem Gelände (Höhe je Vertex aus dem Geländemodell); größere Klassen liegen höher (keine Überlagerung an Kreuzungen)
+  // Straße auf ihrem Höhenprofil: ebene Fahrbahn, Schürzen bis zum Gelände, runde Kappen auf Knotenhöhe
+  const accGeom = (acc, cls) => { const g = finalize(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3)), cls); return withOff(g, (x, z, i) => acc.ref[i]); };
+  function profiledRoad(r, at, y, cls, atBridgeEnd = () => false) {
+    const { top, skirt } = profileRibbon(r.p, r.w, at, meshAt, { y });
+    if (top.pos.length) drapedList.push(accGeom(top, cls));
+    if (skirt.pos.length) drapedList.push(accGeom(skirt, C.urban));
+    if (r.w < 2.5) return;
+    const L = polyLength(r.p);
+    for (const [e, s] of [[0, 0], [r.p.length - 2, L]]) {
+      const x = r.p[e], z = r.p[e + 1], hE = at(s, x, z);
+      const c = disc(x, z, r.w / 2, y - (atBridgeEnd(x, z) ? 0.03 : 0), cls);
+      withOff(c, () => hE); drapedList.push(c);
+    }
+  }
+  const nearBridge = (x, z) => bridgeEnds.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.5);
   drapedRoads.forEach((r, n) => { // je Straße ein winziger Höhenversatz: überlappende Straßen derselben Klasse flackern sonst (Z-Kampf)
+    const at = profOf(r);
+    if (at) { profiledRoad(r, at, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, nearBridge); return; }
     const g = ribbon(densify(r.p, 3), r.w, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, acrossFor(r.w));
     if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
     for (const e of [0, r.p.length - 2]) { // runde Kappen an den Enden; an Brücken 3 cm tiefer, damit das Deck darüber liegt
@@ -282,7 +311,8 @@ export function buildWorld(data, theme, opts = {}) {
       withOff(c, (px, pz) => meshAt(px, pz)); drapedList.push(c);
     }
   });
-  const tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // flache Tunnel (Unterführungen) = Straße, ohne Portal
+  if (!tplan) tplan = tunnelPlan(data.tunnels || [], data.portals || [], heightAt); // ohne Absenken: hier bestimmen
+  for (const tu of tplan.under) profiledRoad(tu, profOf(tu), 0.6, C.road + 2, nearBridge); // Unterführung: gerade durch, Gelände ist eingeschnitten
   for (const tu of tplan.road) {
     const g = ribbon(densify(tu.p, 3), tu.w, 0.7, C.road + 2, acrossFor(tu.w));
     if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }

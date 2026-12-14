@@ -3,7 +3,8 @@
 //
 // Ein Portal besteht aus: Stirnwand mit Flügelmauern (Beton), dunkler Öffnung samt Laibung und einem Erdhügel,
 // der von der Oberkante der Wand sanft in das Gelände ausläuft. Dadurch steht kein Portal mehr frei im Gelände.
-// Tunnel, die in flachem Gelände liegen (Unterführungen), bekommen kein Portal und werden als normale Straße gezeichnet.
+// Tunnel, die in flachem Gelände liegen oder kurz sind und ein Höhenprofil haben (Unterführungen), bekommen kein Portal
+// und werden als Straße gezeichnet (siehe tunnelPlan).
 import { C } from './classes.js';
 
 export const WING = 6;      // Flügelmauer je Seite (m)
@@ -38,15 +39,27 @@ export function chainIsFlat(tunnels, chain, heightAt, limit = FLAT_LIMIT) {
   return hi - lo < limit;
 }
 
-/** Welche Tunnelstücke werden als Straße gezeichnet (flach) und welche Portale behalten wir. */
+/** Ketten bis zu dieser Länge (m) mit Höhenprofil sind Unterführungen: Straße gerade durch, Gelände wird eingeschnitten. */
+export const UNDERPASS_MAX = 200;
+
+/**
+ * Welche Tunnelstücke werden als Straße gezeichnet und welche Portale behalten wir.
+ * - under: Unterführungen mit Höhenprofil (Etappe 55): Fahrbahn auf dem Profil (gerade zwischen den Zufahrten), kein Portal
+ * - road:  flache Tunnel ohne Profil (ältere scene.json): Straße auf dem Gelände, kein Portal
+ * - sonst: Bergtunnel, nur Portale
+ */
 export function tunnelPlan(tunnels, portals, heightAt) {
-  const road = [], flatEnds = [];
+  const road = [], under = [], flatEnds = [];
   for (const ch of tunnelChains(tunnels)) {
-    if (!chainIsFlat(tunnels, ch, heightAt)) continue;
-    for (const i of ch) { road.push(tunnels[i]); const p = tunnels[i].p; flatEnds.push([p[0], p[1]], [p[p.length - 2], p[p.length - 1]]); }
+    const flat = chainIsFlat(tunnels, ch, heightAt);
+    const len = ch.reduce((a, i) => a + tunnels[i].p.reduce((l, _, k, p) => (k % 2 || k + 3 >= p.length ? l : l + Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1])), 0), 0);
+    const profiled = ch.every((i) => Array.isArray(tunnels[i].h));
+    const list = profiled && (len <= UNDERPASS_MAX || flat) ? under : flat ? road : null;
+    if (!list) continue;
+    for (const i of ch) { list.push(tunnels[i]); const p = tunnels[i].p; flatEnds.push([p[0], p[1]], [p[p.length - 2], p[p.length - 1]]); }
   }
   const keep = portals.filter((pt) => !flatEnds.some((e) => Math.hypot(e[0] - pt.x, e[1] - pt.z) <= 3));
-  return { road, portals: keep };
+  return { road, under, portals: keep };
 }
 
 /**

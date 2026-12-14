@@ -11,6 +11,8 @@ import { detectTrees, sameGrid, thin } from './lib/trees.mjs';
 import { lonLatToLaea, laeaToLonLat } from './lib/laea.mjs';
 import { validateScene } from './lib/scene-schema.mjs';
 import { roadWidth, lineLength, MIN_BRIDGE_LEN, tunnelPortals } from './lib/roads.mjs';
+import { computeProfiles } from './lib/road-profile.mjs';
+import { PROFILE_STEP } from '../src/core/profile.js';
 import { findCrossings } from './lib/crossings.mjs';
 import { checkHeight } from './lib/heights-check.mjs';
 import { parseCustomPois } from './lib/custom-pois.mjs';
@@ -504,7 +506,7 @@ const [bx1, bz0] = P.project(cfg.bbox.north, cfg.bbox.east);
 const bounds = { minX: r1(bx0), maxX: r1(bx1), minZ: r1(bz0), maxZ: r1(bz1) };
 
 // ---------- Geländenetz aus dem DTM (nackte Erde, ohne Gebäude/Bäume) ----------
-let terrainGrid = null;
+let terrainGrid = null, profileBase = null;
 if (dtmR) {
   const STEP = 8; // Meter je Zelle
   const nx = Math.ceil((bounds.maxX - bounds.minX) / STEP) + 1, nz = Math.ceil((bounds.maxZ - bounds.minZ) / STEP) + 1;
@@ -531,7 +533,26 @@ if (dtmR) {
     for (let k = 0; k < hv.length; k++) i16[k] = Math.round((hv[k] - base) * 100);
     terrainGrid = { x0: bounds.minX, z0: bounds.minZ, step: STEP, nx, nz, base: r1(base), data: Buffer.from(i16.buffer).toString('base64') };
     console.log(`Geländenetz: ${nx}×${nz} Zellen à ${STEP} m, Basis ${r1(base)} m ü. A., ${(terrainGrid.data.length / 1024).toFixed(0)} KB`);
+    profileBase = base;
   }
+}
+
+// ---------- Straßen-Höhenprofile aus dem 1-m-DTM (Etappe 55, siehe lib/road-profile.mjs) ----------
+// Fahrstraßen (Klasse 0–2), Brücken und Tunnel bekommen `h` (cm relativ zur Rasterbasis, alle PROFILE_STEP m).
+// Fußwege bleiben ohne Profil (sie werden in die Geländetextur gebacken).
+let profileStep;
+if (profileBase !== null) {
+  const ground = (x, z) => { const [E, N] = toENscene(x, z); return dtmR.at(E, N) - profileBase; };
+  const lines = [
+    ...roads.filter((r) => r.k <= 2).map((r) => ({ ref: r, p: r.p, w: r.w, kind: 'road' })),
+    ...bridges.map((r) => ({ ref: r, p: r.p, w: r.w, kind: 'bridge' })),
+    ...tunnels.map((r) => ({ ref: r, p: r.p, w: r.w, kind: 'tunnel' })),
+  ];
+  const t0 = Date.now(), prof = computeProfiles(lines, ground);
+  let n = 0, vals = 0;
+  prof.forEach((h, i) => { if (h) { lines[i].ref.h = h; n++; vals += h.length; } });
+  if (n) profileStep = PROFILE_STEP;
+  console.log(`Straßenprofile: ${n} von ${lines.length} Linien, ${vals} Werte, ${Date.now() - t0} ms`);
 }
 
 const scene = {
@@ -545,7 +566,7 @@ const scene = {
   culvertMouths: tunnelPortals(culverts), // Mündungen verrohrter Bäche/Gräben
   crossings: crossings.map((c) => ({ k: c.kind, x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10 })),
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
-  terrain, terrainGrid, pitches, playDevices, golfFlags,
+  terrain, terrainGrid, profileStep, pitches, playDevices, golfFlags,
   pois: poiDedup, lamps, places: placeDedup,
 };
 

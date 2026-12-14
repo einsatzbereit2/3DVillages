@@ -28,7 +28,7 @@ dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
 | Pfad | Inhalt |
 |---|---|
 | `scripts/` | Datenaufbereitung (Node): OSM holen/importieren, Höhenmodell, `build-data.mjs`, `inventory.mjs`, `verify-public.mjs` |
-| `scripts/lib/` | Reine Hilfsfunktionen: Projektion (`geo`), LAEA (`laea`), Raster (`raster`), Dacherkennung (`roofs`), Baumerkennung (`trees`), Schema (`scene-schema`) |
+| `scripts/lib/` | Reine Hilfsfunktionen: Projektion (`geo`), LAEA (`laea`), Raster (`raster`), Dacherkennung (`roofs`), Baumerkennung (`trees`), Straßenprofile (`road-profile`), Schema (`scene-schema`) |
 | `src/core/` | Viewer-Kern, gemeinsam für beide Varianten |
 | `src/gemeinde/`, `src/feuerwehr/` | Dünne Einstiegspunkte: Themes und Zusatzfunktionen der jeweiligen Variante |
 | `tests/` | Unit-Tests (`npm test`, ohne Zusatzpakete) |
@@ -41,6 +41,7 @@ dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
 | `app.js` | Renderer, Kamera, Licht/Sonne, Zeit, Qualität, Suche, Auswahl, Ebenenschalter – verdrahtet alle Module |
 | `world.js` | Baut aus `scene.json` die Geometrie (Flächen, Straßen, Gebäude, Bäume) und färbt sie über ein Theme |
 | `terrain.js` | Geländenetz aus `terrainGrid`, Höhenabfrage `heightAt`, „Backen“ der flachen Ebenen in eine Textur |
+| `profile.js` | Straßen-Höhenprofile (Etappe 55): Profil lesen (`profileAt`), ebene Fahrbahn mit Schürzen (`profileRibbon`), Gelände unter Straßen absenken (`carveRoads`). Ohne three.js, auch vom Datenaufbau benutzt |
 | `roofs.js` | Dachgeometrie (Sattel/Walm/Pult) aus Grundriss + Parametern |
 | `sport.js` | Spielgeräte, Linien und Tore auf Sportfeldern |
 | `pois.js` | Haltestellen/Service-Marker, Laternen, Suche über Orte |
@@ -62,6 +63,14 @@ Objekte mit Geländebezug haben ein Vertex-Attribut `off` (Gebäude, Sport) oder
 Gebäude stehen auf dem tiefsten Punkt ihres Grundrisses. Der Rand läuft über 150 m auf 0 aus.
 Flächen, Gewässer, Straßen werden von oben in eine Textur gerendert und auf das Netz gelegt
 (Auflösung je Qualitätsstufe, `quality.js → terrainTex`). Ohne `terrainGrid` bleibt die Welt eben.
+
+**Straßen-Höhenprofile (seit Etappe 55):** Fahrstraßen (Klasse 0–2), Brücken und Tunnel haben in `scene.json` ein Feld `h`:
+Höhen in cm relativ zu `terrainGrid.base`, alle `scene.profileStep` m entlang der Linie (letzter Wert genau am Ende).
+`build-data` rechnet sie aus dem **1-m-DTM** (`scripts/lib/road-profile.mjs`): Knotenhöhen zuerst (Kreuzungen gleich hoch),
+dazwischen geglättet; Brücken und Unterführungen als gerade Linie zwischen den Zufahrten. Der Viewer zeichnet gedrapte
+Straßen auf diesem Profil (quer eben, Schürzen bis zum Gelände) und senkt das Raster unter ihnen ab (`carveRoads`, nach
+den Bachbetten, nur absenken). Weil das vor allen Höhenabfragen passiert, sehen Bäume, Laternen und Gebäude das
+angepasste Gelände. Ohne `h` (ältere Daten, gebackene Straßen) gilt das bisherige Verhalten.
 
 **Laserscan:** BEV-Höhenmodelle (CC BY 4.0). DTM = Gelände, DSM = Oberfläche; nDSM = DSM − DTM liefert Gebäude-,
 Dach- und Baumhöhen. Siehe `ENTSCHEIDUNGEN.md`.

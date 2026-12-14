@@ -10,7 +10,7 @@ const PARAPET = 0.55, SLAB = 0.9, MIN_CLEAR = 0.6, STEP = 3;
  * Liegt das Gelände dazwischen höher als das Deck, wird das ganze Deck gleichmäßig angehoben.
  * Rückgabe: [[{pos, ref}, cls], …] (Fahrbahn, Beton).
  */
-export function bridgeDeck(br, heightAt) {
+export function bridgeDeck(br, heightAt, ends = null) { // ends: [Höhe Anfang, Höhe Ende] aus dem Straßenprofil (sonst Gelände)
   const P = br.p, n = P.length / 2;
   if (n < 2) return [];
   const S = [];
@@ -22,7 +22,7 @@ export function bridgeDeck(br, heightAt) {
   }
   S.push({ x: P[(n - 1) * 2], z: P[(n - 1) * 2 + 1], d: len });
   if (len < 3) return [];
-  const g0 = heightAt(S[0].x, S[0].z), g1 = heightAt(S[S.length - 1].x, S[S.length - 1].z), hw = br.w / 2 + 0.5;
+  const g0 = ends ? ends[0] : heightAt(S[0].x, S[0].z), g1 = ends ? ends[1] : heightAt(S[S.length - 1].x, S[S.length - 1].z), hw = br.w / 2 + 0.5;
   let lift = 0.7 - 0.05 * br.k; // Deck beginnt genau auf Höhe der anschließenden Straßenbänder (gleicher Versatz wie in world.js)
   S.forEach((s, i) => {
     const a = S[Math.max(i - 1, 0)], b = S[Math.min(i + 1, S.length - 1)];

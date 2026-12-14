@@ -47,3 +47,11 @@ for (const relief of [1, 2]) {
     assert.ok(parts[1][1] === C.dark);
   });
 }
+
+test('Plan: kurze Kette mit Höhenprofil = Unterführung (gerade durch), auch unter einem Damm', () => {
+  const t = [{ w: 7, p: [-60, 0, 0, 0], h: Array(16).fill(300) }], pts = [{ x: 0, z: 0, dx: 1, dz: 0, w: 7 }, { x: -60, z: 0, dx: -1, dz: 0, w: 7 }];
+  const a = tunnelPlan(t, pts, hill);
+  assert.equal(a.under.length, 1); assert.equal(a.road.length, 0); assert.equal(a.portals.length, 0);
+  const long = [{ w: 7, p: [-600, 0, 0, 0], h: Array(151).fill(300) }];
+  assert.equal(tunnelPlan(long, [], hill).under.length, 0); // langer Bergtunnel bleibt Bergtunnel
+});

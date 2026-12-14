@@ -1,5 +1,6 @@
 // Prüft die Form von scene.json (Vertrag zwischen Datenaufbereitung und Viewer).
 // Wird von build-data.mjs nach dem Schreiben und von den Tests benutzt. Liefert eine Liste von Fehlertexten.
+import { profileCount, polyLength } from '../../src/core/profile.js';
 export function validateScene(s) {
   const err = [];
   const need = (cond, msg) => { if (!cond) err.push(msg); };
@@ -17,6 +18,14 @@ export function validateScene(s) {
   need(s.land && typeof s.land === 'object', 'land fehlt');
   for (const p of s.pois || []) if (!(Number.isFinite(p.x) && Number.isFinite(p.z) && typeof p.k === 'string') || (p.c !== undefined && !/^#[0-9a-fA-F]{6}$/.test(p.c)) || (p.h !== undefined && !(p.h >= 0))) { err.push('pois: ungültiger Eintrag'); break; }
   for (const t of s.trees || []) if (!(t.length >= 2 && Number.isFinite(t[0]) && Number.isFinite(t[1]))) { err.push('trees: ungültiger Eintrag'); break; }
+  // Höhenprofile (Etappe 55): road.h = Ganzzahlen (cm), Anzahl passend zur Länge und zu profileStep
+  const withH = ['roads', 'bridges', 'tunnels'].flatMap((k) => (Array.isArray(s[k]) ? s[k] : [])).filter((r) => r.h !== undefined);
+  if (withH.length) {
+    need(s.profileStep > 0, 'profileStep fehlt');
+    for (const r of withH) {
+      if (!Array.isArray(r.h) || !r.h.every(Number.isInteger) || r.h.length !== profileCount(polyLength(r.p || []), s.profileStep)) { err.push('Höhenprofil (h) ungültig'); break; }
+    }
+  }
   const tg = s.terrainGrid;
   if (tg) {
     need(Number.isInteger(tg.nx) && Number.isInteger(tg.nz) && tg.nx > 1 && tg.nz > 1 && tg.step > 0, 'terrainGrid: Maße ungültig');

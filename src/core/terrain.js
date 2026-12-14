@@ -12,6 +12,11 @@ import * as THREE from 'three';
 const smooth01 = (t) => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
 const FADE_M = 150; // zum Rand des Datengebiets läuft das Gelände auf 0 aus (Anschluss an die flache Umgebung)
 
+/** Randauslauf (0…1) am Punkt – dieselbe Formel wie in decodeGrid, für Höhen, die nicht aus dem Raster kommen (Straßenprofile). */
+export function makeFade(bounds) {
+  return (x, z) => smooth01(Math.min(x - bounds.minX, bounds.maxX - x, z - bounds.minZ, bounds.maxZ - z) / FADE_M);
+}
+
 /** Dekodiert terrainGrid und liefert Höhen (m, >= 0, Randauslauf eingerechnet). */
 export function decodeGrid(tg, bounds) {
   const bin = atob(tg.data);
