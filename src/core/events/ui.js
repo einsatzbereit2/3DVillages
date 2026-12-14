@@ -4,7 +4,11 @@
 // - „Christkind hierher schicken“ in der Infokarte eines Gebäudes (auch nach der Adresssuche)
 // - Kamera-Verfolgung; Mausbewegung beendet sie
 // Datenschutz: Der Standort wird nur nach Klick abgefragt, nur im Browser verwendet, nicht gesendet und nicht gespeichert.
+import * as THREE from 'three';
 import { wallMinutes } from '../events.js';
+
+// Kamera beim Folgen: so weit hinter und über der Figur (Meter)
+const FOLLOW_BACK = 190, FOLLOW_UP = 125;
 
 const ANGEL = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><ellipse cx="12" cy="3.6" rx="3.200" ry="1.100" fill="none" stroke="currentColor" stroke-width="1.400"/><circle cx="12" cy="7.600" r="2.300" fill="currentColor"/><path d="M12 10.200 7.600 21h8.800z" fill="currentColor"/><path d="M10.300 11.200C7 9 3.600 9.400 2.400 11.600c2.300.4 4.500 1.700 6.400 3.700zM13.700 11.200C17 9 20.400 9.400 21.600 11.600c-2.300.4-4.500 1.700-6.400 3.700z" fill="currentColor" opacity=".75"/></svg>';
 
@@ -16,12 +20,14 @@ const ANGEL = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true
  * @param o.flyTo       (x, z, Abstand) → Kamera dorthin fliegen
  * @param o.toXZ        Ort { lat, lon } → [x, z]
  * @param o.bounds      Ausschnitt in Metern { minX, maxX, minZ, maxZ } (für „liegt der Standort im Ort?“)
+ * @param o.placeName   Name des Orts für Meldungen
  */
-export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ, bounds, reducedMotion }) {
+export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, toXZ, bounds, placeName = '', reducedMotion }) {
   const { t, pick } = i18n;
   const shown = new Set();
   let follow = null;   // verfolgter Baustein (hat .target)
   let angel = null;    // laufendes Christkind (für Knopf, Menü und Infokarte)
+  const want = new THREE.Vector3();
 
   // ---- Christkind-Knopf mit Menü ----
   const btn = document.createElement('button');
@@ -57,7 +63,7 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
     navigator.geolocation.getCurrentPosition((p) => {
       const [x, z] = toXZ({ lat: p.coords.latitude, lon: p.coords.longitude });
       const inside = x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
-      if (!inside) { ui.notice(t('event.gpsOutside'), null, 14000); return; }
+      if (!inside) { ui.notice(t('event.gpsOutside', { name: placeName }), null, 14000); return; }
       ui.notice(t('event.gpsOnTheWay'), null, 6000);
       send(x, z, null);
     }, () => ui.notice(t('event.gpsDenied'), null, 12000), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
@@ -92,10 +98,13 @@ export function createEventUI({ ui, i18n, controls, camera, setWallTime, flyTo, 
       if (angel && !angel.obj.parent) { angel = null; btn.hidden = true; closeMenu(); } // Christkind-Zeit vorbei
       if (!follow) return;
       if (!follow.obj.parent) { setFollow(null); return; }
-      const p = follow.target, off = camera.position.clone().sub(controls.target);
-      off.setLength(off.length() + (170 - off.length()) * 0.04); // langsam auf ~170 m heranzoomen
-      controls.target.lerp(p, 0.08); // Fokus auf die Figur selbst (nicht den Boden darunter), damit sie in der Bildmitte bleibt
-      camera.position.copy(controls.target).add(off);
+      // Von hinten: Kamera gleitet an einen Punkt hinter und über der Figur (entgegen der Flugrichtung).
+      // Ziel und Kamera werden getrennt weich nachgezogen, so dreht die Ansicht beim Richtungswechsel sanft mit.
+      const p = follow.target, yaw = follow.heading ?? 0;
+      want.set(p.x - Math.sin(yaw) * FOLLOW_BACK, p.y + FOLLOW_UP, p.z - Math.cos(yaw) * FOLLOW_BACK);
+      const moved = p.clone().sub(controls.target).multiplyScalar(0.12);
+      controls.target.add(moved); camera.position.add(moved); // mit der Figur mitbewegen …
+      camera.position.lerp(want, 0.03); // … und langsam hinter sie schwenken
     },
     get following() { return !!follow; },
   };

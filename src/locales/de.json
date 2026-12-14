@@ -290,7 +290,7 @@
  "event.giftDone": "Das Christkind hat ein Geschenk gebracht!",
  "event.gpsNone": "Dieser Browser kann den Standort nicht bestimmen. Suchen Sie Ihre Adresse und schicken Sie das Christkind über die Infokarte.",
  "event.gpsAsk": "Standort wird abgefragt … Er bleibt auf Ihrem Gerät und wird nicht gespeichert.",
- "event.gpsOutside": "Sie sind gerade nicht im Gebiet des Modells. Suchen Sie eine Adresse und klicken Sie in der Infokarte auf „Christkind hierher schicken“.",
+ "event.gpsOutside": "Ihr Standort liegt nicht innerhalb von {name}. Suchen Sie eine Adresse und klicken Sie in der Infokarte auf „Christkind hierher schicken“.",
  "event.gpsOnTheWay": "Das Christkind ist auf dem Weg zu Ihnen!",
  "event.gpsDenied": "Kein Standort verfügbar. Suchen Sie Ihre Adresse und schicken Sie das Christkind über die Infokarte."
 }

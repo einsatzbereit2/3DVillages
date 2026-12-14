@@ -390,3 +390,9 @@ Wunsch des Nutzers: Icon zum Verfolgen; das Christkind soll per Klick zur GPS-Po
 - Geschenke landen jetzt auf dem First (`h + rr`), vorher auf der Traufe (sanken bei Satteldächern ein).
 - Hinweis für die Veröffentlichung: Die Datenschutzerklärung der Gemeinde sollte erwähnen, dass die Standortabfrage freiwillig ist und nur im Browser bleibt.
 
+## Etappe 48 – Christkind: Feinschliff nach erstem Test auf dem Handy
+Rückmeldung des Nutzers nach der Veröffentlichung (0.10.0, Handy):
+- Nach „Christkind hierher schicken“ schließt die Infokarte (und die Gebäudemarkierung), sonst verdeckt sie am Handy den Flug.
+- **Folgen von hinten** und mit mehr Abstand: Die Kamera gleitet an einen Punkt 190 m hinter (entgegen der Flugrichtung, `heading`) und 125 m über der Figur; Ziel und Kamera werden getrennt weich nachgezogen, so schwenkt die Ansicht bei jedem neuen Ziel sanft herum. Vorher: fester Blickwinkel, 170 m.
+- Meldung bei Standort außerhalb: „Ihr Standort liegt nicht innerhalb von {Ort}“ (Ortsname aus `scene.json`).
+

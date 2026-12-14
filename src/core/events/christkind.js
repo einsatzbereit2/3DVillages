@@ -67,6 +67,8 @@ export function create({ ev, groundY, buildings, i18n, reducedMotion, quality })
     obj,
     /** Position für „Christkind folgen“ */
     target: fig.group.position,
+    /** Flugrichtung (Drehung um y; vorwärts = sin/cos), damit die Kamera von hinten folgt */
+    get heading() { return fig.group.rotation.y; },
     /**
      * Wunschziel: zu (x, z) fliegen, ein Geschenk abwerfen, danach wieder zufällig weiter.
      * Mit Gebäude ({ p, h }) landet es auf dessen Dach; ohne wird das nächste Wohnhaus im Umkreis von 30 m genommen,

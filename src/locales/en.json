@@ -290,7 +290,7 @@
  "event.giftDone": "The Christkind has delivered a present!",
  "event.gpsNone": "This browser cannot determine your location. Search for your address and send the Christkind from the info card.",
  "event.gpsAsk": "Getting your location … It stays on your device and is not stored.",
- "event.gpsOutside": "You are not inside the area of the model right now. Search for an address and click \"Send the Christkind here\" in the info card.",
+ "event.gpsOutside": "Your location is not within {name}. Search for an address and click \"Send the Christkind here\" in the info card.",
  "event.gpsOnTheWay": "The Christkind is on its way to you!",
  "event.gpsDenied": "No location available. Search for your address and send the Christkind from the info card."
 }
