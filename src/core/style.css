@@ -158,6 +158,8 @@ body.embed .topbar > * { pointer-events: auto; }
 .look select { font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); width: 100%; min-width: 0; }
 .look small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
 .look small:empty, .look small[hidden] { display: none; }
+.look .postcard { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.look .postcard:hover, .look .postcard:focus-visible { border-color: var(--accent); }
 
 /* rechte Spalte: Nordpfeil, Auge, Themen */
 .compass { right: 14px; top: calc(var(--topbar-h) + 14px + env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--ink); cursor: pointer; z-index: 6; }

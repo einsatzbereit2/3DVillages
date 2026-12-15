@@ -18,6 +18,7 @@ const THEME_ICON = {
   einsatz: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.500 1.500-3.500 2-5 1 1.500 2 2 2 2 0-3 .5-5 1-7z"/>',
 };
 const themeSvg = (id) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THEME_ICON[id] || '<circle cx="12" cy="12" r="7"/>'}</svg>`;
+ICON.postcard = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/><circle cx="16" cy="9" r="1.5"/></svg>';
 ICON.layers = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5z"/><path d="m3 14 9 5 9-5"/></svg>';
 ICON.gear = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 ICON.eye = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
@@ -38,6 +39,7 @@ const TOPIC_ICON = {
   nature: '<path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/>',
   around: '<path d="M12 21s6-5.500 6-10a6 6 0 0 0-12 0c0 4.500 6 10 6 10z"/><circle cx="12" cy="11" r="2.200"/>',
   leisure: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',
+  weather: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M10 4.5l2 2 2-2M10 19.5l2-2 2 2M5.2 10.2l2.7-.7-.7-2.7M18.8 13.8l-2.7.7.7 2.7M5.2 13.8l2.7.7-.7 2.7M18.8 10.2l-2.7-.7.7-2.7"/>', // Schneeflocke
 };
 const topicSvg = (id, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOPIC_ICON[id]}</svg>`;
 
@@ -81,6 +83,7 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
         ${reliefs.length ? sel('sel-relief', t('ui.relief'), reliefs, relief) : ''}
         ${poiModes.length ? sel('sel-poi', t('ui.poi'), poiModes, poiMode) : ''}
         <small class="qinfo"></small>
+        <button class="postcard" type="button">${ICON.postcard}<span>${esc(t('postcard.save'))}</span></button>
       </div>
     </section>
     <div class="scrim"></div>
@@ -254,6 +257,8 @@ export function buildUI(root, { mode, title, subtitle, themes = [], theme, quali
       showRelief(on) { const l = selRelief?.closest('label'); if (l) l.hidden = !on; },
       onLanguage(fn) { selLang.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') fn(b.dataset.lang); })); },
       setQualityInfo(txt) { qinfo.textContent = txt; qinfo.hidden = !txt; },
+      /** „Postkarte speichern“ */
+      onPostcard(fn) { q('.postcard').addEventListener('click', fn); },
     },
     uiMode: { onChange(fn) { modeCb = fn; } },
     compass: {

@@ -14,6 +14,7 @@ import { roadWidth, lineLength, MIN_BRIDGE_LEN, tunnelPortals } from './lib/road
 import { computeProfiles } from './lib/road-profile.mjs';
 import { PROFILE_STEP } from '../src/core/profile.js';
 import { findCrossings } from './lib/crossings.mjs';
+import { extractDetails } from './lib/details.mjs';
 import { checkHeight } from './lib/heights-check.mjs';
 import { parseCustomPois } from './lib/custom-pois.mjs';
 import { KINDS } from '../src/core/pois.js';
@@ -537,6 +538,10 @@ if (dtmR) {
   }
 }
 
+// ---------- Kleine Dinge (Etappe 56, siehe lib/details.mjs): Zäune, Mauern, Hecken, Bänke, Poller, Schutzwege ----------
+const { barriers, furniture, zebras } = extractDetails(raw.elements, (la, lo) => P.project(la, lo), roads);
+console.log(`Details: ${barriers.length} Zäune/Mauern/Hecken, ${furniture.length} Bänke/Mistkübel/Poller, ${zebras.length} Schutzwege`);
+
 // ---------- Straßen-Höhenprofile aus dem 1-m-DTM (Etappe 55, siehe lib/road-profile.mjs) ----------
 // Fahrstraßen (Klasse 0–2), Brücken und Tunnel bekommen `h` (cm relativ zur Rasterbasis, alle PROFILE_STEP m).
 // Fußwege bleiben ohne Profil (sie werden in die Geländetextur gebacken).
@@ -566,7 +571,7 @@ const scene = {
   culvertMouths: tunnelPortals(culverts), // Mündungen verrohrter Bäche/Gräben
   crossings: crossings.map((c) => ({ k: c.kind, x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10 })),
   trees: trees.map((t) => t.slice(0, t[2] === undefined ? 2 : 3)),
-  terrain, terrainGrid, profileStep, pitches, playDevices, golfFlags,
+  terrain, terrainGrid, profileStep, pitches, playDevices, golfFlags, barriers, furniture, zebras,
   pois: poiDedup, lamps, places: placeDedup,
 };
 

@@ -39,8 +39,12 @@ way([[-1700, 520], [-900, 470], [-300, 560], [300, 520], [900, 600], [1700, 540]
 // Straßennetz
 const XS = [-450, -300, -150, 0, 150, 300, 450];
 const ZS = [-240, -120, 0, 120, 240];
-way([[-1700, 0], [1700, 0]], { highway: 'tertiary', name: 'Hauptstraße' });
-way([[0, -900], [0, 900]], { highway: 'secondary', name: 'Bahnstraße' });
+way([[-1700, 0], [-80, 0], [80, 0], [1700, 0]], { highway: 'tertiary', name: 'Hauptstraße' });
+way([[0, -900], [0, 60], [0, 900]], { highway: 'secondary', name: 'Bahnstraße' });
+// Schutzwege: liegen wie in OSM auf einem Punkt der Straße
+node(-80, 0, { highway: 'crossing', crossing: 'uncontrolled', crossing_ref: 'zebra' });
+node(80, 0, { highway: 'crossing', crossing: 'marked' });
+node(0, 60, { highway: 'crossing', crossing: 'traffic_signals' });
 const NAMES = ['Gartengasse', 'Feldgasse', 'Kirchengasse', 'Schulgasse', 'Wiesengasse', 'Lindengasse', 'Rosengasse'];
 XS.filter((x) => x !== 0).forEach((x, i) => way([[x, -300], [x, 300]], { highway: 'residential', name: NAMES[i % NAMES.length] }));
 const ZN = { '-240': 'Nordweg', '-120': 'Obere Dorfstraße', '120': 'Untere Dorfstraße', '240': 'Südweg' };
@@ -138,6 +142,17 @@ node(70, -24, { amenity: 'bank', name: 'Raiffeisenbank (Demo)' });
 node(-70, 16, { amenity: 'restaurant', name: 'Gasthaus zur Linde (Demo)' });
 node(10, 22, { shop: 'bakery', name: 'Bäckerei Muster (Demo)' });
 for (const z of [0, 120, -120]) for (let x = -440; x <= 440; x += 40) node(x, z - 5, { highway: 'street_lamp' });
+// Kleine Dinge (Etappe 56): Zäune, Hecke um den Park, Friedhofsmauer, Leitplanke, Bänke, Mistkübel, Poller
+way([[-440, 16], [-300, 16]], { barrier: 'fence' });
+way([[-140, -16], [-20, -16]], { barrier: 'fence', height: '1.8' });
+way(rect(-250, 180, 116, 96), { barrier: 'hedge' });
+way(rect(-90, 300, 126, 76), { barrier: 'wall' });
+way([[-600, -432], [600, -432]], { barrier: 'guard_rail' });
+for (const x of [-280, -250, -220]) node(x, 160, { amenity: 'bench' });
+node(-250, 205, { amenity: 'bench', direction: '180' });
+node(-235, 160, { amenity: 'waste_basket' });
+way([[-30, 14], [-10, 14]], { barrier: 'bollard' });
+node(30, 14, { barrier: 'bollard' });
 
 fs.mkdirSync(place.raw, { recursive: true });
 fs.writeFileSync(`${place.raw}/osm.json`, JSON.stringify({ version: 0.6, generator: 'make-demo', elements: els }));

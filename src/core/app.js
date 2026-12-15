@@ -20,6 +20,8 @@ import { LEVELS, ORDER, autoStart, createFpsWatch, weakDevice, gpuInfo, nextStep
 import { LANGS, detectLang, createI18n } from './i18n.js';
 import { createEvents } from './events/index.js';
 import { createEventUI } from './events/ui.js';
+import { createSnowfall } from './snowfall.js';
+import { drawPostcard, downloadCanvas, postcardName } from './postcard.js';
 import { modelMinutes } from './events.js';
 import { viewPose, poseAt } from './windrose.js';
 
@@ -55,6 +57,8 @@ export async function createApp(opts) {
   let qualityChoice = qParam === 'auto' || LEVELS[qParam] ? qParam : 'auto';
   const POI_MODES = ['symbols', 'plaques'];
   let poiMode = POI_MODES.includes(params.get('poi')) ? params.get('poi') : 'symbols';
+  let snowOn = params.get('snow') === '1'; // Schnee (Etappe 56)
+  let dayLight = 1; // Tageslicht 0…1 aus applyTime (für die Helligkeit der Schneeflocken)
   const rParam = params.get('relief');
   let reliefChoice = RELIEF_IDS.includes(rParam) ? rParam : DEFAULT_RELIEF;
   // Oberfläche: Standardwerte < place.json < URL (?ui=light|dark|auto, ?sidebar=open|closed, ?embed=1)
@@ -84,6 +88,7 @@ export async function createApp(opts) {
     if (reliefChoice === DEFAULT_RELIEF) u.searchParams.delete('relief'); else u.searchParams.set('relief', reliefChoice);
     if (poiMode === 'symbols') u.searchParams.delete('poi'); else u.searchParams.set('poi', poiMode);
     if (uiMode === 'auto') u.searchParams.delete('ui'); else u.searchParams.set('ui', uiMode);
+    if (snowOn) u.searchParams.set('snow', '1'); else u.searchParams.delete('snow');
     history.replaceState(null, '', u);
   }
 
@@ -146,6 +151,7 @@ export async function createApp(opts) {
   const celestial = createCelestial(); // Sonnen- und Mondscheibe (alle Stile)
   scene.add(celestial.group);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const snowfall = createSnowfall(4000); // Anzahl je Qualitätsstufe: applyQuality → setCount
 
   // Startpunkt: Mitte der Bebauung
   let sx = 0, sz = 0;
@@ -224,6 +230,7 @@ export async function createApp(opts) {
     sun.visible = sun.intensity > 0.01;
     sun.color.copy(SUN_DAY).lerp(SUN_WARM, dusk * 0.85);
     hemi.intensity = lerp(L.hemiNight, L.hemiDay, day);
+    dayLight = day;
     sunTrue.set(vx, vy, vz);
     moonTrue.set(...sunVector(mpos.altitude, mpos.azimuth));
     // Mond: über dem Horizont, nach Phase gewichtet (Neumond dunkel, Vollmond voll); flach stehend weicher
@@ -328,6 +335,7 @@ export async function createApp(opts) {
   let appliedSamples = -1;
   function applyQuality() {
     const q = LEVELS[level];
+    snowfall.setCount(q.snow);
     renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio, coarse ? 1.5 : 9));
     // Schatten
     const wasOn = renderer.shadowMap.enabled;
@@ -471,7 +479,7 @@ export async function createApp(opts) {
   // group: main = Schnellauswahl im Hauptpanel, more = „Weitere Ebenen“; topics: siehe layers.js
   const layerDefs = [
     ['buildings', 'main', []], ['roads', 'main', []], ['trees', 'main', ['nature']], ['water', 'main', ['nature']],
-    ['land', 'more', ['nature']], ['sport', 'more', ['leisure']],
+    ['land', 'more', ['nature']], ['sport', 'more', ['leisure']], ['details', 'more', ['infra']],
   ];
   for (const [id, group, topics] of layerDefs) if (world.layers[id]) ui.addLayer(id, t(`layer.${id}`), true, (on) => (world.layers[id].visible = on), { group, topics });
   // Standard an: färbt nur Vertexfarben um und backt die Geländetextur einmal neu, danach keine Laufzeitkosten
@@ -479,6 +487,10 @@ export async function createApp(opts) {
   ui.addLayer('zoning', t('layer.zoning'), true, (on) => { world.setZoning(on); showLegend(); }, { group: 'more', topics: ['nature'] });
   showLegend();
   ui.addLayer('tilt', t('layer.tilt'), true, (on) => { tilt.on = on; applyTilt(); }, { group: 'more', section: 'effects' });
+  // Schnee (Etappe 56): Schneedecke (färbt um) und Schneefall (Shader, nicht bei „Bewegung reduzieren“); Zustand in ?snow=1.
+  // Eigenes Symbol in der Themenleiste (Thema „Wetter“); die geplante Wetter-Ebene kann später setSnow() selbst steuern.
+  scene.add(snowfall.obj);
+  ui.addLayer('snow', t('layer.snow'), snowOn, (on) => { snowOn = on; world.setSnow(on ? 1 : 0); snowfall.visible = on && !reducedMotion; updateUrl(); }, { group: 'more', topics: ['weather'] });
 
   // ---------- Punkte (Haltestellen, Service, Laternen, benannte Orte) ----------
   pois = buildPois(data, i18n);
@@ -551,6 +563,7 @@ export async function createApp(opts) {
     pois?.update(now / 1000, camera, renderer.domElement.clientHeight * renderer.getPixelRatio());
     events?.update(now / 1000, dt, camera, renderer);
     const dist = camera.position.distanceTo(controls.target);
+    snowfall.update(now / 1000, camera, dist, renderer.domElement.clientHeight * renderer.getPixelRatio(), dayLight);
     camera.near = Math.min(Math.max(dist * 0.03, 1), 200);
     camera.far = dist * 14 + 6000;
     camera.updateProjectionMatrix();
@@ -593,6 +606,16 @@ export async function createApp(opts) {
   ui.look.onLanguage((id) => { const u = new URL(location.href); u.searchParams.set('lang', id); location.assign(u); }); // Neuladen: einfach und robust
   ui.look.onPoi?.((id) => { poiMode = id; pois.setMode(id); updateUrl(); });
   ui.look.onRelief((id) => { reliefChoice = id; clearSelection(); applyRelief(); updateUrl(); });
+  // Postkarte (Etappe 56): einmal rendern und sofort lesen (der Zeichenpuffer wird nicht aufbewahrt), Titel + Quellen darauf
+  ui.look.onPostcard(async () => {
+    if (LEVELS[level].post && composer) composer.render(); else renderer.render(scene, camera);
+    const mins = Math.floor(time.minutes), when = new Date(time.date.getFullYear(), time.date.getMonth(), time.date.getDate(), 0, mins);
+    const line = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(when);
+    const credits = [t('ui.credit.osm'), ...(data.heights === 'als' ? [t('ui.credit.bev')] : []), t('postcard.note')].join(' · ');
+    const cv = drawPostcard(renderer.domElement, { title, line, credits, font: getComputedStyle(document.body).fontFamily });
+    const ok = await downloadCanvas(cv, postcardName(title, when));
+    ui.notice(t(ok ? 'postcard.done' : 'postcard.fail'), null, 6000);
+  });
   ui.look.onQuality((id) => {
     qualityChoice = id;
     level = id === 'auto' ? autoStart(coarse) : id;

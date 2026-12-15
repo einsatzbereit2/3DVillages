@@ -28,7 +28,7 @@ dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
 | Pfad | Inhalt |
 |---|---|
 | `scripts/` | Datenaufbereitung (Node): OSM holen/importieren, Höhenmodell, `build-data.mjs`, `inventory.mjs`, `verify-public.mjs` |
-| `scripts/lib/` | Reine Hilfsfunktionen: Projektion (`geo`), LAEA (`laea`), Raster (`raster`), Dacherkennung (`roofs`), Baumerkennung (`trees`), Straßenprofile (`road-profile`), Schema (`scene-schema`) |
+| `scripts/lib/` | Reine Hilfsfunktionen: Projektion (`geo`), LAEA (`laea`), Raster (`raster`), Dacherkennung (`roofs`), Baumerkennung (`trees`), Straßenprofile (`road-profile`), kleine Dinge aus OSM (`details`), Schema (`scene-schema`) |
 | `src/core/` | Viewer-Kern, gemeinsam für beide Varianten |
 | `src/gemeinde/`, `src/feuerwehr/` | Dünne Einstiegspunkte: Themes und Zusatzfunktionen der jeweiligen Variante |
 | `tests/` | Unit-Tests (`npm test`, ohne Zusatzpakete) |
@@ -41,6 +41,9 @@ dist/<ort>/feuerwehr    → NUR hinter Zugriffsschutz / lokal
 | `app.js` | Renderer, Kamera, Licht/Sonne, Zeit, Qualität, Suche, Auswahl, Ebenenschalter – verdrahtet alle Module |
 | `world.js` | Baut aus `scene.json` die Geometrie (Flächen, Straßen, Gebäude, Bäume) und färbt sie über ein Theme |
 | `terrain.js` | Geländenetz aus `terrainGrid`, Höhenabfrage `heightAt`, „Backen“ der flachen Ebenen in eine Textur |
+| `details.js` | Zäune, Mauern, Hecken, Bänke, Mistkübel, Poller, Schutzwege, Leitlinien als Geometrie (Etappe 56, ohne three.js) |
+| `snow.js`, `snowfall.js` | Schneedecke (Farbe je Klasse und Neigung, in `world.setSnow`) und Schneefall (Shader-Punkte um die Kamera) |
+| `postcard.js` | „Postkarte speichern“: aktueller Blick mit Titel und Quellenangabe als JPEG |
 | `profile.js` | Straßen-Höhenprofile (Etappe 55): Profil lesen (`profileAt`), ebene Fahrbahn mit Schürzen (`profileRibbon`), Gelände unter Straßen absenken (`carveRoads`). Ohne three.js, auch vom Datenaufbau benutzt |
 | `roofs.js` | Dachgeometrie (Sattel/Walm/Pult) aus Grundriss + Parametern |
 | `sport.js` | Spielgeräte, Linien und Tore auf Sportfeldern |

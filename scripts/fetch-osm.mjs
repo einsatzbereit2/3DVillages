@@ -18,6 +18,7 @@ const PARTS = [
   ['Gebäude', `(way["building"](${bb});relation["building"](${bb}););out geom;`],
   ['Straßen, Gleise, Bäche', `(way["highway"](${bb});way["railway"~"^(rail|light_rail|tram|narrow_gauge)$"](${bb});way["waterway"~"^(river|stream|canal|drain|ditch)$"](${bb}););out geom;`],
   ['Flächen (Wald, Felder, Wasser, Parks)', `(way["natural"~"^(water|wood|scrub|grassland|heath)$"](${bb});relation["natural"="water"](${bb});way["landuse"](${bb});way["leisure"~"^(park|garden|pitch|playground|sports_centre|nature_reserve|golf_course)$"](${bb});way["golf"](${bb}););out geom;`],
+  ['Zäune, Bänke, Poller, Schutzwege, Laternen', `(way["barrier"~"^(fence|wall|retaining_wall|city_wall|hedge|guard_rail|bollard)$"](${bb});node["amenity"~"^(bench|waste_basket)$"](${bb});node["leisure"="picnic_table"](${bb});node["barrier"="bollard"](${bb});node["highway"~"^(crossing|street_lamp)$"](${bb}););out geom;`],
   ['Bäume, Hydranten, Feuerwehr', `(node["natural"="tree"](${bb});node["emergency"="fire_hydrant"](${bb});node["amenity"="fire_station"](${bb});way["amenity"="fire_station"](${bb}););out geom;`],
 ];
 

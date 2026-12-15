@@ -26,6 +26,11 @@ export function validateScene(s) {
       if (!Array.isArray(r.h) || !r.h.every(Number.isInteger) || r.h.length !== profileCount(polyLength(r.p || []), s.profileStep)) { err.push('Höhenprofil (h) ungültig'); break; }
     }
   }
+  // Kleine Dinge (Etappe 56), alle optional
+  for (const k of ['barriers', 'furniture', 'zebras']) if (s[k] !== undefined) arr(k);
+  for (const x of s.barriers || []) if (!['fence', 'wall', 'hedge', 'rail'].includes(x.k) || !Array.isArray(x.p) || x.p.length < 4 || x.p.length % 2 || !(x.h > 0)) { err.push('barriers: ungültiger Eintrag'); break; }
+  for (const x of s.furniture || []) if (!(Array.isArray(x) && [0, 1, 2].includes(x[0]) && x.slice(1, 4).every(Number.isFinite))) { err.push('furniture: ungültiger Eintrag'); break; }
+  for (const x of s.zebras || []) if (!(Number.isInteger(x.r) && x.r >= 0 && x.r < (s.roads || []).length && [x.s, x.x, x.z, x.a, x.w].every(Number.isFinite))) { err.push('zebras: ungültiger Eintrag'); break; }
   const tg = s.terrainGrid;
   if (tg) {
     need(Number.isInteger(tg.nx) && Number.isInteger(tg.nz) && tg.nx > 1 && tg.nz > 1 && tg.step > 0, 'terrainGrid: Maße ungültig');

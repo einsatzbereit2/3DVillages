@@ -299,5 +299,12 @@
  "event.gpsAsk": "Getting your location … It stays on your device and is not stored.",
  "event.gpsOutside": "Your location is not within {name}. Search for an address and click \"Send the Christkind here\" in the info card.",
  "event.gpsOnTheWay": "The Christkind is on its way to you!",
- "event.gpsDenied": "No location available. Search for your address and send the Christkind from the info card."
+ "event.gpsDenied": "No location available. Search for your address and send the Christkind from the info card.",
+ "layer.snow": "Snow",
+ "layer.details": "Fences, benches & bollards",
+ "topic.weather": "Weather",
+ "postcard.save": "Save postcard",
+ "postcard.done": "The postcard has been downloaded.",
+ "postcard.fail": "The postcard could not be created.",
+ "postcard.note": "Artistic depiction"
 }

@@ -14,6 +14,8 @@ import { bridgeDeck } from './structures.js';
 import { culvertMouth } from './culverts.js';
 import { portalParts, tunnelPlan } from './portals.js';
 import { PROFILE_STEP, profileAt, profileRibbon, carveRoads, polyLength } from './profile.js';
+import { barrierParts, furnitureParts, zebraStripes, centerDashes, hasCenterLine } from './details.js';
+import { snowOfClass, snowOfSlope, SNOW_COLOR } from './snow.js';
 
 const LAND = [['field', C.field], ['urban', C.urban], ['green', C.green], ['wood', C.wood], ['pitch', C.pitch], ['cemetery', C.cemetery], ['playground', C.playground], ['court', C.court], ['parking', C.parking], ['golf', C.golf], ['sand', C.playground], ['resi', C.resi], ['comm', C.comm], ['indus', C.indus], ['landfill', C.landfill], ['allot', C.allot], ['fairway', C.fairway], ['tee', C.tee], ['ggreen', C.ggreen]];
 
@@ -212,6 +214,10 @@ export function buildWorld(data, theme, opts = {}) {
   const drapedRoads = terrain ? (data.roads || []).filter((r) => isDraped(r, roadMode)) : [];
   for (const r of data.roads || []) if (!drapedRoads.includes(r)) roadGeoms.push(ribbon(r.p, r.w, Y[roadKeys[r.k]], C.road + r.k));
   for (const r of data.rails || []) roadGeoms.push(ribbon(r.p, 2.4, Y.rail, C.rail));
+  // Schutzwege auf nicht gedrapten Straßen: flach mitbacken (gedrapte bekommen sie weiter unten auf ihrem Profil)
+  const flatZebra = { pos: [], ref: [] };
+  for (const zb of data.zebras || []) if (!drapedRoads.includes(data.roads[zb.r])) zebraStripes(flatZebra, zb, 0, Y.rail + 0.02);
+  if (flatZebra.pos.length) roadGeoms.push(finalize(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(flatZebra.pos, 3)), C.mark));
   let roads = lambertMesh(roadGeoms);
   let flatLayers = { land, water, roads };
   if (terrain) flatLayers = terrain.setFlatLayers({ land, water, roads }); // gebacken statt gezeichnet
@@ -298,9 +304,18 @@ export function buildWorld(data, theme, opts = {}) {
     }
   }
   const nearBridge = (x, z) => bridgeEnds.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.5);
+  // Markierungen (Etappe 56) auf gedrapten Straßen mit Profil: Schutzwege und Leitlinien, knapp über der höchsten Fahrbahn
+  const MARK_Y = 0.8, marks = { pos: [], ref: [] }, zebrasOf = new Map();
+  for (const zb of data.zebras || []) { const r = data.roads[zb.r]; if (drapedRoads.includes(r)) (zebrasOf.get(r) || zebrasOf.set(r, []).get(r)).push(zb); }
   drapedRoads.forEach((r, n) => { // je Straße ein winziger Höhenversatz: überlappende Straßen derselben Klasse flackern sonst (Z-Kampf)
     const at = profOf(r);
-    if (at) { profiledRoad(r, at, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, nearBridge); return; }
+    if (at) {
+      profiledRoad(r, at, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, nearBridge);
+      const zs = zebrasOf.get(r) || [];
+      for (const zb of zs) zebraStripes(marks, zb, at(zb.s, zb.x, zb.z), MARK_Y);
+      if (hasCenterLine(r)) centerDashes(marks, r.p, at, MARK_Y, zs.map((zb) => zb.s));
+      return;
+    }
     const g = ribbon(densify(r.p, 3), r.w, 0.7 - 0.05 * r.k + 0.004 * (n % 11), C.road + r.k, acrossFor(r.w));
     if (g) { withOff(g, (x, z) => meshAt(x, z)); drapedList.push(g); }
     for (const e of [0, r.p.length - 2]) { // runde Kappen an den Enden; an Brücken 3 cm tiefer, damit das Deck darüber liegt
@@ -338,6 +353,7 @@ export function buildWorld(data, theme, opts = {}) {
   }
   const structures = lambertMesh(structList, { cast: true, receive: true });
   if (terrain && structures) trackElevated(structures);
+  if (marks.pos.length) drapedList.push(accGeom(marks, C.mark));
   const drapedMesh = lambertMesh(drapedList, { cast: false, receive: true, front: true }); // flache Bänder werfen keinen Schatten (spart Zeit)
   if (terrain && drapedMesh) trackElevated(drapedMesh);
   const streamList = []; // Bäche als scharfes Band auf dem Gelände (unter den Straßenbändern)
@@ -384,12 +400,20 @@ export function buildWorld(data, theme, opts = {}) {
   const sport = lambertMesh(sportList, { cast: true, receive: true });
   if (terrain && sport) trackElevated(sport);
 
+  // Zäune, Mauern, Hecken, Bänke, Mistkübel, Poller (Etappe 56): ein Mesh, folgt dem Gelände
+  const detailList = [...barrierParts(data.barriers || [], meshAt), ...furnitureParts(data.furniture || [], meshAt)]
+    .filter((a) => a.pos.length)
+    .map((a) => { const g = finalize(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3)), a.cls, a.v); if (terrain) withOff(g, (x, z, i) => a.ref[i]); return g; });
+  const details = lambertMesh(detailList, { cast: true, receive: true });
+  if (terrain && details) trackElevated(details);
+
   if (terrain) group.add(terrain.mesh); // statt land/water/roads (die werden gebacken)
-  for (const o of terrain ? [buildingMesh, trees, sport, structures, drapedMesh, streamMesh] : [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh, streamMesh]) if (o) group.add(o);
+  for (const o of terrain ? [buildingMesh, trees, sport, structures, drapedMesh, streamMesh, details] : [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh, streamMesh, details]) if (o) group.add(o);
 
   // ---------- Theme anwenden ----------
   const colorCache = new Map();
-  let curTheme = null, zoning = false;
+  let curTheme = null, zoning = false, snow = 0;
+  const [sr, sg, sb] = SNOW_COLOR;
   function setTheme(th) {
     curTheme = th;
     const pal = th.palette;
@@ -400,18 +424,25 @@ export function buildWorld(data, theme, opts = {}) {
       if (!c) { c = new THREE.Color(paletteColor(pal, cls, v, zoning)); colorCache.set(key, c); }
       return c;
     };
-    for (const m of [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh, streamMesh]) {
+    for (const m of [land, water, roads, buildingMesh, trees, sport, structures, drapedMesh, streamMesh, details]) {
       if (!m) continue;
-      const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color;
-      for (let i = 0; i < co.count; i++) { const c = get(cl.getX(i), vr.getX(i)); co.setXYZ(i, c.r, c.g, c.b); }
+      const a = m.geometry.attributes, cl = a.cls, vr = a.var, co = a.color, nr = a.normal;
+      for (let i = 0; i < co.count; i++) {
+        const cls = cl.getX(i), c = get(cls, vr.getX(i));
+        const f = snow && nr ? snow * snowOfClass(cls) * snowOfSlope(nr.getY(i)) : 0; // Schneedecke: nach oben zeigende Flächen
+        co.setXYZ(i, c.r + (sr - c.r) * f, c.g + (sg - c.g) * f, c.b + (sb - c.b) * f);
+      }
       co.needsUpdate = true;
     }
-    ground.material.color.set(pal.ground);
-    terrain?.invalidate(new THREE.Color(pal.ground));
+    const gc = new THREE.Color(pal.ground).lerp(new THREE.Color(sr, sg, sb), snow * 0.95);
+    ground.material.color.copy(gc);
+    terrain?.invalidate(gc);
   }
   if (theme) setTheme(theme);
   /** Wohn-/Gewerbe-/Industriegebiet farbig (an) oder einheitlich (aus) */
   function setZoning(on) { if (zoning === !!on) return; zoning = !!on; if (curTheme) setTheme(curTheme); }
+  /** Schneedecke 0…1 (0 = keine). Färbt nur um, wie setTheme. */
+  function setSnow(k) { k = Math.min(Math.max(+k || 0, 0), 1); if (k === snow) return; snow = k; if (curTheme) setTheme(curTheme); }
 
   // Anteil der sichtbaren Bäume (0…1)
   function setTreeDensity(f) { if (trees) trees.count = Math.max(0, Math.round(trees.instanceMatrix.count * f)); }
@@ -442,8 +473,8 @@ export function buildWorld(data, theme, opts = {}) {
 
   return {
     group, roadMode,
-    layers: { buildings: buildingMesh, roads: structures || drapedMesh ? { get visible() { return (structures || drapedMesh).visible; }, set visible(v) { if (structures) structures.visible = v; if (drapedMesh) drapedMesh.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, water: streamMesh ? { get visible() { return streamMesh.visible; }, set visible(v) { streamMesh.visible = v; if (flatLayers.water) flatLayers.water.visible = v; } } : flatLayers.water, trees, sport },
+    layers: { buildings: buildingMesh, roads: structures || drapedMesh ? { get visible() { return (structures || drapedMesh).visible; }, set visible(v) { if (structures) structures.visible = v; if (drapedMesh) drapedMesh.visible = v; if (flatLayers.roads) flatLayers.roads.visible = v; } } : flatLayers.roads, land: flatLayers.land, details, water: streamMesh ? { get visible() { return streamMesh.visible; }, set visible(v) { streamMesh.visible = v; if (flatLayers.water) flatLayers.water.visible = v; } } : flatLayers.water, trees, sport },
     terrain, heightAt, setRelief, get relief() { return relief; },
-    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setZoning, setTreeDensity,
+    buildingMesh, bounds: b, center: { x: cx, z: cz }, bcx, bcz, makeHighlight, setTheme, setZoning, setSnow, setTreeDensity, get snow() { return snow; },
   };
 }
